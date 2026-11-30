@@ -35,7 +35,7 @@ Version 2.1 adds five research dossiers, three style facets (`anime-2000s`, `arc
 | Mirror, Markdown only | 11,303 → 1,835 | 3 → 3 | 83.8% |
 | Face shadow, Markdown only | 12,541 → 1,833 | 3 → 3 | 85.4% |
 
-Measured against the 2.0 report itself, the entry reply is flat: 1,241 → 1,238 tokens (body 667 → 663; the `linked_files` JSON is 299 tokens on both sides), and the scoped totals differ by at most five tokens across all cases — added research costs nothing until `find` or `section` actually fetches it. New deep paths stay inside the soft budget when needed: `find --style arcsys 'guilty gear 2d in 3d normals'` 365 tokens, `find 'die haut wirkt wie wachs'` 573 tokens, `find --target unity 'material pink in engine'` 309 tokens, `find 'shadow tint'` 661 tokens, `style screentone` 111 tokens. The four legacy output hashes in `tests/test_profiles.py` still pin the old CLI shapes byte for byte.
+Measured against the 2.0 report itself, the entry reply is flat: 1,241 → 1,238 tokens (body 667 → 663; the `linked_files` JSON is 299 tokens on both sides), and the scoped totals differ by at most five tokens across all cases — added research costs nothing until `find` or `section` actually fetches it. New deep paths stay inside the soft budget when needed: `find --style arcsys 'guilty gear 2d in 3d normals'` 382 tokens, `find 'die haut wirkt wie wachs'` 396 tokens, `find --target unity 'material pink in engine'` 309 tokens, `find 'shadow tint'` 227 tokens, `style screentone` 111 tokens. The four legacy output hashes in `tests/test_profiles.py` still pin the old CLI shapes byte for byte.
 
 ### Decisive information
 

@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ID = 'Noa3/Blender-Workshop/skills/blender-workshop'
@@ -88,7 +88,10 @@ def check_install(skill, output):
     archive = output / 'Blender-Workshop-2.1.0-skill.zip'
     with ZipFile(archive, mode='x', compression=ZIP_DEFLATED, compresslevel=9) as zipped:
         for rel, data in source.items():
-            zipped.writestr(f'{NAME}/{rel}', data)
+            info = ZipInfo(f'{NAME}/{rel}', date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zipped.writestr(info, data)
     with ZipFile(archive) as zipped:
         if zipped.testzip() is not None or {p: zipped.read(f'{NAME}/{p}') for p in source} != source:
             raise RuntimeError('The archive did not preserve the installed bytes.')
