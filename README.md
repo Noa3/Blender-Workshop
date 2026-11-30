@@ -30,10 +30,12 @@ cd skills/blender-workshop
 python3 scripts/workshop.py find -- 'Is this Mirror seam welded?'
 python3 scripts/workshop.py find --style anime-90s --target godot -- '90s anime character for the game camera'
 python3 scripts/workshop.py section --target godot godot-export
+python3 scripts/workshop.py style anime-90s
+python3 scripts/workshop.py find --profile cinematic -- 'delivery budget'
 python3 scripts/workshop.py find --target godot --seen godot-export -- 'outline disappears when zooming out'
 ```
 
-The first answer tells you how to rule out two touching but open halves. The combined brief adds a target-camera test; the last query diagnoses a specific failure without reopening the export guide. Without Python, open the [short atlas](skills/blender-workshop/references/production-atlas.md). `step`, `card`, `subject` and `check` are retained. See [the benchmark and migration guide](docs/retrieval-benchmark.md) to reproduce the before/after and isolated install.
+`style NAME` gives the look's key decisions and one acceptance check. `--profile` sets a delivery budget, not a visual style. The first answer above tells you how to rule out two touching but open halves. The combined brief adds a target-camera test; the last query diagnoses a specific failure without reopening the export guide. Without Python, open the [short atlas](skills/blender-workshop/references/production-atlas.md). `step`, `card`, `subject` and `check` are retained. See [the benchmark and migration guide](docs/retrieval-benchmark.md) to reproduce the before/after and isolated install.
 
 ### What's included
 

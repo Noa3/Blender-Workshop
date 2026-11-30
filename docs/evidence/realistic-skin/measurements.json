@@ -1,0 +1,1139 @@
+{
+  "status": "assessed: real cold-open delivery renders; quantified at 352×384 before plate assembly",
+  "analysis_version": 1,
+  "input_locations": "relative to --run: raw/{stop}.png, raw/{stop}.exr, raw/{stop}.json, scenes/{stop}.blend; repeat/ for independent cold runs",
+  "methods": {
+    "coordinates": "rectangles [left,top,right,bottom); original 352 × 384 RGB8 PNG, unscaled, top-left origin. Each anatomical rectangle is the same in all cells.",
+    "color": "Yprime = .2126R+.7152G+.0722B on saved AgX/sRGB byte codes (not scene luminance). R−G and mean per-pixel CIE L*a*b* D65 from decoded display RGB are color proxies. +a* is redward, C*ab=hypot(a*,b*). No radiant transmittance, measured tissue coefficient or statistical confidence inferred.",
+    "tightness": "From the original 16-bit-float Cycles Glossy Direct EXR, form linear .2126R+.7152G+.0722B; average rows in the room-appropriate forehead band. Smooth columns [1,2,3,2,1]/9, baseline p10; contiguous main peak width at half its height above that baseline, interpolated in pixels. This pass (not a beauty threshold) isolates specular shape; do not interpret its raw amplitude as final beauty radiance. Each lighting row uses its own registered band because the key reflection moves.",
+    "negative": "Replace only rim-modest beauty with rim-off, leave the reopened state and glossy pass alone; measured rear thin-ear acceptance must fail before the repeat/hash gate.",
+    "controls": "Off→modest: Weight only. Modest→long: Scale only at fixed RGB Radius. Front↔rim: same white key orbits its fixed pivot. Extra controls each differ only from front-modest."
+  },
+  "crop_rects_xyxy": {
+    "cheek": [
+      248,
+      202,
+      268,
+      222
+    ],
+    "ear": [
+      296,
+      172,
+      306,
+      198
+    ],
+    "forehead": [
+      106,
+      93,
+      134,
+      113
+    ],
+    "front_glint_profile": [
+      66,
+      95,
+      176,
+      110
+    ],
+    "rim_glint_profile": [
+      230,
+      78,
+      313,
+      92
+    ],
+    "background": [
+      5,
+      10,
+      45,
+      40
+    ]
+  },
+  "native_locks_from_front_modest": {
+    "blender": "5.3.0",
+    "build_hash": "02f0899d78e3",
+    "mesh": {
+      "object": "Head | closed lid and rolled pinna study",
+      "dimensions_m": [
+        0.19457625,
+        0.20795029,
+        0.2908743
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "vertices": 518400,
+      "faces": 518398,
+      "geometry_sha256": "ecb784249d5ce08825261c4011e4c0047ed8a74df112afa7102c0ea90554891e"
+    },
+    "surface": {
+      "method": "RANDOM_WALK",
+      "weight": 1.0,
+      "rgb_radius": [
+        1.0,
+        0.40000001,
+        0.22
+      ],
+      "scale_m": 0.003,
+      "roughness_floor": 0.31,
+      "roughness_amplitude": 0.06,
+      "bump_strength": 0.23,
+      "bump_distance_m": 6.5e-05,
+      "thin_wall": false,
+      "ior": 1.45000005,
+      "sss_ior": null,
+      "sss_anisotropy": 0.0,
+      "metallic": 0.0,
+      "specular_ior_level": 0.5,
+      "coat": 0.0,
+      "transmission": 0.0,
+      "emission": 0.0,
+      "locked_graph_sha256": "bfcc6210fa447508afab02995ee02dbe367411f953cf4b294edb867279ccd92a"
+    },
+    "camera": {
+      "location_m": [
+        0.40400001,
+        -0.68699998,
+        0.028
+      ],
+      "euler_rad": [
+        1.53442526,
+        7e-08,
+        0.53159684
+      ],
+      "type": "ORTHO",
+      "scale_m": 0.255,
+      "dof": false,
+      "clip_m": [
+        0.01,
+        5.0
+      ]
+    },
+    "lights": {
+      "Key | fixed-distance orbit": {
+        "position_m": [
+          -0.14408767,
+          -0.33944929,
+          0.14455535
+        ],
+        "euler_rad": [
+          1.20427728,
+          -3e-08,
+          -0.40142584
+        ],
+        "size_x_m": 0.087,
+        "size_y_m": 0.116,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "power_W": 3.75,
+        "normalize": true,
+        "shape": "RECTANGLE"
+      },
+      "Fixed frontal return": {
+        "position_m": [
+          0.16,
+          -0.38,
+          0.1
+        ],
+        "euler_rad": [
+          1.33285534,
+          0.0,
+          0.39852247
+        ],
+        "size_x_m": 0.23999999,
+        "size_y_m": 0.2,
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "power_W": 0.46000001,
+        "normalize": true,
+        "shape": "RECTANGLE"
+      }
+    },
+    "key_orbit": {
+      "pivot_m": [
+        0,
+        0,
+        0.003
+      ],
+      "length_m": 0.39499999,
+      "azimuth_deg_from_minus_y": -23.0,
+      "elevation_deg": 21.0
+    },
+    "world": {
+      "color_linear": [
+        0.66000003,
+        0.72000003,
+        0.77999997,
+        1.0
+      ],
+      "strength": 0.043
+    },
+    "render": {
+      "engine": "CYCLES",
+      "device": "CPU",
+      "pixel_size": [
+        352,
+        384
+      ],
+      "percent": 100,
+      "samples": 96,
+      "seed": 23,
+      "animated_seed": false,
+      "adaptive": false,
+      "denoise": false,
+      "view_layer_denoise": false,
+      "bounces": {
+        "max_bounces": 12,
+        "diffuse_bounces": 4,
+        "glossy_bounces": 4,
+        "transmission_bounces": 8,
+        "volume_bounces": 0,
+        "transparent_max_bounces": 8,
+        "min_light_bounces": 0,
+        "sample_clamp_direct": 0.0,
+        "sample_clamp_indirect": 0.0,
+        "light_sampling_threshold": 0.0
+      },
+      "sampling_pattern": "AUTOMATIC",
+      "filter_type": "BLACKMAN_HARRIS",
+      "filter_width": 1.5,
+      "display": [
+        "sRGB",
+        "AgX",
+        "None",
+        0.0,
+        1.0
+      ],
+      "white_balance": false,
+      "dither": 0.0,
+      "transparent_film": false,
+      "unit_system": "METRIC",
+      "unit_scale": 1.0,
+      "beauty_format": "RGB8 PNG, FOLLOW_SCENE",
+      "aux_pass": "GlossDir, scene-linear RGB16F EXR"
+    }
+  },
+  "geometry": {
+    "checked_scene": "front-modest.blend",
+    "connected_components": 1,
+    "nonmanifold_edges": 0,
+    "inconsistent_winding_edges": 0,
+    "signed_volume_l": 4.08802,
+    "object_dimensions_mm": [
+      194.576,
+      207.95,
+      290.874
+    ],
+    "delivery_mm_per_pixel": 0.66406,
+    "chord_definition": "At pixel center, distance from first outside-to-inside crossing to next inside-to-outside crossing along the locked orthographic camera ray, not normal thickness or optical distance.",
+    "regions": {
+      "cheek": {
+        "xyxy": [
+          248,
+          202,
+          268,
+          222
+        ],
+        "pixels": 400,
+        "camera_chord_mm_p10_p50_p90": [
+          98.26,
+          111.957,
+          123.192
+        ],
+        "front_hit_world_mm_median_xyz": [
+          72.85,
+          -16.749,
+          -12.446
+        ]
+      },
+      "ear": {
+        "xyxy": [
+          296,
+          172,
+          306,
+          198
+        ],
+        "pixels": 260,
+        "camera_chord_mm_p10_p50_p90": [
+          2.271,
+          2.508,
+          3.834
+        ],
+        "front_hit_world_mm_median_xyz": [
+          89.42,
+          11.77,
+          4.961
+        ]
+      },
+      "forehead": {
+        "xyxy": [
+          106,
+          93,
+          134,
+          113
+        ],
+        "pixels": 560,
+        "camera_chord_mm_p10_p50_p90": [
+          130.83,
+          141.639,
+          150.358
+        ],
+        "front_hit_world_mm_median_xyz": [
+          3.163,
+          -78.511,
+          60.643
+        ]
+      }
+    }
+  },
+  "frames": {
+    "front-off": {
+      "stop": {
+        "weight": 0.0,
+        "scale_mm": 3.0,
+        "nominal_RGB_radius_mm": [
+          3.0,
+          1.2,
+          0.66
+        ],
+        "azimuth_deg": -23.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          91.977,
+          60.746,
+          48.981
+        ],
+        "Yprime_mean_codes": 66.536,
+        "Yprime_p90_minus_p10_codes": 39.49,
+        "R_minus_G_mean_codes": 31.231,
+        "red_share_of_mean_display_RGB": 0.456,
+        "Lstar_mean": 28.847,
+        "astar_mean": 12.187,
+        "bstar_mean": 12.897,
+        "Cstar_ab_mean": 17.748,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          57.98,
+          35.195,
+          26.338
+        ],
+        "Yprime_mean_codes": 39.4,
+        "Yprime_p90_minus_p10_codes": 11.428,
+        "R_minus_G_mean_codes": 22.785,
+        "red_share_of_mean_display_RGB": 0.48514,
+        "Lstar_mean": 16.434,
+        "astar_mean": 9.641,
+        "bstar_mean": 10.397,
+        "Cstar_ab_mean": 14.182,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          223.005,
+          210.72,
+          206.682
+        ],
+        "Yprime_mean_codes": 213.04,
+        "Yprime_p90_minus_p10_codes": 18.098,
+        "R_minus_G_mean_codes": 12.286,
+        "red_share_of_mean_display_RGB": 0.34822,
+        "Lstar_mean": 85.312,
+        "astar_mean": 3.554,
+        "bstar_mean": 3.524,
+        "Cstar_ab_mean": 5.012,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "front_glint_profile",
+        "peak_x_px": 118,
+        "lo_x_px": 108.226,
+        "hi_x_px": 128.057,
+        "width_px": 19.831,
+        "baseline_p10": 0.26487,
+        "peak": 42.15396,
+        "half_prominence": 21.20941
+      },
+      "RGB8_pixels_sha256": "5e6a8e21b176777bbbc941fe89c61439e80b849a1cd4792c795e35c200777e1b",
+      "gloss_pass_RGB16F_pixels_sha256": "23838263a6c85c3755bb846b142606a012ccc46f1356e1e3f4265cda9052900b",
+      "cold_repeat": {
+        "max_abs_RGB8_codes": 0,
+        "identical_gloss_pass_pixels": true
+      }
+    },
+    "front-modest": {
+      "stop": {
+        "weight": 1.0,
+        "scale_mm": 3.0,
+        "nominal_RGB_radius_mm": [
+          3.0,
+          1.2,
+          0.66
+        ],
+        "azimuth_deg": -23.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          75.854,
+          55.546,
+          43.388
+        ],
+        "Yprime_mean_codes": 58.986,
+        "Yprime_p90_minus_p10_codes": 34.777,
+        "R_minus_G_mean_codes": 20.308,
+        "red_share_of_mean_display_RGB": 0.43398,
+        "Lstar_mean": 25.235,
+        "astar_mean": 7.335,
+        "bstar_mean": 11.306,
+        "Cstar_ab_mean": 13.638,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          55.285,
+          32.688,
+          24.045
+        ],
+        "Yprime_mean_codes": 36.868,
+        "Yprime_p90_minus_p10_codes": 11.711,
+        "R_minus_G_mean_codes": 22.597,
+        "red_share_of_mean_display_RGB": 0.49354,
+        "Lstar_mean": 15.261,
+        "astar_mean": 9.723,
+        "bstar_mean": 10.308,
+        "Cstar_ab_mean": 14.21,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          221.911,
+          208.798,
+          204.852
+        ],
+        "Yprime_mean_codes": 211.301,
+        "Yprime_p90_minus_p10_codes": 19.303,
+        "R_minus_G_mean_codes": 13.112,
+        "red_share_of_mean_display_RGB": 0.34916,
+        "Lstar_mean": 84.695,
+        "astar_mean": 3.871,
+        "bstar_mean": 3.594,
+        "Cstar_ab_mean": 5.298,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "front_glint_profile",
+        "peak_x_px": 118,
+        "lo_x_px": 108.223,
+        "hi_x_px": 128.055,
+        "width_px": 19.832,
+        "baseline_p10": 0.26544,
+        "peak": 42.1468,
+        "half_prominence": 21.20612
+      },
+      "RGB8_pixels_sha256": "fdb22c9fe57056378194677b1c5796a8fe90fe2724f53b01ba155ec6994fdf0b",
+      "gloss_pass_RGB16F_pixels_sha256": "bed33c3913ccea62680f5a8e5335731c128aa253c534c7984bf29debd03cf3c3",
+      "cold_repeat": {
+        "max_abs_RGB8_codes": 0,
+        "identical_gloss_pass_pixels": true
+      }
+    },
+    "front-long": {
+      "stop": {
+        "weight": 1.0,
+        "scale_mm": 10.0,
+        "nominal_RGB_radius_mm": [
+          10.0,
+          4.0,
+          2.2
+        ],
+        "azimuth_deg": -23.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          61.523,
+          55.058,
+          47.862
+        ],
+        "Yprime_mean_codes": 55.913,
+        "Yprime_p90_minus_p10_codes": 31.506,
+        "R_minus_G_mean_codes": 6.465,
+        "red_share_of_mean_display_RGB": 0.37413,
+        "Lstar_mean": 23.468,
+        "astar_mean": 1.508,
+        "bstar_mean": 5.623,
+        "Cstar_ab_mean": 6.032,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          58.88,
+          33.148,
+          24.128
+        ],
+        "Yprime_mean_codes": 37.967,
+        "Yprime_p90_minus_p10_codes": 12.145,
+        "R_minus_G_mean_codes": 25.733,
+        "red_share_of_mean_display_RGB": 0.50691,
+        "Lstar_mean": 15.962,
+        "astar_mean": 11.188,
+        "bstar_mean": 11.284,
+        "Cstar_ab_mean": 15.94,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          223.095,
+          209.236,
+          205.116
+        ],
+        "Yprime_mean_codes": 211.885,
+        "Yprime_p90_minus_p10_codes": 18.812,
+        "R_minus_G_mean_codes": 13.859,
+        "red_share_of_mean_display_RGB": 0.34998,
+        "Lstar_mean": 84.909,
+        "astar_mean": 4.102,
+        "bstar_mean": 3.774,
+        "Cstar_ab_mean": 5.589,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "front_glint_profile",
+        "peak_x_px": 118,
+        "lo_x_px": 108.223,
+        "hi_x_px": 128.055,
+        "width_px": 19.832,
+        "baseline_p10": 0.26544,
+        "peak": 42.1468,
+        "half_prominence": 21.20612
+      },
+      "RGB8_pixels_sha256": "77d20773a12c14512ad3c3750b2c016f1e770dc01732397262f87bb2cce80b61",
+      "gloss_pass_RGB16F_pixels_sha256": "bed33c3913ccea62680f5a8e5335731c128aa253c534c7984bf29debd03cf3c3",
+      "cold_repeat": {
+        "max_abs_RGB8_codes": 0,
+        "identical_gloss_pass_pixels": true
+      }
+    },
+    "rim-off": {
+      "stop": {
+        "weight": 0.0,
+        "scale_mm": 3.0,
+        "nominal_RGB_radius_mm": [
+          3.0,
+          1.2,
+          0.66
+        ],
+        "azimuth_deg": 149.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          92.073,
+          60.735,
+          48.912
+        ],
+        "Yprime_mean_codes": 66.544,
+        "Yprime_p90_minus_p10_codes": 38.108,
+        "R_minus_G_mean_codes": 31.338,
+        "red_share_of_mean_display_RGB": 0.45644,
+        "Lstar_mean": 28.861,
+        "astar_mean": 12.229,
+        "bstar_mean": 12.954,
+        "Cstar_ab_mean": 17.818,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          58.162,
+          35.295,
+          26.422
+        ],
+        "Yprime_mean_codes": 39.516,
+        "Yprime_p90_minus_p10_codes": 10.942,
+        "R_minus_G_mean_codes": 22.867,
+        "red_share_of_mean_display_RGB": 0.48517,
+        "Lstar_mean": 16.494,
+        "astar_mean": 9.677,
+        "bstar_mean": 10.427,
+        "Cstar_ab_mean": 14.228,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          104.832,
+          68.105,
+          53.234
+        ],
+        "Yprime_mean_codes": 74.84,
+        "Yprime_p90_minus_p10_codes": 6.234,
+        "R_minus_G_mean_codes": 36.727,
+        "red_share_of_mean_display_RGB": 0.46351,
+        "Lstar_mean": 32.698,
+        "astar_mean": 13.925,
+        "bstar_mean": 15.466,
+        "Cstar_ab_mean": 20.812,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "rim_glint_profile",
+        "peak_x_px": 278,
+        "lo_x_px": 265.982,
+        "hi_x_px": 284.027,
+        "width_px": 18.045,
+        "baseline_p10": 0.0,
+        "peak": 52.28312,
+        "half_prominence": 26.14156
+      },
+      "RGB8_pixels_sha256": "7b453a1fe3225e5415c91c0650f4a18c68123cd8fd58162f5eafca3bfcd5edf7",
+      "gloss_pass_RGB16F_pixels_sha256": "9a7b5d1120843c218293245326ef3dbcc229851d14427a05e7cd7a8bc57bdeb3",
+      "cold_repeat": {
+        "max_abs_RGB8_codes": 0,
+        "identical_gloss_pass_pixels": true
+      }
+    },
+    "rim-modest": {
+      "stop": {
+        "weight": 1.0,
+        "scale_mm": 3.0,
+        "nominal_RGB_radius_mm": [
+          3.0,
+          1.2,
+          0.66
+        ],
+        "azimuth_deg": 149.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          218.738,
+          154.365,
+          116.6
+        ],
+        "Yprime_mean_codes": 165.324,
+        "Yprime_p90_minus_p10_codes": 42.546,
+        "R_minus_G_mean_codes": 64.373,
+        "red_share_of_mean_display_RGB": 0.44667,
+        "Lstar_mean": 69.232,
+        "astar_mean": 19.869,
+        "bstar_mean": 29.64,
+        "Cstar_ab_mean": 35.801,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          70.072,
+          34.478,
+          23.202
+        ],
+        "Yprime_mean_codes": 41.231,
+        "Yprime_p90_minus_p10_codes": 12.096,
+        "R_minus_G_mean_codes": 35.595,
+        "red_share_of_mean_display_RGB": 0.5485,
+        "Lstar_mean": 18.223,
+        "astar_mean": 15.578,
+        "bstar_mean": 15.03,
+        "Cstar_ab_mean": 21.709,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          99.875,
+          61.877,
+          47.236
+        ],
+        "Yprime_mean_codes": 68.898,
+        "Yprime_p90_minus_p10_codes": 8.667,
+        "R_minus_G_mean_codes": 37.998,
+        "red_share_of_mean_display_RGB": 0.4779,
+        "Lstar_mean": 30.267,
+        "astar_mean": 14.849,
+        "bstar_mean": 15.916,
+        "Cstar_ab_mean": 21.801,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "rim_glint_profile",
+        "peak_x_px": 278,
+        "lo_x_px": 265.984,
+        "hi_x_px": 284.024,
+        "width_px": 18.04,
+        "baseline_p10": 0.0,
+        "peak": 52.25247,
+        "half_prominence": 26.12623
+      },
+      "RGB8_pixels_sha256": "208adb8819fc995534c8f6f3e5de623c434220c24b626c5b85a889e5e2645308",
+      "gloss_pass_RGB16F_pixels_sha256": "6277bff61bfda398df1e9dbcb009655a6cfbc32baca741b90a56b2c9b30ef6fd",
+      "cold_repeat": {
+        "max_abs_RGB8_codes": 0,
+        "identical_gloss_pass_pixels": true
+      }
+    },
+    "rim-long": {
+      "stop": {
+        "weight": 1.0,
+        "scale_mm": 10.0,
+        "nominal_RGB_radius_mm": [
+          10.0,
+          4.0,
+          2.2
+        ],
+        "azimuth_deg": 149.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          218.127,
+          202.519,
+          188.308
+        ],
+        "Yprime_mean_codes": 204.811,
+        "Yprime_p90_minus_p10_codes": 16.048,
+        "R_minus_G_mean_codes": 15.608,
+        "red_share_of_mean_display_RGB": 0.3582,
+        "Lstar_mean": 82.411,
+        "astar_mean": 3.116,
+        "bstar_mean": 9.073,
+        "Cstar_ab_mean": 9.606,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          106.095,
+          46.238,
+          26.078
+        ],
+        "Yprime_mean_codes": 57.508,
+        "Yprime_p90_minus_p10_codes": 30.079,
+        "R_minus_G_mean_codes": 59.858,
+        "red_share_of_mean_display_RGB": 0.59467,
+        "Lstar_mean": 27.074,
+        "astar_mean": 25.11,
+        "bstar_mean": 25.091,
+        "Cstar_ab_mean": 35.602,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          102.275,
+          62.927,
+          47.654
+        ],
+        "Yprime_mean_codes": 70.189,
+        "Yprime_p90_minus_p10_codes": 9.218,
+        "R_minus_G_mean_codes": 39.348,
+        "red_share_of_mean_display_RGB": 0.48049,
+        "Lstar_mean": 30.888,
+        "astar_mean": 15.338,
+        "bstar_mean": 16.525,
+        "Cstar_ab_mean": 22.583,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "rim_glint_profile",
+        "peak_x_px": 278,
+        "lo_x_px": 265.984,
+        "hi_x_px": 284.024,
+        "width_px": 18.04,
+        "baseline_p10": 0.0,
+        "peak": 52.25247,
+        "half_prominence": 26.12623
+      },
+      "RGB8_pixels_sha256": "64956db13d1520eb7b85330b23401afeb719f208f8b3fad2a96260a5cacbcf86",
+      "gloss_pass_RGB16F_pixels_sha256": "6277bff61bfda398df1e9dbcb009655a6cfbc32baca741b90a56b2c9b30ef6fd",
+      "cold_repeat": {
+        "max_abs_RGB8_codes": 0,
+        "identical_gloss_pass_pixels": true
+      }
+    },
+    "front-smooth-finish": {
+      "stop": {
+        "weight": 1.0,
+        "scale_mm": 3.0,
+        "nominal_RGB_radius_mm": [
+          3.0,
+          1.2,
+          0.66
+        ],
+        "azimuth_deg": -23.0,
+        "roughness_floor": 0.17,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          76.454,
+          56.354,
+          44.181
+        ],
+        "Yprime_mean_codes": 59.748,
+        "Yprime_p90_minus_p10_codes": 43.444,
+        "R_minus_G_mean_codes": 20.1,
+        "red_share_of_mean_display_RGB": 0.43197,
+        "Lstar_mean": 25.522,
+        "astar_mean": 7.277,
+        "bstar_mean": 11.297,
+        "Cstar_ab_mean": 13.603,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          55.16,
+          32.595,
+          23.952
+        ],
+        "Yprime_mean_codes": 36.768,
+        "Yprime_p90_minus_p10_codes": 11.439,
+        "R_minus_G_mean_codes": 22.565,
+        "red_share_of_mean_display_RGB": 0.49379,
+        "Lstar_mean": 15.214,
+        "astar_mean": 9.713,
+        "bstar_mean": 10.299,
+        "Cstar_ab_mean": 14.197,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          225.207,
+          212.441,
+          208.402
+        ],
+        "Yprime_mean_codes": 214.864,
+        "Yprime_p90_minus_p10_codes": 42.129,
+        "R_minus_G_mean_codes": 12.766,
+        "red_share_of_mean_display_RGB": 0.34859,
+        "Lstar_mean": 85.95,
+        "astar_mean": 3.802,
+        "bstar_mean": 3.647,
+        "Cstar_ab_mean": 5.289,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "front_glint_profile",
+        "peak_x_px": 118,
+        "lo_x_px": 111.209,
+        "hi_x_px": 125.005,
+        "width_px": 13.795,
+        "baseline_p10": 0.06139,
+        "peak": 91.80196,
+        "half_prominence": 45.93167
+      },
+      "RGB8_pixels_sha256": "32cd3103b8c8157ded5ee4fbd6d7d8f661bf3942abaf6dd03e4cbf851ea533f9",
+      "gloss_pass_RGB16F_pixels_sha256": "bdd58d48976e3faca656fa0bbe3b3082e7a2d4ffa5b53843f96d1f64b2072645"
+    },
+    "front-wide-key": {
+      "stop": {
+        "weight": 1.0,
+        "scale_mm": 3.0,
+        "nominal_RGB_radius_mm": [
+          3.0,
+          1.2,
+          0.66
+        ],
+        "azimuth_deg": -23.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.23,
+        "key_size_mm": [
+          174.0,
+          232.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          86.712,
+          65.912,
+          53.231
+        ],
+        "Yprime_mean_codes": 69.418,
+        "Yprime_p90_minus_p10_codes": 48.503,
+        "R_minus_G_mean_codes": 20.8,
+        "red_share_of_mean_display_RGB": 0.42123,
+        "Lstar_mean": 29.75,
+        "astar_mean": 7.254,
+        "bstar_mean": 11.428,
+        "Cstar_ab_mean": 13.717,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          55.595,
+          32.89,
+          24.118
+        ],
+        "Yprime_mean_codes": 37.084,
+        "Yprime_p90_minus_p10_codes": 11.568,
+        "R_minus_G_mean_codes": 22.705,
+        "red_share_of_mean_display_RGB": 0.49373,
+        "Lstar_mean": 15.37,
+        "astar_mean": 9.752,
+        "bstar_mean": 10.411,
+        "Cstar_ab_mean": 14.306,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          216.855,
+          199.943,
+          194.821
+        ],
+        "Yprime_mean_codes": 203.169,
+        "Yprime_p90_minus_p10_codes": 9.442,
+        "R_minus_G_mean_codes": 16.912,
+        "red_share_of_mean_display_RGB": 0.35456,
+        "Lstar_mean": 81.808,
+        "astar_mean": 5.045,
+        "bstar_mean": 4.695,
+        "Cstar_ab_mean": 6.909,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "front_glint_profile",
+        "peak_x_px": 118,
+        "lo_x_px": 103.938,
+        "hi_x_px": 134.244,
+        "width_px": 30.306,
+        "baseline_p10": 0.263,
+        "peak": 20.42814,
+        "half_prominence": 10.34557
+      },
+      "RGB8_pixels_sha256": "6fcbce72defae56ae047a9ebd780ba15b3fcc1c019ee9ecc3721923828b6d3eb",
+      "gloss_pass_RGB16F_pixels_sha256": "4c822eeb43c492dd48b51bb17081e8e7580e3b94150bb1a5cae074466af17ce6"
+    },
+    "front-no-bump": {
+      "stop": {
+        "weight": 1.0,
+        "scale_mm": 3.0,
+        "nominal_RGB_radius_mm": [
+          3.0,
+          1.2,
+          0.66
+        ],
+        "azimuth_deg": -23.0,
+        "roughness_floor": 0.31,
+        "bump_strength": 0.0,
+        "key_size_mm": [
+          87.0,
+          116.0
+        ]
+      },
+      "ear": {
+        "n_pixels": 260,
+        "rgb_mean_codes": [
+          76.042,
+          55.615,
+          43.358
+        ],
+        "Yprime_mean_codes": 59.073,
+        "Yprime_p90_minus_p10_codes": 35.88,
+        "R_minus_G_mean_codes": 20.427,
+        "red_share_of_mean_display_RGB": 0.43449,
+        "Lstar_mean": 25.276,
+        "astar_mean": 7.373,
+        "bstar_mean": 11.386,
+        "Cstar_ab_mean": 13.725,
+        "pixels_any_channel_at_255": 0
+      },
+      "cheek": {
+        "n_pixels": 400,
+        "rgb_mean_codes": [
+          55.168,
+          32.64,
+          23.998
+        ],
+        "Yprime_mean_codes": 36.805,
+        "Yprime_p90_minus_p10_codes": 11.739,
+        "R_minus_G_mean_codes": 22.527,
+        "red_share_of_mean_display_RGB": 0.49343,
+        "Lstar_mean": 15.227,
+        "astar_mean": 9.69,
+        "bstar_mean": 10.292,
+        "Cstar_ab_mean": 14.175,
+        "pixels_any_channel_at_255": 0
+      },
+      "forehead": {
+        "n_pixels": 560,
+        "rgb_mean_codes": [
+          221.941,
+          208.821,
+          204.85
+        ],
+        "Yprime_mean_codes": 211.324,
+        "Yprime_p90_minus_p10_codes": 19.303,
+        "R_minus_G_mean_codes": 13.12,
+        "red_share_of_mean_display_RGB": 0.34918,
+        "Lstar_mean": 84.704,
+        "astar_mean": 3.869,
+        "bstar_mean": 3.608,
+        "Cstar_ab_mean": 5.305,
+        "pixels_any_channel_at_255": 0
+      },
+      "glint": {
+        "region": "front_glint_profile",
+        "peak_x_px": 118,
+        "lo_x_px": 108.26,
+        "hi_x_px": 127.978,
+        "width_px": 19.719,
+        "baseline_p10": 0.26498,
+        "peak": 42.3426,
+        "half_prominence": 21.30379
+      },
+      "RGB8_pixels_sha256": "bae7a612bd2d10b96c46d7a23179f6801255a653f90121feafb703801338674e",
+      "gloss_pass_RGB16F_pixels_sha256": "ba57adf1140d03679a67126e893a54965ae57211a1c3a197b4fbc8e89c985ab7"
+    }
+  },
+  "extra_controls_vs_front_modest": {
+    "front-smooth-finish": {
+      "forehead_mean_absolute_display_Yprime_difference": 9.245,
+      "glint_width_change_px": -6.037
+    },
+    "front-wide-key": {
+      "forehead_mean_absolute_display_Yprime_difference": 8.135,
+      "glint_width_change_px": 10.474
+    },
+    "front-no-bump": {
+      "forehead_mean_absolute_display_Yprime_difference": 0.226,
+      "glint_width_change_px": -0.113
+    }
+  },
+  "negative_control_rejection": "rear thin-ear signal absent: modest must lift ear interior by >70 display codes over off",
+  "plate": {
+    "file": "skin-light-grid.webp",
+    "dimensions_px": [
+      1120,
+      1282
+    ],
+    "bytes": 660730,
+    "codec": "lossless WebP",
+    "unannotated_original_tile_boxes_xyxy": {
+      "front-off": [
+        20,
+        200,
+        372,
+        584
+      ],
+      "front-modest": [
+        384,
+        200,
+        736,
+        584
+      ],
+      "front-long": [
+        748,
+        200,
+        1100,
+        584
+      ],
+      "rim-off": [
+        20,
+        651,
+        372,
+        1035
+      ],
+      "rim-modest": [
+        384,
+        651,
+        736,
+        1035
+      ],
+      "rim-long": [
+        748,
+        651,
+        1100,
+        1035
+      ]
+    },
+    "six_decoded_tiles_identical_to_originals": true,
+    "extra_forehead_source_xyxy": [
+      74,
+      66,
+      168,
+      136
+    ],
+    "extra_forehead_plate_tiles_xyxy": {
+      "front-smooth-finish": [
+        20,
+        1192,
+        114,
+        1262
+      ],
+      "front-modest": [
+        384,
+        1192,
+        478,
+        1262
+      ],
+      "front-wide-key": [
+        748,
+        1192,
+        842,
+        1262
+      ]
+    }
+  }
+}

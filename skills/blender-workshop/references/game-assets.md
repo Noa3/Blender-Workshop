@@ -4,6 +4,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 
 - [Design the game asset from the player camera backwards](#chapter-game-art)
 - [Retro graphics, reimaginings and machinery that belongs in its world](#chapter-retro-and-machines)
+- [The import check before the first fix](#engine-matrix)
 
 <a name="chapter-game-art"></a>
 
@@ -47,6 +48,16 @@ Start with a contract, not a triangle count. Record **purpose**, normal viewing 
 **Action:** Name the Unity version and pipeline (Built-in, URP or HDRP). Unity 6's [Model Importer](https://docs.unity3d.com/6000.0/Documentation/Manual/ImportingModelFiles.html) supports FBX; use `.glb` only with a named importer such as [glTFast 6.14](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/ImportEditor.html). Export a named clip and the intended pivot, normals and image data. Use a separate runtime material for dynamic face response; choose the matching pipeline shader and test under one designated key.
 
 **Pass:** In Game view at native resolution, compare one known height and pivot, facing, first and bent poses, then the material under the same camera/light before and after replacement. Do not approve a pink material, mismatched tangents, missing blend shape or bad clip from a Blender preview. Turn multiple rendering changes into individual controls; a static baked albedo is not a working dynamic shader. Documented procedure, not a tested Unity build in this edition.
+
+<a name="engine-matrix"></a>
+
+## The import check before the first fix
+
+**Action:** Put the untouched export beside a 1 m cue with an asymmetric front mark. Record importer, renderer and player camera. Fix coordinates, scale and facing first; animation naming and morphs second; materials third. glTF is right-handed, +Y up, metres, asset front +Z by specification — a second "fix" rotation in the receiver is usually one conversion too many.
+
+**Pass:** The workshop's verified row: the original `Courier.glb` into Godot 4.5.1 kept 93 mesh instances, 168 surfaces, feet at 0.000 m, height 2.044 m, the named clip and all 32 unlit materials (`docs/evidence/godot.md` in the workshop repo). Unity, Unreal and three.js rows are documented-untested; the full matrix — LOD, collision, lightmap UVs, ORM packing, extension rules — is `docs/research/engine-delivery-matrix.md`.
+
+**If it fails:** Pink or blank → load the uncompressed, embedded copy before touching the shader. Sideways, mirrored or huge → remove the second axis or scale conversion, don't rotate the camera. Frozen clip or missing expression → separate a missing `targets` morph from a missing animated weight. Popping or double marks → disable automatic mesh LOD while tuning authored visibility ranges.
 
 <a name="chapter-retro-and-machines"></a>
 

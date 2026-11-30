@@ -10,6 +10,8 @@ Run these from the installed skill directory, or from `skills/blender-workshop/`
 python3 scripts/workshop.py find -- 'Schatten springt beim Kopfdrehen'
 python3 scripts/workshop.py find --style anime-90s --target godot -- '90s anime character for the game camera'
 python3 scripts/workshop.py section --engine cycles face-shadow-controls
+python3 scripts/workshop.py style anime-90s --seen godot-export
+python3 scripts/workshop.py find --profile cinematic -- 'delivery budget'
 python3 scripts/workshop.py find --target godot --seen godot-export -- 'outline disappears when zooming out'
 python3 scripts/workshop.py list
 python3 scripts/workshop.py subject horse
@@ -18,7 +20,7 @@ python3 scripts/workshop.py card game --mode inspect --json
 python3 scripts/workshop.py check templates/handoff.json
 ```
 
-`subject` still prints a matching chapter link and acceptance check. Search without a query to list older topics, or run `section horses` to read the section for that subject ID. `find` matches German/English names and symptoms. A recognized multiword symptom outranks a style mention in the same brief. `find --help` lists style, target, engine and Blender release filters; pass the same relevant filters to `section`. Unity's URP/HDRP and Godot's Compatibility/Forward+/Mobile narrow `--target game` to their own runtime. A Blender renderer can still describe authoring for a separate game target. Use `--` before a quoted free-text query if it might begin with a hyphen.
+`subject` still prints a matching chapter link and acceptance check. Search without a query to list older topics, or run `section horses` to read the section for that subject ID. `find` matches German/English names and symptoms. A recognized multiword symptom outranks a style mention in the same brief. `style NAME` returns a compact look card and skips IDs passed with `--seen`. `find --help` lists the style, [delivery profile](production.md#production-profiles), target, engine and Blender release filters; pass the same relevant filters to `section`. Unity's URP/HDRP and Godot's Compatibility/Forward+/Mobile narrow `--target game` to their own runtime. A Blender renderer can still describe authoring for a separate game target. Use `--` before a quoted free-text query if it might begin with a hyphen.
 
 `section ID` reads the actual text by focused ID, subject ID or legacy anchor. Older long sections return their lead plus child IDs at heading boundaries. If the entire ID list does not fit, copy the printed `--page` command to see the next IDs without repeating the lead. `--budget` is a soft character limit: a complete recipe can exceed it rather than lose its test. `--seen ID` (repeatable) skips already read entries and their aliases in this task; it stores nothing on disk.
 

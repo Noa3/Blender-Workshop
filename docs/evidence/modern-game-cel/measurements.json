@@ -1,0 +1,542 @@
+{
+  "provenance": "reproduced: /usr/bin/python3 -B evidence/run.py --blend ../courier/Courier.blend",
+  "source_blend_sha256": "0161d82b5aaf9e07a0d098982c884d2a8884570b4ea2e89ba4e7daffc3421070",
+  "setup": {
+    "blender": "5.3.0",
+    "build_hash": "02f0899d78e3",
+    "engine": "CYCLES",
+    "device": "CPU",
+    "size_px": [
+      160,
+      168
+    ],
+    "samples": 8,
+    "seed": 7,
+    "denoise": false,
+    "view_layer_denoise": false,
+    "adaptive": false,
+    "animated_seed": false,
+    "bounces": 2,
+    "pixel_filter": [
+      "BLACKMAN_HARRIS",
+      1.05
+    ],
+    "dither": 0.0,
+    "motion_blur": false,
+    "exposure": 0.0,
+    "gamma": 1.0,
+    "look": "None",
+    "view": "Standard",
+    "display": "sRGB",
+    "frame": 11,
+    "camera": {
+      "name": "Film gate",
+      "type": "ORTHO",
+      "ortho_scale": 0.53,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.012
+        ],
+        [
+          0.0,
+          0.0239931,
+          -0.9997121,
+          -5.0139999
+        ],
+        [
+          0.0,
+          0.9997121,
+          0.0239931,
+          1.915
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "key": {
+      "name": "Key",
+      "type": "SUN",
+      "energy": 2.0,
+      "rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation_euler_deg": [
+        53.0000003,
+        0.0,
+        83.0000012
+      ],
+      "matrix_world": [
+        [
+          0.1218693,
+          -0.5973292,
+          0.7926826,
+          -1.0
+        ],
+        [
+          0.9925461,
+          0.0733428,
+          -0.0973292,
+          -2.0
+        ],
+        [
+          0.0,
+          0.7986355,
+          0.601815,
+          3.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "world": "Slate / studio",
+    "head_controls": {
+      "WorldFixed": 0.0,
+      "BacklightCeiling": 0.76,
+      "SideBlend": 0.22,
+      "EdgeSoftness": 0.028,
+      "EyeAim": 0.0,
+      "HairBandGain": 0.86,
+      "HairBandSlide": 0.0
+    },
+    "palette_srgb_hex": {
+      "lit": "#ffcca7",
+      "neutral": "#979797",
+      "shifted": "#cc8293"
+    },
+    "face_threshold_map": {
+      "name": "Cheek order / R east, G west, B nose reserve",
+      "space": "Non-Color",
+      "uv": "FacePlate",
+      "packed": true
+    }
+  },
+  "method": {
+    "input": "8-bit RGB Standard sRGB camera PNGs (not the scene-linear EXR beauty); same pixel indices in each pair",
+    "color": "decode standard sRGB -> linear sRGB -> XYZ D65 (2-degree white) -> CIELAB D65; Cab = hypot(a*,b*); paired arithmetic mean of C_shifted - C_neutral and L_shifted - L_neutral",
+    "selection": "Co-rendered float UV/decision and coverage outputs. Require coverage >=0.99999 AND final lit <=0.01 for deep shadow; exclude black non-face, visible drawn strokes/eyes and coverage/feather boundaries. Summaries are visible surface pixels, not triangle area or cast shadows.",
+    "uv_regions": {
+      "cheek": "0.08<U<0.92, abs(U-0.5)>=0.08, 0.24<=V<0.43 (under-eye cheek planes, exclude nose centre)",
+      "jaw": "0.14<U<0.86, 0.065<=V<0.20 (lower face/chin)",
+      "temple": "0.08<U<0.92, 0.60<=V<0.73 (exposed upper face under fringe)"
+    },
+    "controls": "strictly lit = coverage>=0.99999 and lit>=0.999999; non-face = coverage<=1e-8; RGB8 channel differences, includes visible non-face parts and backdrop",
+    "gates": "test-specific: >=24 selected pixels per shadow region, mean delta C*ab>20, |mean delta L*|<1, AOV delta=0; controls >=64 pixels, max absolute RGB8 change<=1",
+    "portability": "One original skin endpoint in an authored emission mix. No change to other materials; no GI, fog, rim, outline, or runtime parity experiment."
+  },
+  "palette_display_hsv": {
+    "lit": {
+      "rgb8": [
+        255,
+        204,
+        167
+      ],
+      "display_hsv_deg": 25.227,
+      "display_hsv_saturation": 0.3451,
+      "display_hsv_value": 1.0
+    },
+    "neutral": {
+      "rgb8": [
+        151,
+        151,
+        151
+      ],
+      "display_hsv_deg": null,
+      "display_hsv_saturation": 0.0,
+      "display_hsv_value": 0.59216
+    },
+    "shifted": {
+      "rgb8": [
+        204,
+        130,
+        147
+      ],
+      "display_hsv_deg": 346.216,
+      "display_hsv_saturation": 0.36275,
+      "display_hsv_value": 0.8
+    }
+  },
+  "lit_to_shifted_hue_shortest_deg": -39.011,
+  "pairs": [
+    {
+      "yaw_deg": -28,
+      "local_key_azimuth_deg": 111.0,
+      "camera_key_signature": "26c707f1d4e4ded6c494772b0d62eada4b21c378848960fe804f0d12537b5c75",
+      "aov_max_abs_delta": 0.0,
+      "full_face_pixels": 4316,
+      "deep_shadow_pixels": 3099,
+      "shadow": {
+        "cheek": {
+          "n": 1140,
+          "neutral": {
+            "mean_rgb8": [
+              151.0079,
+              151.0018,
+              151.0
+            ],
+            "mean_Lstar": 62.4639,
+            "mean_Cab": 0.00336,
+            "mean_astar": 0.00188,
+            "mean_bstar": 0.00171
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0009,
+              130.0035,
+              147.0
+            ],
+            "mean_Lstar": 62.43402,
+            "mean_Cab": 30.89178,
+            "mean_astar": 30.75742,
+            "mean_bstar": 2.87787
+          },
+          "mean_delta_Cab": 30.88842,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.02987
+        },
+        "jaw": {
+          "n": 696,
+          "neutral": {
+            "mean_rgb8": [
+              151.0086,
+              151.0029,
+              151.0
+            ],
+            "mean_Lstar": 62.46426,
+            "mean_Cab": 0.00383,
+            "mean_astar": 0.00152,
+            "mean_bstar": 0.00225
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0029,
+              130.0057,
+              147.0
+            ],
+            "mean_Lstar": 62.43476,
+            "mean_Cab": 30.89142,
+            "mean_astar": 30.75695,
+            "mean_bstar": 2.87897
+          },
+          "mean_delta_Cab": 30.88759,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.0295
+        },
+        "temple": {
+          "n": 242,
+          "neutral": {
+            "mean_rgb8": [
+              151.0041,
+              151.0041,
+              151.0
+            ],
+            "mean_Lstar": 62.46424,
+            "mean_Cab": 0.00232,
+            "mean_astar": -0.00081,
+            "mean_bstar": 0.00217
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0041,
+              130.0041,
+              147.0
+            ],
+            "mean_Lstar": 62.43455,
+            "mean_Cab": 30.89272,
+            "mean_astar": 30.75829,
+            "mean_bstar": 2.87868
+          },
+          "mean_delta_Cab": 30.8904,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.02969
+        }
+      },
+      "controls": {
+        "non_face": {
+          "n": 22067,
+          "max_abs_rgb8": 0,
+          "changed_pixels": 0
+        },
+        "lit_face": {
+          "n": 635,
+          "max_abs_rgb8": 0,
+          "changed_pixels": 0
+        }
+      },
+      "png_sha256": {
+        "neutral": "ee86d816504e8b20b47a45cad170c102311c4f329494c61fd5263555de45833b",
+        "shifted": "3fd7f69e695f27eacc44e35490c5a6a970e418b13f34167359256054d0061432"
+      }
+    },
+    {
+      "yaw_deg": 0,
+      "local_key_azimuth_deg": 83.0,
+      "camera_key_signature": "26c707f1d4e4ded6c494772b0d62eada4b21c378848960fe804f0d12537b5c75",
+      "aov_max_abs_delta": 0.0,
+      "full_face_pixels": 4516,
+      "deep_shadow_pixels": 2320,
+      "shadow": {
+        "cheek": {
+          "n": 921,
+          "neutral": {
+            "mean_rgb8": [
+              151.0119,
+              151.0011,
+              151.0
+            ],
+            "mean_Lstar": 62.46404,
+            "mean_Cab": 0.0048,
+            "mean_astar": 0.00372,
+            "mean_bstar": 0.00197
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0011,
+              130.0022,
+              147.0
+            ],
+            "mean_Lstar": 62.43374,
+            "mean_Cab": 30.89254,
+            "mean_astar": 30.75823,
+            "mean_bstar": 2.87747
+          },
+          "mean_delta_Cab": 30.88774,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.0303
+        },
+        "jaw": {
+          "n": 500,
+          "neutral": {
+            "mean_rgb8": [
+              151.006,
+              151.002,
+              151.0
+            ],
+            "mean_Lstar": 62.46381,
+            "mean_Cab": 0.00267,
+            "mean_astar": 0.00106,
+            "mean_bstar": 0.00157
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.002,
+              130.006,
+              147.0
+            ],
+            "mean_Lstar": 62.43472,
+            "mean_Cab": 30.89095,
+            "mean_astar": 30.75649,
+            "mean_bstar": 2.87889
+          },
+          "mean_delta_Cab": 30.88828,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.02909
+        },
+        "temple": {
+          "n": 162,
+          "neutral": {
+            "mean_rgb8": [
+              151.0,
+              151.0,
+              151.0
+            ],
+            "mean_Lstar": 62.46278,
+            "mean_Cab": 1e-05,
+            "mean_astar": -1e-05,
+            "mean_bstar": 0.0
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0,
+              130.0,
+              147.0
+            ],
+            "mean_Lstar": 62.43313,
+            "mean_Cab": 30.89322,
+            "mean_astar": 30.759,
+            "mean_bstar": 2.87656
+          },
+          "mean_delta_Cab": 30.8932,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.02965
+        }
+      },
+      "controls": {
+        "non_face": {
+          "n": 21819,
+          "max_abs_rgb8": 0,
+          "changed_pixels": 0
+        },
+        "lit_face": {
+          "n": 1520,
+          "max_abs_rgb8": 0,
+          "changed_pixels": 0
+        }
+      },
+      "png_sha256": {
+        "neutral": "aa8b259f79a34056c8c62dcd55d53c3bb683a50decd3f98ea49b56481d092eff",
+        "shifted": "d9f3c6ada87d4853657cd690ac9693878d7aeae41c79f772da73df7d07238f08"
+      }
+    },
+    {
+      "yaw_deg": 28,
+      "local_key_azimuth_deg": 55.0,
+      "camera_key_signature": "26c707f1d4e4ded6c494772b0d62eada4b21c378848960fe804f0d12537b5c75",
+      "aov_max_abs_delta": 0.0,
+      "full_face_pixels": 4108,
+      "deep_shadow_pixels": 1414,
+      "shadow": {
+        "cheek": {
+          "n": 835,
+          "neutral": {
+            "mean_rgb8": [
+              151.0072,
+              151.0,
+              151.0
+            ],
+            "mean_Lstar": 62.46336,
+            "mean_Cab": 0.00278,
+            "mean_astar": 0.0026,
+            "mean_bstar": 0.00093
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0,
+              130.0048,
+              147.0
+            ],
+            "mean_Lstar": 62.43421,
+            "mean_Cab": 30.89079,
+            "mean_astar": 30.75641,
+            "mean_bstar": 2.87812
+          },
+          "mean_delta_Cab": 30.88801,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.02916
+        },
+        "jaw": {
+          "n": 243,
+          "neutral": {
+            "mean_rgb8": [
+              151.0288,
+              151.0165,
+              151.0
+            ],
+            "mean_Lstar": 62.46959,
+            "mean_Cab": 0.01396,
+            "mean_astar": 0.00131,
+            "mean_bstar": 0.01022
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0082,
+              130.0206,
+              147.0
+            ],
+            "mean_Lstar": 62.43874,
+            "mean_Cab": 30.88598,
+            "mean_astar": 30.75089,
+            "mean_bstar": 2.88482
+          },
+          "mean_delta_Cab": 30.87202,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.03084
+        },
+        "temple": {
+          "n": 86,
+          "neutral": {
+            "mean_rgb8": [
+              151.0,
+              151.0,
+              151.0
+            ],
+            "mean_Lstar": 62.46278,
+            "mean_Cab": 1e-05,
+            "mean_astar": -1e-05,
+            "mean_bstar": 0.0
+          },
+          "shifted": {
+            "mean_rgb8": [
+              204.0,
+              130.0,
+              147.0
+            ],
+            "mean_Lstar": 62.43313,
+            "mean_Cab": 30.89322,
+            "mean_astar": 30.759,
+            "mean_bstar": 2.87656
+          },
+          "mean_delta_Cab": 30.8932,
+          "median_delta_Cab": 30.8932,
+          "mean_delta_Lstar": -0.02965
+        }
+      },
+      "controls": {
+        "non_face": {
+          "n": 22215,
+          "max_abs_rgb8": 0,
+          "changed_pixels": 0
+        },
+        "lit_face": {
+          "n": 2222,
+          "max_abs_rgb8": 0,
+          "changed_pixels": 0
+        }
+      },
+      "png_sha256": {
+        "neutral": "b46132f093684aef7e9cd67e88868c89de1b63cecd562b5c4dfd99cf4123c891",
+        "shifted": "596da33f766384f9ea81ae75e1e0a4f900b4870127d72040c193a5f98bfc0dcd"
+      }
+    }
+  ],
+  "negative_control": {
+    "rejected": true,
+    "reason": "Shadow chroma gain must exceed 20 C*ab for this fixture",
+    "input": "yaw 0 native neutral PNG/AOV used for both A and B",
+    "command": "/usr/bin/python3 -B evidence/measure.py --no-op"
+  },
+  "delivery": {
+    "grid_size_px": [
+      512,
+      492
+    ],
+    "file": "comparison.png",
+    "file_bytes": 98610,
+    "grid_sha256": "2b8b89a6517b04df4a78b740fe4d83a2655c3acca81cca9b65047f9c08ba6599",
+    "native_tile_size_px": [
+      160,
+      168
+    ],
+    "native_top_left_xy": {
+      "x_by_yaw": [
+        12,
+        176,
+        340
+      ],
+      "y_neutral": 98,
+      "y_shifted": 295
+    },
+    "resampling": "none; cropped grid tiles must equal the corresponding camera RGB arrays"
+  },
+  "commands": [
+    "/usr/sbin/blender -b -t 2 --factory-startup --disable-autoexec --offline-mode /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/courier/Courier.blend --python-exit-code 2 -P /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/evidence/material.py -- build",
+    "/usr/sbin/blender -b -t 2 --factory-startup --disable-autoexec --offline-mode /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/CourierShadowTint.blend --python-exit-code 2 -P /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/evidence/material.py -- render --yaw -28 --look neutral",
+    "/usr/sbin/blender -b -t 2 --factory-startup --disable-autoexec --offline-mode /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/CourierShadowTint.blend --python-exit-code 2 -P /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/evidence/material.py -- render --yaw -28 --look shifted",
+    "/usr/sbin/blender -b -t 2 --factory-startup --disable-autoexec --offline-mode /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/CourierShadowTint.blend --python-exit-code 2 -P /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/evidence/material.py -- render --yaw 0 --look neutral",
+    "/usr/sbin/blender -b -t 2 --factory-startup --disable-autoexec --offline-mode /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/CourierShadowTint.blend --python-exit-code 2 -P /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/evidence/material.py -- render --yaw 0 --look shifted",
+    "/usr/sbin/blender -b -t 2 --factory-startup --disable-autoexec --offline-mode /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/CourierShadowTint.blend --python-exit-code 2 -P /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/evidence/material.py -- render --yaw 28 --look neutral",
+    "/usr/sbin/blender -b -t 2 --factory-startup --disable-autoexec --offline-mode /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/CourierShadowTint.blend --python-exit-code 2 -P /home/noa3/.hermes/profiles/code/cache/scratch/blender-workshop-v2/style-modern/evidence/material.py -- render --yaw 28 --look shifted"
+  ]
+}

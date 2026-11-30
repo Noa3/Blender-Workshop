@@ -1,0 +1,329 @@
+{
+  "provenance": "reproduced: sh evidence/render_all.sh && python3 evidence/measure.py evidence (from study root)",
+  "yaw_deg_in_order": [
+    -12,
+    0,
+    12
+  ],
+  "roi_xyxy_half_open_top_left": [
+    53,
+    81,
+    122,
+    110
+  ],
+  "screen_space": {
+    "raster_sites_in_rect": 2001,
+    "common_skin_after_1px_guard": 1526,
+    "eligible_right_down_sites": 1389,
+    "adjacent": {
+      "smooth": [
+        {
+          "from_to_yaw_deg": [
+            -12,
+            0
+          ],
+          "boundary_before_px": 42,
+          "boundary_after_px": 34,
+          "lost_px": 26,
+          "gained_px": 18,
+          "boundary_xor_px": 44,
+          "xor_pct_of_eligible": 3.168,
+          "lost_beyond_1px": 10,
+          "gained_beyond_1px": 2,
+          "band_label_changes_px": 27
+        },
+        {
+          "from_to_yaw_deg": [
+            0,
+            12
+          ],
+          "boundary_before_px": 34,
+          "boundary_after_px": 38,
+          "lost_px": 18,
+          "gained_px": 22,
+          "boundary_xor_px": 40,
+          "xor_pct_of_eligible": 2.88,
+          "lost_beyond_1px": 6,
+          "gained_beyond_1px": 9,
+          "band_label_changes_px": 30
+        }
+      ],
+      "panel": [
+        {
+          "from_to_yaw_deg": [
+            -12,
+            0
+          ],
+          "boundary_before_px": 52,
+          "boundary_after_px": 46,
+          "lost_px": 52,
+          "gained_px": 46,
+          "boundary_xor_px": 98,
+          "xor_pct_of_eligible": 7.055,
+          "lost_beyond_1px": 52,
+          "gained_beyond_1px": 46,
+          "band_label_changes_px": 319
+        },
+        {
+          "from_to_yaw_deg": [
+            0,
+            12
+          ],
+          "boundary_before_px": 46,
+          "boundary_after_px": 42,
+          "lost_px": 45,
+          "gained_px": 41,
+          "boundary_xor_px": 86,
+          "xor_pct_of_eligible": 6.192,
+          "lost_beyond_1px": 44,
+          "gained_beyond_1px": 38,
+          "band_label_changes_px": 212
+        }
+      ]
+    }
+  },
+  "head_registered": {
+    "raster_sites_in_rect": 2001,
+    "common_skin_after_1px_guard": 1742,
+    "eligible_right_down_sites": 1622,
+    "adjacent": {
+      "smooth": [
+        {
+          "from_to_yaw_deg": [
+            -12,
+            0
+          ],
+          "boundary_before_px": 33,
+          "boundary_after_px": 56,
+          "lost_px": 28,
+          "gained_px": 51,
+          "boundary_xor_px": 79,
+          "xor_pct_of_eligible": 4.871,
+          "lost_beyond_1px": 28,
+          "gained_beyond_1px": 46,
+          "band_label_changes_px": 304
+        },
+        {
+          "from_to_yaw_deg": [
+            0,
+            12
+          ],
+          "boundary_before_px": 56,
+          "boundary_after_px": 45,
+          "lost_px": 51,
+          "gained_px": 40,
+          "boundary_xor_px": 91,
+          "xor_pct_of_eligible": 5.61,
+          "lost_beyond_1px": 46,
+          "gained_beyond_1px": 40,
+          "band_label_changes_px": 321
+        }
+      ],
+      "panel": [
+        {
+          "from_to_yaw_deg": [
+            -12,
+            0
+          ],
+          "boundary_before_px": 49,
+          "boundary_after_px": 53,
+          "lost_px": 9,
+          "gained_px": 13,
+          "boundary_xor_px": 22,
+          "xor_pct_of_eligible": 1.356,
+          "lost_beyond_1px": 0,
+          "gained_beyond_1px": 0,
+          "band_label_changes_px": 11
+        },
+        {
+          "from_to_yaw_deg": [
+            0,
+            12
+          ],
+          "boundary_before_px": 53,
+          "boundary_after_px": 76,
+          "lost_px": 15,
+          "gained_px": 38,
+          "boundary_xor_px": 53,
+          "xor_pct_of_eligible": 3.268,
+          "lost_beyond_1px": 0,
+          "gained_beyond_1px": 14,
+          "band_label_changes_px": 23
+        }
+      ]
+    }
+  },
+  "method": {
+    "source": "Paired Cycles material-ID renders reuse the shading-normal dot and constant stops; only colors switch to gray. Other visible materials and world are black; ink hulls are off.",
+    "labels": "Convert PNG gray to linear; nearest of sRGB8 0/96/160/238 (background, shadow, middle, light). Exclude a site if any pixel in its 3x3 footprint is classified non-skin in any of the six ID rasters.",
+    "eligibility": "Require center, right and down neighbors on the common visible chart; no comparisons against holes or rectangle edges.",
+    "edge": "An eligible site is an edge if its band differs from its right or lower neighbor. XOR is the size of the symmetric difference of adjacent binary edge sets (lost plus gained); not all changed fill pixels.",
+    "frames": "Fixed screen uses identical pixel coordinates; head-registered uses neutral cheek-cage ray intersections, rotated per pose, self-visibility tested, nearest-pixel sampled. Quantization/AA are not removed.",
+    "limits": "Sparse adjacent poses, not consecutive frames of a rendered clip. Raw boundary XOR penalizes even one-pixel shifts. Tracked face and screen have different common sets; compare variants within each chart."
+  },
+  "checks": {
+    "retipped_jaw_control": {
+      "landmark_local_xyz": [
+        0.0,
+        -0.4958481788635254,
+        0.75
+      ],
+      "raster_xy_in_angle_order": [
+        [
+          72,
+          114
+        ],
+        [
+          80,
+          114
+        ],
+        [
+          87,
+          114
+        ]
+      ],
+      "uniform_3x3_gray_srgb8_at_landmark": {
+        "untuned": [
+          238,
+          238,
+          160
+        ],
+        "panel": [
+          238,
+          238,
+          238
+        ]
+      },
+      "attribution": "Only two central jaw-row normal elevations changed from untuned to panel; ramp, world direction, cage and camera did not."
+    },
+    "unchanged_between_rows": {
+      "engine": "CYCLES",
+      "device": "CPU",
+      "blender": "5.3.0",
+      "build_hash": "02f0899d78e3",
+      "samples": 8,
+      "adaptive": false,
+      "denoise": false,
+      "seed": 17,
+      "raster": [
+        160,
+        200
+      ],
+      "camera_xyz": [
+        0.0,
+        -8.0,
+        0.9599999785423279
+      ],
+      "camera_euler": [
+        1.5707963705062866,
+        0.0,
+        0.0
+      ],
+      "ortho_scale": 2.880000114440918,
+      "view_transform": "Standard",
+      "dither": 0.0,
+      "pixel_filter": "BOX",
+      "key_world_unit": [
+        -0.7974125742912292,
+        -0.5183181762695312,
+        0.30899739265441895
+      ],
+      "stops": [
+        0.0,
+        0.3,
+        0.65
+      ],
+      "head_geometry_sha256": "2a25d9647f9bfe319f9f8b69de52c73ed9a0966f112e74718c2a34654703a5a9",
+      "head_faces": 218,
+      "head_vertices": 240,
+      "head_loops": 912,
+      "geometric_ink_carrier_custom_normals": false,
+      "evaluated_head_hull_faces": 218,
+      "head_hull_outward_thickness_bu": 0.027000000700354576
+    },
+    "A_B_shoulder_control_xyxy": [
+      0,
+      150,
+      160,
+      200
+    ],
+    "A_B_shoulder_pixel_differences": {
+      "-12": 0,
+      "0": 0,
+      "12": 0
+    },
+    "hull_off_control": {
+      "hulls_switched_off": "all geometric ink carriers; eyelid, mouth and costume marks remain",
+      "pure_paper_without_to_pure_ink_with_px_full_raster": 337,
+      "any_rgb_change_px_full_raster": 1338,
+      "central_visible_cheek_constant_id_3x3_px": 1477,
+      "central_visible_cheek_rgb_changes_px": 0
+    },
+    "neutral_center_id_plateaus": {
+      "method": "Count centers of constant 3x3 equal gray PNG texels. Black = non-skin. No antialiased edge is treated as a third swatch.",
+      "three_stop": {
+        "0": 26213,
+        "96": 44,
+        "160": 613,
+        "238": 2366
+      },
+      "two_stop": {
+        "0": 26213,
+        "96": 832,
+        "238": 2366
+      }
+    },
+    "full_frame_nearest_id_histograms_in_angle_order": {
+      "smooth": [
+        {
+          "0": 27572,
+          "1": 394,
+          "2": 1431,
+          "3": 2603
+        },
+        {
+          "0": 27544,
+          "1": 433,
+          "2": 1585,
+          "3": 2438
+        },
+        {
+          "0": 27650,
+          "1": 472,
+          "2": 1717,
+          "3": 2161
+        }
+      ],
+      "panel": [
+        {
+          "0": 27567,
+          "1": 497,
+          "2": 1124,
+          "3": 2812
+        },
+        {
+          "0": 27532,
+          "1": 349,
+          "2": 1012,
+          "3": 3107
+        },
+        {
+          "0": 27618,
+          "1": 428,
+          "2": 652,
+          "3": 3302
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "path": "comparison.png",
+    "raster": [
+      512,
+      486
+    ],
+    "bytes": 31173,
+    "tiles_match_input_pixels": true,
+    "sha256": "dae72934f32acc17063123078afc90ee216a886a2c92c7588eb4ec3ed526b95f"
+  }
+}

@@ -1,0 +1,50 @@
+# Research roadmap — Workshop 2.1 expansion
+
+Baseline: `main` at `e3b8010` (reviewed tree `203c10f8dda714ec41b39bbb3861aec987f678d9` plus one status note). The 2026-11-30 expansion brief drives this roadmap. Status words: **covered** = cited knowledge plus a real 5.3.0 probe and tests in this repo; **partial** = present but thin, prose-only or unprobed; **missing**.
+
+## Standing constraints
+
+- The skill bundle stays at ≤ 50 files under `skills/blender-workshop/` and `SKILL.md` stays a short router (measured 667-token body). New deep research lives in `docs/research/`, short anchors in existing chapters, proof in `docs/evidence/`, new runnable tools in `examples/` or `tools/`.
+- Retrieval keeps its contracts: `find` action + observable check, `section ID` bounded body, bilingual symptoms, stdlib-only offline CLI, 147 legacy calls byte-identical.
+- Every claim keeps its provenance: `source:`, `reproduced:` (with command), `assessed:` (delivery-size view) or `untested`. No proprietary assets, frames, course content or shader code; original approximations only.
+
+## Coverage matrix
+
+| Brief area | Status now | Priority |
+|---|---|---|
+| 90s anime, Koikatsu-inspired, measured/modern cel, soft-VRM; face-shadow, outline-distance, Godot game-camera proof | covered (24 sources, 5.3/4.5 probes, Godot 4.5.1) | maintain |
+| 1970s–1980s cel and anime-film painting | partial (video-study notes, no probe) | P1 |
+| Early-2000s digital anime; manga ink + screentone render | covered ([era dossier](research/era-2000s-manga.md), 5.3.0 probes, anchors `anime-2000s-digital`, `manga-ink`) | done this pass |
+| Arc System Works / Guilty Gear-style 2D-in-3D (custom normals, band ramps, hull outline) | covered ([arc dossier](research/arcsys-cel.md), split-normal sweep, anchor `arcsys-cel`) | done this pass |
+| Genshin/Honkai-style modern anime shading (shadow tinting, face map, screen-space outline) | covered ([tint dossier](research/modern-game-cel.md), chroma probe, anchor `modern-cel-shadow-tint`) | done this pass |
+| Realistic skin/SSS diagnosis ("skin looks like plastic") | covered ([skin dossier](research/realistic-skin.md), ear-through-light study, anchor `skin-plastic`) | done this pass |
+| Cross-engine delivery matrix (glTF spec, Godot verified; Unity/Unreal/web/mobile) | covered ([matrix](research/engine-delivery-matrix.md), Godot row verified, others labelled documented-untested) | done this pass |
+| Decision profiles (prototype…maximum-quality) + `style` lookup | covered (`--profile` facet, `style` command, 12 style cards) | done this pass |
+| Photoreal humans (grooming, FACS, expressions), ArchViz, product/macro, automotive | missing | P1 |
+| Character pipeline depth: hair cards/curves, cloth tailoring, CloudRig vs Rigify, lip sync | partial (deformation/correctives covered) | P1 |
+| Terrain/erosion/GIS, cities, destruction, large-scale GN | partial (scatter exclusion study) | P1 |
+| Simulation (cloth/fluid/fire/rigid), temporal-stability tests | partial (tide-register, deformation) | P1 |
+| Lighting/render depth: volumetrics, HDRI, light groups, Cryptomatte, OpenEXR, comp/grade | partial (colour management in metal lab) | P1 |
+| AI-assisted asset creation, photogrammetry, splats, cleanup/retopo evaluation | missing | P1 |
+| Western cartoon, painterly/watercolor, claymation, felt/plush, cyberpunk/steampunk, horror, abstract | missing | P2 |
+| Runtime capability detection for installed Blender/extensions | missing | P2 |
+| 14-task visual benchmark suite with fixed cameras/seeds | 4 tasks exist (mirror, face, metal, Godot outline) | P1, list below |
+
+## P0 scope of this pass
+
+1. Arc-System-style cel mechanics with custom split normals probe (5.3.0, Cycles CPU).
+2. Modern anime shadow tinting + face-map probe on the original courier head.
+3. Early-2000s digital-anime production delta + manga halftone/screentone render probe.
+4. Skin "plastic" diagnosis with SSS factor study under neutral and rim light.
+5. Cross-engine delivery matrix (verified Godot row, spec-parsed Courier.glb, documented Unity/Unreal/web rows).
+6. Runtime: `--profile` facet, `style` command, profile entries with acceptance criteria, legacy parity kept.
+
+## Benchmark task list (implement over P1)
+
+1990s anime character; Koikatsu-inspired OC; realistic portrait; stylized fantasy character; medieval building; procedural mountain; mechanical object; product render; game-ready animated character; PS1 environment; fabric material; cinematic environment; pixel sprite sheet. Each needs: references, acceptance criteria, fixed camera/light/seed, before/after pair, honest untested list.
+
+## Working notes
+
+- Citation discipline: ledger at `docs/evidence/citation-ledger.json`, checker `tools/check_citations.py` (`verify --strict`, `render`, `merge <sources.jsonl>`). New research merges its `sources.jsonl` into the ledger before drafting lands.
+- New research drafts land in `docs/research/`; integrator wires catalog/quick-card entries only where a routine symptom benefits, then reruns retrieval tests, install verification and the token benchmark.
+- 2026-11-30: P0 pass integrated. Dossiers, ledger (123 sources), anchors, `--profile`/`style`, 3 new facets and 6 entries are live; benchmark re-run in `docs/retrieval-benchmark.md` §2.1; bundle hash `sha256:ba5400bd14795d178ebef4ea5c329f4ed5e2a125fbb4d4a1d754294b3fcd1761`. P1 rows above are next; the engine matrix's Unity/Unreal/web rows stay documented-untested until a real import runs.

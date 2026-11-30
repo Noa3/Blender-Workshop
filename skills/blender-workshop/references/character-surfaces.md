@@ -6,6 +6,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Character materials: choose what follows the light](#chapter-character-shaders)
 - [Expressive heads: make the change of thought readable](#chapter-expressions)
 - [Hair and skin in motion: roots, shine and superficial veins](#chapter-hair-and-skin)
+- [Arc-style normals and a tinted cheek shadow](#arcsys-cel)
 
 <a name="chapter-anime"></a>
 
@@ -255,6 +256,28 @@ OpenStax distinguishes the epidermis from the vascular connective tissue of the 
 **Controls and first fixes.** In a flat frontal light, mute just the relief; under a raking light, mute just the colour. If both toggles remove exactly the same thick stripe, decouple the masks. Flex the wrist or change a body state while tracking a curve fork against two skin landmarks; if it swims, replace world-space texturing or rigid parenting with rest UV/bound surface data. On a stretched area, compare a neutral checker and a seam mark: stretching a patch may widen its texture, but it should not grow a new set of disconnected vessels. At full-body distance reduce subpixel contrast before increasing sample count. None of these methods predicts blood flow or diagnoses a person's health.
 
 **Measured A/B.** The vessel-mark probe (historical tool, not included) moves a synthetic patch by 12 pixels in a 96-pixel orthographic Cycles render. Its UV-bound stripe moved **11.999 pixels**; a stripe using world position stayed put. On the neutral diffuse patch, reversing a grazing light reversed the ridge's signed side-to-side contrast (about **+0.398 to −0.398**); the flat control showed no comparable gradient. That answers two separate questions: does the marking stay on the skin, and does its relief actually respond to light? It does not establish the colour, shape or depth of a real vein. Run the probe with a new JSON filename in a separate bpy-enabled Python, then run the mark checker (historical tool, not included) on that file.
+
+<a name="arcsys-cel"></a>
+
+## Arc-style cel: authored normals, then bands, then ink
+
+**source:** The Xrd-style look separates three decisions — a chosen light direction, edited surface normals and a per-material lit/shadow threshold — with an expanded dark hull for outer ink and a separate UV-texture method for interior lines (GDC 2015 engineering notes; the workshop’s full reading is `docs/research/arcsys-cel.md` in the workshop repo).
+
+**Action (normals):** On a smooth head, set one object-space direction per face corner along the intended cheek diagonal — `mesh.normals_split_custom_set()`, one entry per loop; Blender 5.3 has no `mesh.custom_normal_layer`, and a per-vertex setter cannot split one vertex two ways. Copy the carrier before editing it, then inflate a separate inward hull for the ink.
+
+**Pass:** In the workshop’s Blender 5.3.0 Cycles sweep (±12° yaw, fixed world key), the authored cheek kept its stripe beside the mouth where smooth normals flooded pink to the nose. Counted against the cheek surface, boundary changes fell from 79/91 (smooth) to 22/53 (authored); counted in fixed screen pixels the ranking reversed — judge the edge against the face, not against the frame.
+
+**If it fails:** Retilt only the failing jaw rows before moving a stop that shifts the whole face, and check every sweep angle, not the center pose. Preview the mapped dot (`Normal → Dot → ColorRamp (Constant) → Emission`) before touching swatches. EEVEE, engines and export parity were not tested for this rig.
+
+<a name="modern-cel-shadow-tint"></a>
+
+## Tint the shade input, not the mask or the light
+
+**Action:** Lock the lit swatch and the face-shadow mask. Swap only the shadow-end colour (the workshop test used neutral grey → rose) into the shadow socket; never an HSV filter over the beauty pass.
+
+**Pass:** In the 5.3.0 probe on an original head, the rose variant raised shadow-region CIELAB chroma by ~+30.9 with |ΔL\*| < 0.04, while lit skin, eye whites and the mask edge changed by zero levels. The colour moved; the shadow did not.
+
+**If it fails:** If the edge also moves, a palette input leaked upstream of the lit weight — display the mask alone. A stock glTF export of the two looks was byte-identical with the threshold map bound as `emissiveTexture`: the data survived, its meaning did not — rebuild the decision in the receiver.
 
 ### Sources
 

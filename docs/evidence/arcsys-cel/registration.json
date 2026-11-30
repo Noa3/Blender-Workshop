@@ -1,0 +1,65 @@
+{
+  "angles": [
+    -12,
+    0,
+    12
+  ],
+  "box_xyxy_half_open_top_left": [
+    53,
+    81,
+    122,
+    110
+  ],
+  "object_xz_box": [
+    -0.39,
+    0.805,
+    0.61,
+    1.235
+  ],
+  "camera": {
+    "location": [
+      0.0,
+      -8.0,
+      0.9599999785423279
+    ],
+    "euler": [
+      1.5707963705062866,
+      0.0,
+      0.0
+    ],
+    "ortho_scale": 2.880000114440918,
+    "raster": [
+      160,
+      200
+    ],
+    "projection_origin_xy_px": [
+      80.0,
+      166.6666865348816
+    ],
+    "dx_px_per_bu": 69.44443702697754,
+    "dz_px_per_bu": -69.44444179534912
+  },
+  "central_jaw_landmark_object_local_xyz": [
+    0.0,
+    -0.4958481788635254,
+    0.75
+  ],
+  "central_jaw_projected_top_left_xy_in_angle_order": [
+    [
+      72,
+      114
+    ],
+    [
+      80,
+      114
+    ],
+    [
+      87,
+      114
+    ]
+  ],
+  "encoding": "3 little-endian signed int32 linear raster indices per neutral pixel, row major, angles listed; -1 = invisible",
+  "width": 160,
+  "height": 200,
+  "frame_chart_sha256": "5d8c248676b7e06a5644aa882f22aa028299335faa00d517fc70bb4926637271"
+}

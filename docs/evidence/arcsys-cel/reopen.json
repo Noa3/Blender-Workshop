@@ -1,0 +1,22 @@
+{
+  "provenance": "reproduced: sh evidence/blender_probe.sh reopen.py",
+  "blender": "5.3.0",
+  "scene": "Daymark.blend",
+  "bytes": 134111,
+  "head_vertices": 240,
+  "custom_head": true,
+  "custom_hull_carrier": false,
+  "live_hull_modifier_stack": [
+    "SOLIDIFY",
+    "NODES"
+  ],
+  "external_libraries": 0,
+  "embedded_texts": 0,
+  "external_images": [],
+  "raster": [
+    160,
+    200
+  ],
+  "cold_render_matches_center_beauty_decoded_rgba": true,
+  "float_rgba_sha256_native_endian": "f2f48179a9617e87b5a26f00583a44cc6c2fa248241ef820bd88a4edd7e6ec23"
+}

@@ -1,0 +1,243 @@
+{
+  "provenance": "reproduced: GLB JSON only; Godot report read, not rerun",
+  "header": {
+    "magic": "glTF",
+    "version": 2,
+    "length": 1856016
+  },
+  "chunks": [
+    {
+      "type": "JSON",
+      "header_offset": 12,
+      "data_offset": 20,
+      "length": 116228
+    },
+    {
+      "type": "BIN",
+      "header_offset": 116248,
+      "data_offset": 116256,
+      "length": 1739760
+    }
+  ],
+  "file": {
+    "sha256": "dc55434c8aa24bb9f2579d711bc0ee517826100c0abb7b518f87fd8926a901e0",
+    "asset_version": "2.0",
+    "extensionsUsed": [
+      "KHR_materials_unlit"
+    ],
+    "extensionsRequired": [],
+    "node_count": 97,
+    "default_scene_mesh_nodes": 93,
+    "default_scene_primitive_instances": 168,
+    "material_count": 32,
+    "unlit_material_count": 32,
+    "head_translation_m": [
+      0,
+      1.5529999732971191,
+      0
+    ],
+    "morph_target_primitives": 6,
+    "morph_meshes": [
+      {
+        "mesh_name": "Crest.Fringe / crosswind",
+        "targets_per_primitive": [
+          1
+        ],
+        "target_names_extras": [
+          "Slide toward tip"
+        ],
+        "default_mesh_weights": [
+          1
+        ]
+      },
+      {
+        "mesh_name": "Crest.Fringe / narrow widow",
+        "targets_per_primitive": [
+          1
+        ],
+        "target_names_extras": [
+          "Slide toward tip"
+        ],
+        "default_mesh_weights": [
+          1
+        ]
+      },
+      {
+        "mesh_name": "Crest.Fringe / open window",
+        "targets_per_primitive": [
+          1
+        ],
+        "target_names_extras": [
+          "Slide toward tip"
+        ],
+        "default_mesh_weights": [
+          1
+        ]
+      },
+      {
+        "mesh_name": "Crest.Lock / port",
+        "targets_per_primitive": [
+          1
+        ],
+        "target_names_extras": [
+          "Slide toward tip"
+        ],
+        "default_mesh_weights": [
+          1
+        ]
+      },
+      {
+        "mesh_name": "Crest.Lock / starboard",
+        "targets_per_primitive": [
+          1
+        ],
+        "target_names_extras": [
+          "Slide toward tip"
+        ],
+        "default_mesh_weights": [
+          1
+        ]
+      },
+      {
+        "mesh_name": "Crest.Queue / upper leaf",
+        "targets_per_primitive": [
+          1
+        ],
+        "target_names_extras": [
+          "Slide toward tip"
+        ],
+        "default_mesh_weights": [
+          1
+        ]
+      }
+    ],
+    "weight_animation_channels": 0,
+    "animations": [
+      {
+        "name": "HeadTurn",
+        "channels": [
+          {
+            "node_path": "Courier/Head",
+            "property": "rotation",
+            "interpolation": "STEP",
+            "key_count": 11,
+            "first_key_s": 0.041666666666666664,
+            "last_key_s": 1.5
+          }
+        ]
+      }
+    ],
+    "basis_by_spec": {
+      "up": "+Y",
+      "asset_front": "+Z",
+      "handedness": "right",
+      "linear_unit": "metre",
+      "source": "https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units",
+      "note": "glTF 2.0 convention, not a measured axis or an upAxis property in the GLB."
+    }
+  },
+  "report_engine": "4.5.1.stable.official.f62fdbde1",
+  "against_godot_report": {
+    "file_identity": {
+      "status": "match",
+      "glb": "dc55434c8aa24bb9f2579d711bc0ee517826100c0abb7b518f87fd8926a901e0",
+      "godot": "dc55434c8aa24bb9f2579d711bc0ee517826100c0abb7b518f87fd8926a901e0",
+      "report_field": "asset.sha256"
+    },
+    "container_layout": {
+      "status": "not reported",
+      "note": "Header version, chunk order and byte lengths are file observations, not fields in the Godot take."
+    },
+    "raw_node_total": {
+      "status": "not reported",
+      "glb": 97,
+      "note": "asset.mesh_instances excludes transform-only nodes."
+    },
+    "mesh_instances": {
+      "status": "match",
+      "glb": 93,
+      "godot": 93,
+      "report_field": "asset.mesh_instances"
+    },
+    "surfaces": {
+      "status": "match",
+      "glb": 168,
+      "godot": 168,
+      "report_field": "asset.surfaces"
+    },
+    "raw_extensions": {
+      "status": "not reported",
+      "note": "No extensionsUsed/Required arrays in the engine report; check the material outcome below."
+    },
+    "unlit_materials": {
+      "status": "match",
+      "glb": 32,
+      "godot": 32,
+      "report_field": "asset.materials[*].unshaded"
+    },
+    "unlit_material_name_sets": {
+      "status": "match",
+      "report_field": "asset.materials[*].name filtered by unshaded"
+    },
+    "basis_declaration": {
+      "status": "not reported",
+      "note": "Basis comes from the specification. The head height and grounded_metre_scale check corroborate the result, not the spec."
+    },
+    "head_pivot_m": {
+      "status": "match",
+      "glb": [
+        0,
+        1.5529999732971191,
+        0
+      ],
+      "godot": [
+        0.0,
+        1.5529999732971191,
+        0.0
+      ],
+      "report_field": "asset.head_pivot_m"
+    },
+    "grounded_metre_scale": {
+      "status": "recorded runtime control",
+      "godot": true,
+      "world_min_y_m": 0.0,
+      "world_max_y_m": 2.0439205169677734
+    },
+    "animation_names": {
+      "status": "match",
+      "glb": [
+        "HeadTurn"
+      ],
+      "godot": [
+        "HeadTurn"
+      ],
+      "report_field": "animation.available"
+    },
+    "target_paths": {
+      "status": "match",
+      "glb": [
+        "Courier/Head"
+      ],
+      "godot": [
+        "Courier/Head"
+      ],
+      "report_field": "animation.tracks"
+    },
+    "last_key_vs_clip_length_s": {
+      "status": "match",
+      "glb": 1.5,
+      "godot": 1.5,
+      "report_field": "animation.length_s"
+    },
+    "sampler_details": {
+      "status": "not reported",
+      "note": "File interpolation and authored key count are not native track metadata here.",
+      "runtime_seek_count": 9
+    },
+    "morph_inventory": {
+      "status": "not reported",
+      "note": "No native blend-shape inventory; asset.distinct_mark_meshes is a different test.",
+      "distinct_mark_meshes": true
+    }
+  }
+}

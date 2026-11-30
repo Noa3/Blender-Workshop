@@ -24,7 +24,8 @@ HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 DEFAULT_BUDGET = 2400  # characters, not a provider-specific token estimate
 FACETS = {
-    "style": ("anime-90s", "koikatsu", "modern-cel", "measured-cel", "soft-vrm", "semi-real", "realistic", "ps1", "ps2"),
+    "style": ("anime-90s", "anime-2000s", "modern-cel", "arcsys", "manga-ink", "koikatsu", "measured-cel", "soft-vrm", "semi-real", "realistic", "ps1", "ps2"),
+    "profile": ("prototype", "production", "high-quality", "cinematic", "aaa-game", "maximum-quality"),
     "target": ("blender", "godot", "unity", "game", "film", "web"),
     "engine": ("eevee", "cycles", "workbench", "compatibility", "forward-plus", "mobile", "urp", "hdrp"),
 }
@@ -33,6 +34,11 @@ FACET_ALIASES = {
     "realistisch": "realistic", "realismus": "realistic", "koikatsu-inspired": "koikatsu",
     "modern-game-cel": "modern-cel", "eevee-next": "eevee", "godot-4": "godot",
     "gl-compatibility": "compatibility", "forward": "forward-plus",
+    "2000er-anime": "anime-2000s", "2000s-anime": "anime-2000s",
+    "early-2000s-anime": "anime-2000s", "digital-anime": "anime-2000s",
+    "guilty-gear": "arcsys", "arc-system-works": "arcsys", "arc-system": "arcsys",
+    "arcsys-style": "arcsys", "manga": "manga-ink", "screentone": "manga-ink",
+    "halftone": "manga-ink", "genshin": "modern-cel", "honkai": "modern-cel",
 }
 RUNTIME_TARGET = {
     "compatibility": "godot", "forward-plus": "godot", "mobile": "godot",
@@ -68,12 +74,16 @@ def identifier(key):
     return key
 
 
+def facet_key(value):
+    key = '-'.join(tokens(value))
+    return FACET_ALIASES.get(key, key)
+
+
 def facet_filters(args):
     filters = {}
     for name, values in FACETS.items():
         if value := getattr(args, name, None):
-            key = '-'.join(tokens(value))
-            key = FACET_ALIASES.get(key, key)
+            key = facet_key(value)
             if key not in values:
                 raise ValueError(f"Unknown {name} '{value}'. Choose {', '.join(values)}.")
             filters[name] = key
@@ -96,6 +106,12 @@ def compatible(entry, filters, blender):
         ("min_blender" not in entry or version(entry["min_blender"]) <= blender)
         and ("before_blender" not in entry or blender < version(entry["before_blender"]))
     )
+
+
+def filter_hint(filters):
+    if 'profile' in filters:
+        return f"Check the '{filters['profile']}' delivery profile and the other filters."
+    return "Check the target, engine or version."
 
 
 def aliases_score(query, key, aliases, symptoms=()):
@@ -365,7 +381,7 @@ def find_text(args):
                         release, entry.get('prefer', 0)), key))
     if not ranked:
         if incompatible:
-            raise ValueError("No compatible focused entry for those filters. Check the target, engine or version.")
+            raise ValueError(f"No compatible focused entry for those filters. {filter_hint(filters)}")
         index = SectionIndex(catalog)
         if not filters and blender is None:
             row = next((r for r in index.subjects if query == tokens(r['id'])), None)
@@ -410,7 +426,7 @@ def section_text(args):
     target = index.canonical(key)
     incompatible = index.incompatible_ids(filters, blender)
     if target in incompatible or not compatible(catalog.get(key, {}), filters, blender):
-        raise ValueError(f"No compatible section: {key}. Check the target, engine or version.")
+        raise ValueError(f"No compatible section: {key}. {filter_hint(filters)}")
     if target in seen:
         index.require(key)
         return f"Already read: {key}. Omit --seen to reload it."
@@ -421,6 +437,26 @@ def section_text(args):
     more = '\nNext page: ' + section_command(key, args, filters) + ' --page {page}'
     return format_entry(f"Section: {key} | Source: {source}", body, ids, args.budget,
                         page=args.page, more=more, missing=missing)
+
+
+def style_text(args):
+    catalog = load_catalog()
+    for key, entry in catalog.items():
+        card = entry.get('style_card', {})
+        if card.get('id') == args.style:
+            break
+    else:
+        raise ValueError(f'No style card installed for {args.style}. {FULL_FOLDER}')
+
+    index = SectionIndex(catalog)
+    seen = set(map(index.canonical, args.seen))
+    if args.style in map(facet_key, args.seen) or index.canonical(key) in seen:
+        return f'Already read: {args.style}. Omit --seen to reload it.'
+    related, missing = index.next_ids([key, *entry.get('related', ())], seen, {'style': args.style}, None)
+    lines = [f'- {decision}' for decision in card['decisions']]
+    lines.append(f"Check: {card['check']}")
+    return format_entry(f"Style: {args.style} — {card['identity']}", '\n'.join(lines),
+                        related, DEFAULT_BUDGET, missing=missing)
 
 
 def load_cards():
@@ -496,8 +532,10 @@ def main():
     actions.add_parser("list", help="list route IDs and when to choose them")
     subject = actions.add_parser("subject", help="find a production recipe and its acceptance check; omit words to list subjects")
     subject.add_argument("words", nargs="*")
-    find = actions.add_parser("find", help="find one action and observable check for a short brief or symptom")
+    find = actions.add_parser("find", help="find an action and check for a brief or symptom; --profile sets the delivery budget")
     find.add_argument("words", nargs="+")
+    style = actions.add_parser("style", help="show one visual style, its decisions and acceptance check")
+    style.add_argument("style", type=facet_key, choices=FACETS["style"])
     section = actions.add_parser("section", help="read a section by stable ID")
     section.add_argument("id", type=identifier)
     section.add_argument("--page", type=int, default=1, help="continuation IDs page (starts at 1)")
@@ -507,6 +545,7 @@ def main():
         lookup.add_argument("--blender", help="Blender release, e.g. 4.5, 4.5.9 or 5.3")
         lookup.add_argument("--budget", type=budget_chars, default=DEFAULT_BUDGET,
                             help=f"soft character budget (default: {DEFAULT_BUDGET})")
+    for lookup in (find, section, style):
         lookup.add_argument("--seen", type=identifier, action="append", default=[],
                             help="entry already read for this task; may be repeated")
     step = actions.add_parser("step", help="give one action and an immediate check without invoking a model")
@@ -520,12 +559,14 @@ def main():
     args = parser.parse_args()
     if args.command == "list":
         print("\n".join(f"{key}: {item['choose_when']}" for key, item in cards.items()))
-    elif args.command in ("subject", "find", "section"):
+    elif args.command in ("subject", "find", "section", "style"):
         try:
             if args.command == "subject":
                 print(subject_text(args.words))
             elif args.command == "find":
                 print(find_text(args))
+            elif args.command == "style":
+                print(style_text(args))
             else:
                 print(section_text(args))
         except (ValueError, OSError) as exc:

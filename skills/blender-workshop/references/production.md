@@ -2,10 +2,37 @@
 
 Original workshop writing by Noa3. Earlier lab measurements describe the stated fixture, not the reader’s scene.
 
+- [Production profiles: choose a delivery budget](#production-profiles)
 - [Motion, simulation, compositing and delivery](#chapter-production)
 - [A shot that earns its cut](#chapter-cinema-and-delivery)
 - [What it takes to aim at a Square Enix cinematic](#chapter-cinematic-shot)
 - [Difficult effects: predict one event, then prove it happened](#chapter-difficult-effects)
+- [Manga ink: one middle tone, line preserved](#manga-ink)
+
+<a name="manga-ink"></a>
+
+## Manga ink: one middle tone, line preserved
+
+**Action:** Lock the page pixels. Render clean form with transparent film plus black Freestyle on its own pass; Alpha Over the form onto white paper, then the ink, into the Group Output. Derive the dot screen from Window coordinates at one fixed pitch (the workshop fixture: 480 px page, 9 px pitch, 22° rotation) instead of scaling a finished dot raster.
+
+**Pass:** At 100% of delivery size: clean paper, readable spot blacks, one distinct middle tone, separated dots inside broad patches, iris and jaw still readable. On one fixture the three treatments — poster, variable-dot halftone, fixed screentone — measured whole-page darkness at 13.17 / 12.19 / 11.60 %: close coverage, visibly different structure (Blender 5.3.0, Cycles CPU; details `docs/research/era-2000s-manga.md` in the workshop repo).
+
+**If it fails:** Mute ink and tone separately; fix the mask or stroke selection before touching pitch. Crawling or beating screens: enlarge the pitch, one grid per area, rerender at delivery size. Keep dense tone off small eye and brow details. A few clipped dots at a mask boundary are normal; broad beat patterns are not.
+
+<a name="production-profiles"></a>
+
+## Production profiles: choose a delivery budget
+
+Choose what to spend time on and how to tell when to stop. Any visual style can use any profile.
+
+| Profile | Spend on | Acceptance check |
+|---|---|---|
+| `prototype` | Block the action in clay; leave surfaces unfinished. | At delivery size, a viewer can name the action from the silhouette alone. |
+| `production` | Keep the approved scene reproducible within the handoff schedule. | A clean reopen renders the approved frame without missing inputs. |
+| `high-quality` | Refine the focal surface for the closest approved view. | A grazing light crosses it without revealing a shading seam at that framing. |
+| `cinematic` | Budget lighting and compositing per shot, not per asset. | Play the decoded cut at delivery resolution: the focal edge stays steady through the move. |
+| `aaa-game` | Reserve GPU time for peak load on the named device. | With the intended copy count in view, the measured 95th-percentile frame time meets the agreed limit. |
+| `maximum-quality` | Fund a higher-cost reference before increasing detail or samples again. | In a blind A/B at final size, the reviewer sees no improvement over the candidate. |
 
 <a name="chapter-production"></a>
 

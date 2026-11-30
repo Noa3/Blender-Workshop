@@ -1,0 +1,79 @@
+{
+  "provenance": "reproduced: /usr/bin/python3 -B evidence/export_probe.py",
+  "scope": "stock Blender 5.3.0 glTF exporter, selected FaceSkin only, animation/extras/unused images off; file structure only; no importer or VRM extension test",
+  "generator": "Khronos glTF Blender I/O v5.3.43",
+  "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TEXCOORD_0"
+  ],
+  "materials_equal": true,
+  "materials": [
+    {
+      "doubleSided": true,
+      "emissiveFactor": [
+        1,
+        1,
+        1
+      ],
+      "emissiveTexture": {
+        "index": 0
+      },
+      "name": "Bellwater / FACE / original shadow-tint study",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "image_counts": {
+    "neutral": 1,
+    "shifted": 1
+  },
+  "extension_names": [],
+  "sha256": {
+    "neutral": "8c76f0f8d46e6adbdc6f6e36cbac015c95042939cc5c90b568374daab8c03bd1",
+    "shifted": "8c76f0f8d46e6adbdc6f6e36cbac015c95042939cc5c90b568374daab8c03bd1"
+  },
+  "glb_bytes_equal": true,
+  "source_material": "Bellwater / FACE / original shadow-tint study",
+  "source_knob": {
+    "neutral": 0,
+    "shifted": 1
+  },
+  "packed_mask_check": {
+    "neutral": {
+      "assigned_to": "emissiveTexture",
+      "png_bytes": 28173,
+      "source_packed_image": {
+        "name": "Cheek order / R east, G west, B nose reserve",
+        "size": [
+          160,
+          160
+        ],
+        "colorspace": "Non-Color",
+        "sha256": "1eb020afde2daaac3a3b2d45f3651ab67808d5a38f82877e099d6c78964a2778"
+      }
+    },
+    "shifted": {
+      "assigned_to": "emissiveTexture",
+      "png_bytes": 28173,
+      "source_packed_image": {
+        "name": "Cheek order / R east, G west, B nose reserve",
+        "size": [
+          160,
+          160
+        ],
+        "colorspace": "Non-Color",
+        "sha256": "1eb020afde2daaac3a3b2d45f3651ab67808d5a38f82877e099d6c78964a2778"
+      }
+    }
+  },
+  "log_notes": [
+    "ERROR MeshOptimizer is not available because library could not be found at /usr/lib/blender/5.3/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.so"
+  ]
+}

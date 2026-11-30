@@ -1,0 +1,77 @@
+{
+  "dimensions_px": [
+    480,
+    480
+  ],
+  "render": "Blender 5.3.0 / Cycles CPU / 32 fixed samples",
+  "metric": "Whole-page PNG sRGB-code density: mean(1 - R/255). Near-black area is count(R<=32)/230400. Not physical ink use.",
+  "images": {
+    "ring-poster": {
+      "byte_size": 36851,
+      "red_channel_sha256": "ddc52a4f40fe23d01c70d607e2746edd8ce7316a87e95283555ff0cae4a2459b",
+      "ink_density_pct": 13.1705,
+      "near_black_pct": 7.0365,
+      "white_pct": 76.7726
+    },
+    "ring-halftone": {
+      "byte_size": 111293,
+      "red_channel_sha256": "de60d7d13dc10aa7eb3833197673bc51ad73fa63137cb2e46e59a6f9cead6203",
+      "ink_density_pct": 12.1871,
+      "near_black_pct": 9.1519,
+      "white_pct": 78.9987
+    },
+    "ring-fixed": {
+      "byte_size": 91899,
+      "red_channel_sha256": "f9dfe79a3daa739406dd05a2aaac55f15ff88c035f89ac33368dd058b1101185",
+      "ink_density_pct": 11.6026,
+      "near_black_pct": 8.9835,
+      "white_pct": 81.5556
+    },
+    "ring-poster-no-ink": {
+      "byte_size": 30020,
+      "red_channel_sha256": "b2a16262f04a7285c999531664e9b121cb929a78cec408e6e3fee95bfcf71ebc",
+      "ink_density_pct": 12.6407,
+      "near_black_pct": 6.9592,
+      "white_pct": 77.5577
+    },
+    "courier-poster": {
+      "byte_size": 53979,
+      "red_channel_sha256": "0b20e70497742459f8498e35fc72d29ca61f7022e1b844061e5a55986ac1ed0d",
+      "ink_density_pct": 19.707,
+      "near_black_pct": 8.4948,
+      "white_pct": 62.5425
+    },
+    "courier-halftone": {
+      "byte_size": 129084,
+      "red_channel_sha256": "58082c7f84274cd50206d64232ff6bd3d5338e1ffc052f8dfd285b1cdb5c4fc2",
+      "ink_density_pct": 18.1924,
+      "near_black_pct": 14.1619,
+      "white_pct": 71.4692
+    },
+    "courier-fixed": {
+      "byte_size": 122734,
+      "red_channel_sha256": "14b135aca6a3ab664049ccdb4b6ac6a3b44e307255fe6e9cffc164ccffeaaf26",
+      "ink_density_pct": 17.1557,
+      "near_black_pct": 13.3342,
+      "white_pct": 73.1684
+    },
+    "courier-poster-no-ink": {
+      "byte_size": 43542,
+      "red_channel_sha256": "59b91f411e14e2fa6bc11d264f873d97c2e620ba7fbddb3171b6592a7c3185e2",
+      "ink_density_pct": 18.8117,
+      "near_black_pct": 7.8785,
+      "white_pct": 63.2244
+    }
+  },
+  "freestyle_control": {
+    "ring": {
+      "darkened_by_at_least_16_codes": 3287,
+      "lightened_by_more_than_2_codes": 0
+    },
+    "courier": {
+      "darkened_by_at_least_16_codes": 4740,
+      "lightened_by_more_than_2_codes": 0
+    }
+  },
+  "image_bytes_all": 619402
+}

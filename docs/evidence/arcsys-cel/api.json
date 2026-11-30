@@ -1,0 +1,101 @@
+{
+  "version": "5.3.0",
+  "build_hash": "02f0899d78e3",
+  "mesh_custom_normal_layer_in_RNA": false,
+  "hasattr_instance_custom_normal_layer": false,
+  "writer": "Mesh.normals_split_custom_set(normals)\nDefine custom normals of this mesh (use zero-vectors to keep auto ones)",
+  "readback_property": "The \"split\" normal direction of each face corner, influenced by vertex normals, sharp faces, sharp edges, and custom normals. May be empty.",
+  "has_custom_normals": true,
+  "attribute_inventory": [
+    [
+      ".select_vert",
+      "POINT",
+      "BOOLEAN"
+    ],
+    [
+      "position",
+      "POINT",
+      "FLOAT_VECTOR"
+    ],
+    [
+      ".corner_vert",
+      "CORNER",
+      "INT"
+    ],
+    [
+      ".corner_edge",
+      "CORNER",
+      "INT"
+    ],
+    [
+      ".select_poly",
+      "FACE",
+      "BOOLEAN"
+    ],
+    [
+      ".edge_verts",
+      "EDGE",
+      "INT32_2D"
+    ],
+    [
+      ".select_edge",
+      "EDGE",
+      "BOOLEAN"
+    ],
+    [
+      "custom_normal",
+      "CORNER",
+      "INT16_2D"
+    ],
+    [
+      "sharp_edge",
+      "EDGE",
+      "BOOLEAN"
+    ]
+  ],
+  "shared_vertex": 0,
+  "shared_vertex_loop_indices": [
+    0,
+    3
+  ],
+  "shared_vertex_vectors": [
+    [
+      0.19514267146587372,
+      0.09756262600421906,
+      0.9759103059768677
+    ],
+    [
+      0.19513799250125885,
+      0.9759103059768677,
+      0.09757198393344879
+    ]
+  ],
+  "min_requested_vs_read_dot": 1.0000000596046448,
+  "solidify_probe": {
+    "thickness": 0.10000000149011612,
+    "offset": 1.0,
+    "flip": true,
+    "rim": false,
+    "material_offset": 1,
+    "by_slot": {
+      "0": {
+        "count": 6,
+        "distance_from_origin": [
+          1.0
+        ],
+        "normal_dot_radial_unit": [
+          1.0
+        ]
+      },
+      "1": {
+        "count": 6,
+        "distance_from_origin": [
+          1.1
+        ],
+        "normal_dot_radial_unit": [
+          -1.0
+        ]
+      }
+    }
+  }
+}

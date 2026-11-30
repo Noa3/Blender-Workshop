@@ -1,0 +1,62 @@
+{
+  "provenance": "reproduced: python3 evidence/check_package.py /home/noa3/src/Blender-Workshop",
+  "baseline_head": "e3b80100e837e133f1d07648021782e4230542d2",
+  "note": "The workshop merger was run against a scratch copy only. Resolve by URL again after other source merges.",
+  "local_to_baseline_merge": [
+    {
+      "draft_id": 1,
+      "merged_id": 25,
+      "url": "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf"
+    },
+    {
+      "draft_id": 2,
+      "merged_id": 26,
+      "url": "https://www.gdcvault.com/play/1022031/GuiltyGearXrd-s-Art-Style-The"
+    },
+    {
+      "draft_id": 3,
+      "merged_id": 27,
+      "url": "https://www.4gamer.net/games/216/G021678/20140703095"
+    },
+    {
+      "draft_id": 4,
+      "merged_id": 28,
+      "url": "https://www.4gamer.net/games/216/G021678/20140703095/index_2.html"
+    },
+    {
+      "draft_id": 5,
+      "merged_id": 29,
+      "url": "https://docs.blender.org/api/5.3/bpy.types.Mesh.html"
+    },
+    {
+      "draft_id": 6,
+      "merged_id": 30,
+      "url": "https://docs.blender.org/api/5.3/bpy.types.SolidifyModifier.html"
+    },
+    {
+      "draft_id": 7,
+      "merged_id": 31,
+      "url": "https://docs.blender.org/manual/en/5.3/render/shader_nodes/input/geometry.html"
+    },
+    {
+      "draft_id": 8,
+      "merged_id": 32,
+      "url": "https://docs.blender.org/manual/en/5.3/addons/import_export/scene_gltf2.html"
+    },
+    {
+      "draft_id": 9,
+      "merged_id": 33,
+      "url": "https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf"
+    },
+    {
+      "draft_id": 10,
+      "merged_id": 34,
+      "url": "https://www.slideshare.net/slideshow/guilty-gear-xrdtips-124324946/124324946"
+    },
+    {
+      "draft_id": 11,
+      "merged_id": 35,
+      "url": "https://cgworld.jp/article/201609-cedec-cell.html"
+    }
+  ]
+}

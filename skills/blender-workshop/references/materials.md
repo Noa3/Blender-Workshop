@@ -7,6 +7,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Materials by optical behavior and physical scale](#chapter-surface-recipes)
 - [Relief, surface history, glass and transmitted light](#chapter-optical-surfaces)
 - [Worn surfaces, secondary motion and the final composite](#chapter-wear-and-finishing)
+- [Skin looks like plastic: read the ear first](#skin-plastic)
 
 <a name="chapter-materials-light"></a>
 
@@ -242,6 +243,16 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 - Render a short sequence of multilayer scene-linear EXRs, not just an encoded movie. Keep a Combined baseline. Add only passes with a named job: Cryptomatte for a selective trim, Mist or depth for distance separation, emission or light groups to control lamps. Inspect the ungraded beauty, individual passes and alpha on a checker. A pass is not always a display-ready color image.[60]
 - Set one view transform for shot review. Composite in scene-linear, keep the linear master, and apply the delivery view transform **once** to display output. Compare the bright metal edge and the dark figure under the same exposure. Put a matte over black **and** over white to catch alpha fringes. If glare makes a clock rod disappear, lower it or fix the bracket and its lighting; a grade cannot attach geometry.[11]
 - Compare denoise on/off on crops of eyes, hair, fabric, railings and wet highlights. Play adjacent frames: sparkling roughness or a disappearing thin rod can pass on a still. Inspect the decoded delivery movie at normal speed, compare frame count, cadence and crop with the image sequence, and keep a silent or audio specification explicit. Never use bloom, depth of field or grain to conceal unsupported props or broken anatomy.
+
+<a name="skin-plastic"></a>
+
+## Skin looks like plastic: read the ear before the shine
+
+**Action:** Lock camera, display transform and exposure. Put one white area light beside the camera; then move only that light behind the ear. Under each light compare Subsurface Weight 0 and 1 at the same radius and scale; only after that compare two scales. Judge the inside of the ear fold, the shadow cheek and the forehead glint — they answer different questions.
+
+**Pass:** In the workshop's 5.3.0 fixture (median ear chord 2.5 mm), backlit Weight 0→1 raised the ear interior from 66.5 to 165.3 display luma while the forehead glint held its width; with scattering off, a white rim line still appears — a rim is not through-light. A front-lit ear may legitimately stay dark. Shortening Scale 10→3 mm rewarmed the ear (R−G 15.6→64.4 codes) while cooling the cheek.
+
+**If it fails:** Ear a flat disc or cheek plane missing in clay → fix form before shading. Ear pale and cheek flooding red → shorten travel distance. Glint too tight → change exactly one: the roughness floor widened it 13.8→19.8 px, doubling the light 19.8→30.3 px. Thin Wall assumes zero thickness and ignores Radius/Scale. glTF core carries no skin-scattering field: bake unlit pigment, roughness and tangent normal, and rebuild the transport in the receiver (full readings: `docs/research/realistic-skin.md` in the workshop repo).
 
 ### Sources
 

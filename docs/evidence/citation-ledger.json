@@ -1,0 +1,743 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://docs.blender.org/manual/en/4.5/modeling/modifiers/generate/mirror.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 2,
+      "url": "https://docs.blender.org/manual/en/4.5/modeling/meshes/selecting/all_by_trait.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 3,
+      "url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/skills",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 4,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 5,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/3d/mesh_lod.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 6,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/3d/visibility_ranges.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 7,
+      "url": "https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 8,
+      "url": "https://docs.blender.org/manual/en/4.5/addons/import_export/scene_gltf2.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 9,
+      "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/ImportingModelFiles.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 10,
+      "url": "https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/ImportEditor.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 11,
+      "url": "https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 12,
+      "url": "https://docs.blender.org/manual/en/4.5/render/shader_nodes/shader/principled.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 13,
+      "url": "https://docs.blender.org/manual/en/4.5/render/color_management.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 14,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/assets_pipeline/importing_images.html",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 15,
+      "url": "https://www.ghibli.jp/works/mononoke",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 16,
+      "url": "https://www.ghibli.jp/works/omoide",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 17,
+      "url": "https://kkbpwiki.github.io/material",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 18,
+      "url": "https://raw.githubusercontent.com/MediaMoots/KK-Blender-Shader-Pack/7b42f660c7ec95fcc46c1d72e043d6146616df57/importing/importcolors.py",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 19,
+      "url": "https://raw.githubusercontent.com/MediaMoots/KK-Blender-Shader-Pack/7b42f660c7ec95fcc46c1d72e043d6146616df57/importing/importeverything.py",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 20,
+      "url": "https://www.ghibli.jp/gallery/mononoke009.jpg",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 21,
+      "url": "https://www.ghibli.jp/gallery/mononoke007.jpg",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 22,
+      "url": "https://www.ghibli.jp/gallery/omoide008.jpg",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 23,
+      "url": "https://www.ghibli.jp/gallery/omoide004.jpg",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 24,
+      "url": "https://www.rogerebert.com/interviews/hayao-miyazaki-interview",
+      "title": "",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 25,
+      "url": "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf",
+      "title": "GuiltyGearXrd’s Art Style: The X Factor Between 2D and 3D — notes on the game site",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 26,
+      "url": "https://www.gdcvault.com/play/1022031/GuiltyGearXrd-s-Art-Style-The",
+      "title": "GuiltyGearXrd’s Art Style: The X Factor Between 2D and 3D — GDC 2015 session record",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 27,
+      "url": "https://www.4gamer.net/games/216/G021678/20140703095",
+      "title": "The secrets of Guilty Gear Xrd -SIGN-’s anime-like real-time 3D graphics, part 1, p. 1 (Japanese)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 28,
+      "url": "https://www.4gamer.net/games/216/G021678/20140703095/index_2.html",
+      "title": "The secrets of Guilty Gear Xrd -SIGN-’s anime-like real-time 3D graphics, part 1, p. 2 (Japanese)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 29,
+      "url": "https://docs.blender.org/api/5.3/bpy.types.Mesh.html",
+      "title": "Mesh(ID) — Blender 5.3 Python API",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 30,
+      "url": "https://docs.blender.org/api/5.3/bpy.types.SolidifyModifier.html",
+      "title": "SolidifyModifier(Modifier) — Blender 5.3 Python API",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 31,
+      "url": "https://docs.blender.org/manual/en/5.3/render/shader_nodes/input/geometry.html",
+      "title": "Geometry Node — Blender 5.3 Manual, Shader Nodes",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 32,
+      "url": "https://docs.blender.org/manual/en/5.3/addons/import_export/scene_gltf2.html",
+      "title": "glTF 2.0 — Blender 5.3 Manual, Import/Export",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 33,
+      "url": "https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf",
+      "title": "GuiltyGearXrd's Art Style: The X Factor Between 2D and 3D — presenter slides and notes",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 34,
+      "url": "https://www.slideshare.net/slideshow/guilty-gear-xrdtips-124324946/124324946",
+      "title": "Anime-style character modeling tips from the Guilty Gear Xrd development staff (Japanese)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 35,
+      "url": "https://cgworld.jp/article/201609-cedec-cell.html",
+      "title": "Making it look more like anime: the latest in cel-look 3D for games and animation (Japanese)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 36,
+      "url": "https://bjayers.com/blog/9oOD/blender-npr-recreating-the-genshin-impact-shader",
+      "title": "Blender NPR: Recreating the Genshin Impact Shader",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 37,
+      "url": "https://github.com/vrm-c/vrm-specification/blob/34382a55dcc0802863dac0b964b1ca41eaa90a6b/specification/VRMC_materials_mtoon-1.0/README.md",
+      "title": "VRMC_materials_mtoon v1.0: Lighting, Rim Lighting, Outline, Fallbacks (pinned)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 38,
+      "url": "https://docs.blender.org/manual/en/5.3/addons/scene_gltf2.html",
+      "title": "Blender 5.3 Manual: glTF 2.0, Exported Materials",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 39,
+      "url": "https://docs.blender.org/manual/en/5.3/render/layers/passes.html",
+      "title": "Blender 5.3 Manual: Passes, Data / Mist",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 40,
+      "url": "https://www.docswell.com/s/UnityJapan/KWLQP5-unite-tokyo-20183rd",
+      "title": "From mobile to high-end PC: Achieving high quality Anime style rendering on Unity (Unite Tokyo 2018)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 41,
+      "url": "https://docs.blender.org/manual/en/5.3/render/shader_nodes/color/shader_to_rgb.html",
+      "title": "Blender 5.3 Manual: Shader To RGB Node",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 42,
+      "url": "https://github.com/stalomeow/StarRailNPRShaderDocs/blob/dc13cfb4f0769c9973b26db0d504635364f0ec7b/docs/en/character/material.md",
+      "title": "StarRailNPRShader: Material (fan Unity URP project, pinned)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 43,
+      "url": "https://github.com/Gaolingx/GenshinCelShaderURP/blob/f8c41f8bfc838f2277243d1776148e5c64abac55/README.md",
+      "title": "GenshinCelShaderURP: character-shading study, Ramp and SDF sections (pinned)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 44,
+      "url": "https://docs.blender.org/manual/en/5.3/render/color_management/color_spaces.html",
+      "title": "Blender 5.3 Manual: Color Spaces, Linear Workflow / Non-Color",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 45,
+      "url": "https://www.ghibli.jp/history",
+      "title": "スタジオジブリの歴史 - スタジオジブリ｜STUDIO GHIBLI",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 46,
+      "url": "https://www.ghibli.jp/shuppan/old/diary/d_list_10.html",
+      "title": "出版部だより",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 47,
+      "url": "https://docs.blender.org/manual/en/5.3/compositing/types/utilities/math.html",
+      "title": "Math Node - Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 48,
+      "url": "https://docs.blender.org/manual/en/5.3/compositing/types/color/mix/alpha_over.html",
+      "title": "Alpha Over Node - Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 49,
+      "url": "https://docs.blender.org/manual/en/5.3/compositing/types/output/group_output.html",
+      "title": "Group Output - Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 50,
+      "url": "https://docs.blender.org/manual/en/5.3/compositing/types/filter/glare.html",
+      "title": "Glare Node - Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 51,
+      "url": "https://www.productionig.com/contents/works_sp/20_/s08_/000565.html",
+      "title": "Production I.G [WORK LIST[Details]]",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 52,
+      "url": "https://www.gundam-the-origin.net/en/special/interview21.html",
+      "title": "Director of Photography × Assistant Director of Photography (Part 1)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 53,
+      "url": "https://www.animenewsnetwork.com/feature/2000-08-01",
+      "title": "Interview: Production I.G.",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 54,
+      "url": "https://www.ghibli.jp/diary_m/972.html",
+      "title": "Princess Mononoke production diary: February 1997",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 55,
+      "url": "https://www.ghibli-museum.jp/exhibition/012928",
+      "title": "三鷹の森ジブリ美術館企画展示『映画を塗る仕事』展 - 三鷹の森ジブリ美術館",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 56,
+      "url": "https://archive.org/stream/the-art-of-spirited-away/The%20Art%20of%20Spirited%20Away_djvu.txt",
+      "title": "Full text of \"The Art Of Spirited Away\"",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 57,
+      "url": "https://www.productionig.com/contents/works_sp/64_/s08_/001051.html",
+      "title": "Production I.G [WORK LIST[Details]]",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 58,
+      "url": "https://docs.blender.org/manual/en/5.3/render/freestyle/view_layer/freestyle.html",
+      "title": "Freestyle - Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 59,
+      "url": "https://www.viz.com/manga-books/art-book/art-of-spirited-away/product/4743/hardcover",
+      "title": "The Art of Spirited Away (VIZ edition)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 60,
+      "url": "https://docs.blender.org/manual/en/5.3/render/shader_nodes/shader/principled.html",
+      "title": "Principled BSDF — Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 61,
+      "url": "https://docs.blender.org/manual/en/5.3/render/shader_nodes/displacement/bump.html",
+      "title": "Bump Node — Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 62,
+      "url": "https://docs.blender.org/manual/en/5.3/render/shader_nodes/displacement/normal_map.html",
+      "title": "Normal Map Node — Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 63,
+      "url": "https://docs.blender.org/manual/en/5.3/render/color_management/displays_views.html",
+      "title": "Displays and Views — Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 64,
+      "url": "https://github.com/KhronosGroup/3DC-Asset-Creation/blob/main/asset-creation-guidelines/RealtimeAssetCreationGuidelines.md",
+      "title": "Real-time Asset Creation Guidelines — Textures and Shaders; Future Developments",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 65,
+      "url": "https://developer.download.nvidia.com/presentations/2007/gdc/Advanced_Skin.pdf",
+      "title": "Advanced Skin Rendering (GDC 2007)",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 66,
+      "url": "https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md",
+      "title": "glTF 2.0 Extension Registry",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 67,
+      "url": "https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_diffuse_transmission/README.md",
+      "title": "KHR_materials_diffuse_transmission",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 68,
+      "url": "https://github.khronos.org/glTF-Tutorials/PBR",
+      "title": "Physically-Based Rendering: From Theory to glTF",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 69,
+      "url": "https://docs.blender.org/manual/en/5.3/render/cycles/baking.html",
+      "title": "Render Baking — Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 70,
+      "url": "https://github.com/KhronosGroup/glTF/pull/2453",
+      "title": "KHR_materials_volume_scatter (replaces #1928) — PR #2453",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 71,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Khronos/KHR_materials_unlit/README.md",
+      "title": "KHR_materials_unlit",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 72,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Khronos/KHR_materials_emissive_strength/README.md",
+      "title": "KHR_materials_emissive_strength",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 73,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Khronos/KHR_mesh_quantization/README.md",
+      "title": "KHR_mesh_quantization",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 74,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Vendor/EXT_meshopt_compression/README.md",
+      "title": "EXT_meshopt_compression",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 75,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Khronos/KHR_draco_mesh_compression/README.md",
+      "title": "KHR_draco_mesh_compression",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 76,
+      "url": "https://threejs.org/docs/pages/GLTFLoader.html",
+      "title": "GLTFLoader - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 77,
+      "url": "https://threejs.org/docs/pages/MeshStandardMaterial.html",
+      "title": "MeshStandardMaterial - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 78,
+      "url": "https://threejs.org/docs/pages/Object3D.html",
+      "title": "Object3D - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 79,
+      "url": "https://threejs.org/docs/pages/LOD.html",
+      "title": "LOD - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 80,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/assets_pipeline/importing_3d_scenes/model_export_considerations.html",
+      "title": "Model export considerations — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 81,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.html",
+      "title": "Import configuration — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 82,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/assets_pipeline/importing_3d_scenes/node_type_customization.html",
+      "title": "Node type customization using name suffixes — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 83,
+      "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/FBXImporter-Model.html",
+      "title": "Model tab Import Settings reference • Importing models into Unity • 6000.0 • Unity Editor",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 84,
+      "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/QuaternionAndEulerRotationsInUnity.html",
+      "title": "Rotation and orientation in Unity • Rotation and orientation • 6000.0 • Unity Editor",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 85,
+      "url": "https://docs.unity3d.com/6000.0/Documentation/Manual/class-LODGroup.html",
+      "title": "LOD Group component reference • Simplifying distant meshes with level of detail (LOD) • 6000.0 • Unity Editor",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 86,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/fbx-static-mesh-pipeline-in-unreal-engine?application_version=5.6",
+      "title": "FBX Static Mesh Pipeline in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 87,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-assets-using-interchange-in-unreal-engine?application_version=5.6",
+      "title": "Importing Assets Using Interchange in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 88,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/interchange-import-reference-in-unreal-engine?application_version=5.6",
+      "title": "Interchange Import Reference in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 89,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/coordinate-system-and-spaces-in-unreal-engine?application_version=5.6",
+      "title": "Coordinate System and Spaces in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 90,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/units-of-measurement-in-unreal-engine?application_version=5.6",
+      "title": "Units of Measurement in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 91,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/understanding-lightmapping-in-unreal-engine?application_version=5.6",
+      "title": "Understanding Lightmapping in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 92,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/fbx-morph-target-pipeline-in-unreal-engine?application_version=5.6",
+      "title": "FBX Morph Target Pipeline in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 93,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/material-inputs-in-unreal-engine?application_version=5.6",
+      "title": "Material Inputs in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 94,
+      "url": "https://openusd.org/release/api/usd_mtlx_page_front.html",
+      "title": "Universal Scene Description: UsdMtlx : MaterialX File Format and Shader Plugins",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 95,
+      "url": "https://materialx.org",
+      "title": "MaterialX - Home",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 96,
+      "url": "https://openusd.org/release/intro.html",
+      "title": "Introduction to USD — Universal Scene Description 26.11 documentation",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 97,
+      "url": "https://docs.blender.org/manual/en/4.5/files/import_export/obj.html",
+      "title": "Wavefront OBJ - Blender 4.5 LTS Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 98,
+      "url": "https://threejs.org/docs/pages/CubeTextureLoader.html",
+      "title": "CubeTextureLoader - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 99,
+      "url": "https://threejs.org/docs/pages/Mesh.html",
+      "title": "Mesh - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 100,
+      "url": "https://threejs.org/docs/pages/AnimationMixer.html",
+      "title": "AnimationMixer - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 101,
+      "url": "https://docs.godotengine.org/en/4.5/classes/class_meshinstance3d.html",
+      "title": "MeshInstance3D — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 102,
+      "url": "https://docs.unity.com/en-us/engine/6000.0/manual/assets-and-media/asset-types/models/importing/class-animation-clip",
+      "title": "Animation tab • Importing models into Unity • 6000.0 • Unity Editor",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 103,
+      "url": "https://docs.unity.com/en-us/engine/6000.0/manual/materials-and-shaders/built-in/shaders-in-universalrp/channel-packed-texture",
+      "title": "Assign a channel-packed texture to a URP material • Prebuilt shaders in URP • 6000.0 • Unity Editor",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 104,
+      "url": "https://docs.unity.com/en-us/engine/6000.0/manual/lighting-overview/direct-and-indirect-lighting/lightmapping/lighting-gi-uvs/generating-lightmapping-uvs",
+      "title": "Generate lightmap UVs • Lightmap UVs • 6000.0 • Unity Editor",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 105,
+      "url": "https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/features.html",
+      "title": "Features | Unity glTFast | 6.14.1",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 106,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/interchange-materialx-reference-in-unreal-engine?application_version=5.6",
+      "title": "Interchange MaterialX Reference in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 107,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Khronos/KHR_meshopt_compression/README.md",
+      "title": "KHR_meshopt_compression",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 108,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Khronos/KHR_node_visibility/README.md",
+      "title": "KHR_node_visibility",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 109,
+      "url": "https://docs.blender.org/manual/en/5.3/files/import_export/usd.html",
+      "title": "Universal Scene Description - Blender 5.3 Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 110,
+      "url": "https://docs.godotengine.org/en/4.5/classes/class_basematerial3d.html",
+      "title": "BaseMaterial3D — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 111,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/physics/troubleshooting_physics_issues.html",
+      "title": "Troubleshooting physics issues — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 112,
+      "url": "https://threejs.org/docs/pages/Camera.html",
+      "title": "Camera - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 113,
+      "url": "https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.0/manual/Mask-Map-and-Detail-Map.html",
+      "title": "Mask and detail maps | High Definition Render Pipeline | 17.0.4",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 114,
+      "url": "https://threejs.org/docs/pages/RapierPhysics.html",
+      "title": "RapierPhysics - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 115,
+      "url": "https://docs.blender.org/manual/en/4.5/addons/import_export/scene_fbx.html",
+      "title": "FBX - Blender 4.5 LTS Manual",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 116,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/creating-and-using-lods-in-unreal-engine?application_version=5.6",
+      "title": "Creating and Using LODs in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 117,
+      "url": "https://docs.godotengine.org/en/4.5/tutorials/3d/global_illumination/using_lightmap_gi.html",
+      "title": "Using Lightmap global illumination — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 118,
+      "url": "https://docs.godotengine.org/en/4.5/classes/class_shadermaterial.html",
+      "title": "ShaderMaterial — Godot Engine (4.5) documentation in English",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 119,
+      "url": "https://docs.unity3d.com/Packages/com.unity.shadergraph@17.0/manual/index.html",
+      "title": "Shader Graph | Shader Graph | 17.0.4",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 120,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/shading-models-in-unreal-engine?application_version=5.6",
+      "title": "Shading Models in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 121,
+      "url": "https://threejs.org/docs/pages/MeshToonMaterial.html",
+      "title": "MeshToonMaterial - Three.js Docs",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 122,
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF/main/extensions/2.0/Vendor/MSFT_lod/README.md",
+      "title": "MSFT_lod",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": 123,
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/fbx-animation-pipeline-in-unreal-engine?application_version=5.6",
+      "title": "FBX Animation Pipeline in Unreal Engine | Unreal Engine 5.6 Documentation | Epic Developer Community",
+      "accessed": "2026-11-30"
+    }
+  ]
+}

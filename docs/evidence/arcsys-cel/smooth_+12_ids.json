@@ -1,0 +1,66 @@
+{
+  "stem": "smooth_+12_ids",
+  "engine": "CYCLES",
+  "device": "CPU",
+  "blender": "5.3.0",
+  "build_hash": "02f0899d78e3",
+  "samples": 8,
+  "adaptive": false,
+  "denoise": false,
+  "seed": 17,
+  "raster": [
+    160,
+    200
+  ],
+  "camera_xyz": [
+    0.0,
+    -8.0,
+    0.9599999785423279
+  ],
+  "camera_euler": [
+    1.5707963705062866,
+    0.0,
+    0.0
+  ],
+  "ortho_scale": 2.880000114440918,
+  "view_transform": "Standard",
+  "dither": 0.0,
+  "pixel_filter": "BOX",
+  "variant": "smooth",
+  "yaw_z_degrees": 12,
+  "mode": "ids",
+  "key_world_unit": [
+    -0.7974125742912292,
+    -0.5183181762695312,
+    0.30899739265441895
+  ],
+  "sample_space": "Geometry node shading Normal in world space (not True Normal)",
+  "stops": [
+    0.0,
+    0.3,
+    0.65
+  ],
+  "skin_beauty_srgb8_hex": [
+    "9b5361",
+    "db8c7b",
+    "ffce9a"
+  ],
+  "ink_srgb8_hex": "202338",
+  "bg_srgb8_hex": "b8d2c9",
+  "skin_id_srgb8": [
+    96,
+    160,
+    238
+  ],
+  "head_geometry_sha256": "2a25d9647f9bfe319f9f8b69de52c73ed9a0966f112e74718c2a34654703a5a9",
+  "head_vertices": 240,
+  "head_faces": 218,
+  "head_loops": 912,
+  "head_custom_normals": false,
+  "min_requested_vs_read_corner_dot": null,
+  "geometric_ink_carrier_custom_normals": false,
+  "head_hull_outward_thickness_bu": 0.027000000700354576,
+  "evaluated_head_hull_faces": 218,
+  "max_middle_side_normal_dot_xy_center": -0.42965387592582216,
+  "hulls_visible": false
+}

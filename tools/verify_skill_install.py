@@ -79,13 +79,13 @@ def check_install(skill, output):
     if byte_map(installed) != source:
         raise RuntimeError('The installed bytes differ from the snapshot.')
     entry = load()
-    require('version: 2.0.0', entry['content'])
+    require('version: 2.1.0', entry['content'])
     require('zero gap', load('references/quick/mirror-seam.md')['content'])
     require('two separate islands', call('find', 'Spiegelnaht'))
     require('MIRROR_SEAM', call('section', 'mirror-seam-check'))
     require('hoof contact', call('subject', 'horse'))
     require('blender', load('references/library/creator-notes.md')['content'].casefold())
-    archive = output / 'Blender-Workshop-2.0.0-skill.zip'
+    archive = output / 'Blender-Workshop-2.1.0-skill.zip'
     with ZipFile(archive, mode='x', compression=ZIP_DEFLATED, compresslevel=9) as zipped:
         for rel, data in source.items():
             zipped.writestr(f'{NAME}/{rel}', data)

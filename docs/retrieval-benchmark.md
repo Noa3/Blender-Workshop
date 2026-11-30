@@ -23,6 +23,21 @@ See the [machine-readable replay](evidence/retrieval.json) for every command, `s
 
 The combined task including its follow-up loads 14,749 → 2,475 tokens (83.2% less). The after path adds a specific camera-and-pose comparison for the follow-up rather than treating zero additional retrieval as proof of adequate guidance.
 
+### 2.1 re-run (2026-11-30)
+
+Version 2.1 adds five research dossiers, three style facets (`anime-2000s`, `arcsys`, `manga-ink`) and six catalog entries. Replaying the same cases against the shipped 2.0 commit (`e3b8010`) and the 2.1 working tree with the same tokenizer gives the machine-readable [re-run report](evidence/retrieval-2.1.json):
+
+| Replay | 2.0 total → 2.1 total | 2.0 calls → 2.1 calls |
+|---|---:|---:|
+| Entry (`skill_view` result) | 1,241 → 1,236 | 1 → 1 |
+| Mirror | 1,481 → 1,476 | 2 → 2 |
+| Graphic face shadow | 1,486 → 1,481 | 2 → 2 |
+| 90s anime + Godot incl. follow-up | 2,475 → 2,470 | 5 → 5 |
+| Mirror, Markdown only | 1,838 → 1,833 | 3 → 3 |
+| Face shadow, Markdown only | 1,836 → 1,831 | 3 → 3 |
+
+The remaining differences are `linked_files` listing drift; the entry point did not grow while the catalog went from 26 to 32 entries. New deep paths stay inside the soft budget when actually needed: `find --style arcsys 'guilty gear 2d in 3d normals'` 365 tokens, `find 'die haut wirkt wie wachs'` 573 tokens, `find --target unity 'material pink in engine'` 309 tokens, `find 'shadow tint'` 661 tokens, `style screentone` 111 tokens. The four legacy output hashes in `tests/test_profiles.py` still pin the old CLI shapes byte for byte.
+
 ### Decisive information
 
 | Case | Baseline decision path and missing information | Candidate acceptance |

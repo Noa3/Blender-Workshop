@@ -8,6 +8,18 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Anime follow-through: weight without the jelly tremor](#chapter-secondary-motion-direction)
 - [A cloth file that still works on another machine](#chapter-cloth-cache-handoff)
 
+<a name="anime-2000s-digital"></a>
+
+## Early-2000s digital anime: keep the drawing and the photography separate
+
+**source:** Studio records date Ghibli's first digital paint to *Princess Mononoke* (1997) and its first fully digital feature to 1999; character colour moved from cel paint to a monitor for *Spirited Away* (2001), while Production I.G's *Blood* (2000) still penciled on paper and inked in software. The medium changed; the craft judgements did not (sources and per-decision checks: `docs/research/era-2000s-manga.md` in the workshop repo).
+
+**Action:** Keep ink, character fills, the background plate and shot effects independently adjustable. Build a clean base composite before shot lighting; feed only a named effect pass to Glare, not a second copy of the frame, and keep facial ink out of that feed. Move plates and camera in software transforms, separate from held drawings.
+
+**Pass:** At delivery size compare base and final composite on matching frame numbers: the gaze and cheek shadow read with the effects muted, the effect toggles off without repainting the character, and plate edges stay covered through the fastest move.
+
+**If it fails:** Mute ink and effects separately. A line crawling on a held drawing is a registration or sampling problem first — fixing it by thickening every stroke is the classic regression. Do not infer decade-wide rules (brighter palettes, universal glow, softer faces) from these documented cases.
+
 <a name="anime-90s-motion"></a>
 
 ## Design deliberate pose holds instead of slowing down the whole shot

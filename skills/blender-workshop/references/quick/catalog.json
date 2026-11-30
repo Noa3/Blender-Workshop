@@ -5,6 +5,11 @@
     "related": ["mirror-seam-check"]
   },
   "face-shadow": {
+    "style_card": {
+      "id": "koikatsu", "identity": "Koikatsu-inspired two-palette shading, not a game shader replica.",
+      "decisions": ["Paint separate lit and shadow colors; let a head-local mask select between them.", "Keep eyelines and hair highlights separate from the cheek mask."],
+      "check": "Turn the head under a fixed key: the cheek shadow crosses the center without a pop."
+    },
     "route": "anime", "diagnostic": true,
     "terms": ["gesichtsschatten", "gesichts schatten", "schatten springt beim kopfdrehen", "schatten springt beim kopf drehen", "schatten springt beim drehen des kopfes", "face shadow", "face shading", "facial shadow", "face sdf", "head local mask", "koikatsu", "kkbp"],
     "style": ["anime-90s", "koikatsu", "modern-cel", "measured-cel", "soft-vrm"],
@@ -12,6 +17,7 @@
   },
   "face-shadow-controls": {
     "route": "anime", "anchor": "face-shadow-controls",
+    "profile": ["production", "high-quality", "cinematic", "aaa-game", "maximum-quality"],
     "related": ["face-eye-hair", "face-light-palette", "godot-export", "unity-export"]
   },
   "face-eye-hair": {
@@ -28,6 +34,11 @@
     "route": "anime",
     "terms": ["90er anime look", "90er anime", "90er jahre anime", "anime der 90er", "90s anime", "1990s anime", "90s cel", "1990s cel"],
     "style": ["anime-90s"],
+    "style_card": {
+      "id": "anime-90s", "identity": "Drawn cels against painted backgrounds.",
+      "decisions": ["Group the hair into two or three masses before adding ink.", "Shape one broad cheek shadow; keep the lid line that carries the gaze.", "Hold the pose, then spend the extra drawings on the turn."],
+      "check": "Play the turn at delivery size: the gaze stays readable without flickering lid lines."
+    },
     "related": ["anime-90s-motion", "godot-export", "unity-export", "outline-distance", "face-shadow"]
   },
   "anime-90s-motion": {
@@ -52,12 +63,23 @@
     "terms": ["unity", "unity export", "unity import", "urp", "hdrp"],
     "related": ["game-budget", "outline-distance"]
   },
+  "production-profiles": {
+    "route": "render", "anchor": "production-profiles",
+    "terms": ["delivery budget", "performance budget", "quality budget", "delivery profile", "production profile", "quality profile", "profiles", "acceptance criteria", "qualitätsprofil", "abnahmekriterien"],
+    "related": ["game-budget"]
+  },
   "game-budget": {
     "route": "game", "anchor": "game-budget", "target": ["game", "godot", "unity", "web"],
-    "terms": ["game asset", "spielasset", "spiel assets", "texture budget", "texturbudget", "lod", "level of detail", "mipmaps", "kameraabstand", "spielkamera"],
+    "profile": ["production", "high-quality", "aaa-game", "maximum-quality"],
+    "terms": ["game asset", "spielasset", "spiel assets", "performance budget", "texture budget", "texturbudget", "lod", "level of detail", "mipmaps", "kameraabstand", "spielkamera"],
     "related": ["godot-export", "unity-export", "outline-distance"]
   },
   "metal-plastic": {
+    "style_card": {
+      "id": "realistic", "identity": "Form and finish respond to light at the scale of the object.",
+      "decisions": ["Model the edge radius before judging its reflection.", "Keep bare metal separate from dielectric paint; leave highlights out of base color."],
+      "check": "At fixed exposure, move a strip light: the reflected band travels across the surface instead of sticking to the color."
+    },
     "route": "material", "style": ["realistic", "semi-real"], "diagnostic": true,
     "terms": ["metal looks like plastic", "metall sieht aus wie plastik", "metall wirkt wie plastik", "metall wirkt wie kunststoff", "plastic metal", "metall", "metallic"],
     "symptoms": ["metal plastic", "metall plastik", "metall kunststoff"],
@@ -90,31 +112,61 @@
     "related": ["radial-layout-check", "radial-array-45"]
   },
   "modern-cel": {
+    "style_card": {
+      "id": "modern-cel", "identity": "Graphic body bands with a separately shaded face.",
+      "decisions": ["Set the body bands first; mask the face where a band would cut through the eyes.", "Give the hair its own highlight and the eyelid a readable distance variant."],
+      "check": "In the game camera, the lid stays visible through the distance switch during a head turn."
+    },
     "route": "anime", "anchor": "modern-cel", "style": ["modern-cel"],
     "terms": ["modern cel", "modern game cel", "modern game toon", "game cel", "spiel cel"],
     "related": ["face-shadow", "godot-export", "unity-export", "outline-distance"]
   },
   "measured-cel": {
+    "style_card": {
+      "id": "measured-cel", "identity": "Portrait bands placed from a measured light response.",
+      "decisions": ["Preview the ramp input on a clay face under one white key.", "Place stops at the sampled forehead, nose and cheek values, not at preset numbers."],
+      "check": "Step through a head turn at final size: the planes enter shadow in the chosen order."
+    },
     "route": "anime", "anchor": "measured-cel", "style": ["measured-cel"],
     "terms": ["measured cel", "toon portrait", "kontrolliertes cel"],
     "related": ["face-shadow", "eevee-bands", "cycles-bands"]
   },
   "soft-vrm": {
+    "style_card": {
+      "id": "soft-vrm", "identity": "Soft avatar shading in a named VRM receiver.",
+      "decisions": ["Choose shading shift and softness supported by the target MToon version.", "Keep the eye highlights separate; compare soft and hard edges with the lit color locked."],
+      "check": "In the receiver, the cheek keeps its intended shadow width when the key moves to the side."
+    },
     "route": "anime", "anchor": "soft-vrm", "style": ["soft-vrm", "koikatsu"],
     "terms": ["soft vrm", "vrm", "mtoon", "weiches cel", "avatar shading"],
     "related": ["face-shadow", "game-budget"]
   },
   "semi-real": {
+    "style_card": {
+      "id": "semi-real", "identity": "Stylized facial proportions with a light-responsive skin surface.",
+      "decisions": ["Set cheek planes and eye seating in clay before shading.", "Add a dielectric highlight and shallow scattering; keep pores quieter than the expression."],
+      "check": "In the backlit three-quarter view the ear transmits light without washing out the cheek."
+    },
     "route": "material", "anchor": "semi-real", "style": ["semi-real", "realistic"],
     "terms": ["semi real", "semirealistic", "semi realistic", "semi realistisch", "realistic skin", "realistische haut", "daz", "iray"],
     "related": ["chapter-character-shaders", "metal-light-controls"]
   },
   "retro-ps2": {
+    "style_card": {
+      "id": "ps2", "identity": "Painted lighting with perspective-correct, filtered textures.",
+      "decisions": ["Match one title’s silhouette density and baked or vertex lighting.", "Use mip filtering for distant detail; keep display effects out of the clean render."],
+      "check": "Dolly past a slanted surface: its texture stays attached without PS1-style affine wobble."
+    },
     "route": "game", "anchor": "retro-ps2", "style": ["ps2"],
     "terms": ["ps2", "playstation 2", "ps2 graphics", "ps2 wobble"],
     "related": ["game-budget", "chapter-retro-and-machines"]
   },
   "retro-ps1": {
+    "style_card": {
+      "id": "ps1", "identity": "Angular silhouettes and small painted textures.",
+      "decisions": ["Triangulate deliberately and choose a low internal resolution.", "Isolate nearest sampling, affine UV distortion and vertex snapping; add only what the reference shows."],
+      "check": "Dolly past a diagonal checker: the chosen warp appears in motion but the still frame stays quiet."
+    },
     "route": "game", "anchor": "retro-ps1", "style": ["ps1"],
     "terms": ["ps1", "playstation 1", "affine texture", "psx"],
     "related": ["game-budget", "chapter-retro-and-machines"]
@@ -129,5 +181,54 @@
     "route": "rigging", "anchor": "joint-contact",
     "terms": ["bent joint", "beugung gelenk", "knee collapses", "knie knickt ein", "elbow collapses", "ellbogen knickt ein", "weight painting"],
     "related": ["chapter-character-contact", "chapter-makehuman-morphs"]
+  },
+  "arcsys-cel": {
+    "style_card": {
+      "id": "arcsys", "identity": "3D characters hand-authored to read as animated drawings: edited normals, hard thresholds, separate ink.",
+      "decisions": ["Give the head its own light direction and edit the face-corner normals along the intended shadow line before touching a shader stop.", "Build lit/shadow as a per-material threshold on the mapped normal dot; add the dark hull and interior ink as separate passes."],
+      "check": "Sweep head yaw against a fixed key: the cheek boundary rides with the face and stays one clean edge; interior lines keep one weight."
+    },
+    "route": "anime", "anchor": "arcsys-cel", "style": ["arcsys"],
+    "terms": ["arc system works", "guilty gear", "2d in 3d", "2d in 3d anime", "edited normals", "custom normals anime", "cel threshold", "xrd look", "arcsys", "anime 3d cel"],
+    "related": ["face-shadow-controls", "modern-cel-shadow-tint", "chapter-anime"]
+  },
+  "modern-cel-shadow-tint": {
+    "route": "anime", "anchor": "modern-cel-shadow-tint", "style": ["modern-cel", "koikatsu"],
+    "terms": ["shadow tint", "tinted shadow", "colored shadow", "shade colour", "schatten einfärben", "rosa schatten", "schatten wirkt grau", "face shadow colour", "shadow looks dead"],
+    "symptoms": ["shadows look grey", "face shadow muddy", "schatten flach"],
+    "related": ["modern-cel", "face-shadow-controls", "godot-export"]
+  },
+  "anime-2000s-digital": {
+    "style_card": {
+      "id": "anime-2000s", "identity": "Cel discipline carried into digital paint: layered shots, monitor colour, drawing and photography separate.",
+      "decisions": ["Keep ink, fills, background plate and shot effects on independently adjustable layers; grade a clean base composite first.", "Feed only a named effect pass to glow and keep facial ink out of that feed."],
+      "check": "Muting the effect layer leaves the face readable, plate moves stay covered, and no line crawls on held drawings."
+    },
+    "route": "anime", "anchor": "anime-2000s-digital", "style": ["anime-2000s"],
+    "terms": ["2000s anime", "early 2000s anime", "digital anime", "2000er anime", "fruehe 2000er", "digital paint anime", "anime composite", "spirit away look", "photography layer"],
+    "related": ["anime-90s", "anime-90s-motion", "manga-ink"]
+  },
+  "manga-ink": {
+    "style_card": {
+      "id": "manga-ink", "identity": "Monochrome page rendering: line, spot blacks and one measured middle tone.",
+      "decisions": ["Render form and ink as separate passes over white paper; keep exactly one middle tone unless the reference has two.", "Derive dot screens from screen-space geometry at one fixed pitch; keep dense tone off small facial detail."],
+      "check": "At 100% page size: spot blacks read, dots stay separated inside patches, iris and jaw survive the screen."
+    },
+    "route": "render", "anchor": "manga-ink", "style": ["manga-ink"],
+    "terms": ["manga render", "screentone", "screen tone", "halftone", "half tone", "monochrome ink", "manga schattierung", "manga tonwerte", "rasterfolie", "black and white comic render"],
+    "symptoms": ["screens crawl", "dots merge", "manga looks muddy"],
+    "related": ["anime-90s", "modern-cel", "chapter-cinema-and-delivery"]
+  },
+  "skin-plastic": {
+    "route": "material", "anchor": "skin-plastic", "diagnostic": true, "style": ["realistic", "semi-real"],
+    "terms": ["skin plastic", "waxy skin", "skin looks fake", "haut wirkt wie plastik", "wachs haut", "subsurface", "ear light", "ohr licht", "skin shader", "subsurface scale"],
+    "symptoms": ["skin looks like plastic", "skin waxy", "skin looks dead", "haut wirkt leblos", "wachs haut", "wachsige haut", "haut wachsig"],
+    "related": ["semi-real", "metal-light-controls", "chapter-character-shaders"]
+  },
+  "engine-matrix": {
+    "route": "game", "anchor": "engine-matrix", "target": ["game", "godot", "unity", "web"],
+    "terms": ["engine import", "import check", "glb wrong in engine", "fbx import", "asset sideways", "import skaliert falsch", "modell seitenverkehrt", "koordinaten", "unit conversion", "glb oder fbx", "pink material", "engine matrix"],
+    "symptoms": ["asset wrong after import", "imported model sideways", "material pink in engine", "modell zu groß nach import"],
+    "related": ["godot-export", "unity-export", "game-budget"]
   }
 }
