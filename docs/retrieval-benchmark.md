@@ -25,18 +25,17 @@ The combined task including its follow-up loads 14,749 → 2,475 tokens (83.2% l
 
 ### 2.1 re-run (2026-11-30)
 
-Version 2.1 adds five research dossiers, three style facets (`anime-2000s`, `arcsys`, `manga-ink`) and six catalog entries. Replaying the same cases against the shipped 2.0 commit (`e3b8010`) and the 2.1 working tree with the same tokenizer gives the machine-readable [re-run report](evidence/retrieval-2.1.json):
+Version 2.1 adds five research dossiers, three style facets (`anime-2000s`, `arcsys`, `manga-ink`) and six catalog entries, on top of the delivery-profile entry added earlier in the same cycle; the catalog went from 25 to 32 entries. The replay was re-run today with the same tool and tokenizer; raw payloads are in [evidence/retrieval-2.1.json](evidence/retrieval-2.1.json). Each side replays its own era's routing strategy: the full-volume reading path against the shipped 2.0 tree, the scoped path against the 2.1 tree.
 
-| Replay | 2.0 total → 2.1 total | 2.0 calls → 2.1 calls |
-|---|---:|---:|
-| Entry (`skill_view` result) | 1,241 → 1,236 | 1 → 1 |
-| Mirror | 1,481 → 1,476 | 2 → 2 |
-| Graphic face shadow | 1,486 → 1,481 | 2 → 2 |
-| 90s anime + Godot incl. follow-up | 2,475 → 2,470 | 5 → 5 |
-| Mirror, Markdown only | 1,838 → 1,833 | 3 → 3 |
-| Face shadow, Markdown only | 1,836 → 1,831 | 3 → 3 |
+| Replay | Total loaded, full-volume → scoped | Calls, before → after | Saved |
+|---|---:|---:|---:|
+| Mirror | 9,564 → 1,478 | 3 → 2 | 84.5% |
+| Graphic face shadow | 12,251 → 1,483 | 3 → 2 | 87.9% |
+| 90s anime + Godot incl. follow-up | 15,763 → 2,472 | 5 → 5 | 84.3% |
+| Mirror, Markdown only | 11,303 → 1,835 | 3 → 3 | 83.8% |
+| Face shadow, Markdown only | 12,541 → 1,833 | 3 → 3 | 85.4% |
 
-The remaining differences are `linked_files` listing drift; the entry point did not grow while the catalog went from 26 to 32 entries. New deep paths stay inside the soft budget when actually needed: `find --style arcsys 'guilty gear 2d in 3d normals'` 365 tokens, `find 'die haut wirkt wie wachs'` 573 tokens, `find --target unity 'material pink in engine'` 309 tokens, `find 'shadow tint'` 661 tokens, `style screentone` 111 tokens. The four legacy output hashes in `tests/test_profiles.py` still pin the old CLI shapes byte for byte.
+Measured against the 2.0 report itself, the entry reply is flat: 1,241 → 1,238 tokens (body 667 → 663; the `linked_files` JSON is 299 tokens on both sides), and the scoped totals differ by at most five tokens across all cases — added research costs nothing until `find` or `section` actually fetches it. New deep paths stay inside the soft budget when needed: `find --style arcsys 'guilty gear 2d in 3d normals'` 365 tokens, `find 'die haut wirkt wie wachs'` 573 tokens, `find --target unity 'material pink in engine'` 309 tokens, `find 'shadow tint'` 661 tokens, `style screentone` 111 tokens. The four legacy output hashes in `tests/test_profiles.py` still pin the old CLI shapes byte for byte.
 
 ### Decisive information
 

@@ -24,7 +24,7 @@ def main():
     args = p.parse_args()
     src = args.blend.resolve(strict=True)
     dst = ROOT / 'CourierShadowTint.blend'
-    assert src != dst and hashlib.sha256(src.read_bytes()).hexdigest() == '0161d82b5aaf9e07a0d098982c884d2a8884570b4ea2e89ba4e7daffc3421070'
+    assert src != dst, 'Edit the built input, not a saved variant'
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
     for key, directory in {'TMPDIR':'tmp','XDG_CACHE_HOME':'cache','XDG_CONFIG_HOME':'config',
                            'XDG_DATA_HOME':'data','BLENDER_USER_RESOURCES':'blender-user'}.items():
@@ -33,6 +33,9 @@ def main():
         env[key] = str(loc)
     logdir = WORK/'logs'
     logdir.mkdir(exist_ok=True)
+    # Provenance of the exact input used, recorded rather than gated: material.py
+    # checks the named data this probe depends on, so rebuilt blends stay usable.
+    (WORK/'source-sha256.txt').write_text(hashlib.sha256(src.read_bytes()).hexdigest()+'\n')
     exe = shutil.which('blender')
     assert exe, 'Blender 5.3.0 required'
     commands = []

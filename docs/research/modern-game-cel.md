@@ -23,13 +23,15 @@ Provenance: `source:` cites a named reference; `reproduced:` ran in this Blender
 
 ## Tint the shade input, not the light or the mask
 
-**Action:** **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend a Courier.blend built per [courier.md](../../examples/production/courier.md)` builds the editable `CourierShadowTint.blend`. On `FaceSkin`, switch the factor of **Shade look / neutral to rose** between **0** and **1**. That node feeds only the shadow socket of **Shadow → lit skin**; keep the other socket at `#FFCCA7`. The final lit weight mixes shadow → lit into Emission, strength 1. Do not use this paint mix as a cast-shadow solver.
+`../courier/Courier.blend` is a Courier rebuilt from source per [courier.md](../../examples/production/courier.md); the probe verifies its named data (Head, FaceSkin with the FacePlate UV, the SUN key) instead of a save hash.
 
-1. Keep the decision separate. The courier’s packed `FacePlate` UV field stores opposing cheek thresholds in R/G and a nose reserve in B. The upright rig uses key yaw relative to head yaw to blend the two fields and sweep their threshold. This is an authored order field, **not** a measured signed-distance field or the visor’s projected shadow. **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend a Courier.blend built per [courier.md](../../examples/production/courier.md)`.
+**Action:** **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend ../courier/Courier.blend` builds the editable `CourierShadowTint.blend`. On `FaceSkin`, switch the factor of **Shade look / neutral to rose** between **0** and **1**. That node feeds only the shadow socket of **Shadow → lit skin**; keep the other socket at `#FFCCA7`. The final lit weight mixes shadow → lit into Emission, strength 1. Do not use this paint mix as a cast-shadow solver.
+
+1. Keep the decision separate. The courier’s packed `FacePlate` UV field stores opposing cheek thresholds in R/G and a nose reserve in B. The upright rig uses key yaw relative to head yaw to blend the two fields and sweep their threshold. This is an authored order field, **not** a measured signed-distance field or the visor’s projected shadow. **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend ../courier/Courier.blend`.
 2. Set A to neutral grey `#979797` and B to rose `#CC8293` in the **sRGB hex picker**. These have nearly equal measured lightness. The lit peach has display-HSV hue 25°; rose is 346° (a −39° turn across red). Display-HSV saturation goes from 0% (grey) to 36% (rose). Grey has **no defined hue**; it is an explicit control, not the result of dimming the peach. Do not put an HSV filter over the beauty. **reproduced:** `/usr/bin/python3 -B evidence/measure.py`.
 3. **source:** Read painted colour as colour; mark numeric thresholds and IDs **Non-Color** so a display transfer does not change the decision.[44] Blender documents `Shader to RGB` as EEVEE-only; do not use it for this Cycles graph.[41] **untested:** the EEVEE route is documented, not rendered here.
 
-**Pass:** **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend a Courier.blend built per [courier.md](../../examples/production/courier.md)` rendered each A/B image in a fresh Blender **5.3.0** process: Cycles CPU, 8 samples, seed 7, no denoising or adaptive sampling, Standard/sRGB, exposure 0. Hold the orthographic camera and white Sun fixed (Euler X 53°, Z +83°). Change only head yaw across columns and only the face shadow endpoint down each column.
+**Pass:** **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend ../courier/Courier.blend` rendered each A/B image in a fresh Blender **5.3.0** process: Cycles CPU, 8 samples, seed 7, no denoising or adaptive sampling, Standard/sRGB, exposure 0. Hold the orthographic camera and white Sun fixed (Euler X 53°, Z +83°). Change only head yaw across columns and only the face shadow endpoint down each column.
 
 | Head yaw | Cheek pixels | Jaw pixels | Upper temple pixels | Mean ΔC\*ab: cheek / jaw / temple |
 |---:|---:|---:|---:|---|
@@ -62,7 +64,7 @@ Provenance: `source:` cites a named reference; `reproduced:` ran in this Blender
 
 ## Quick card — change a cheek shadow’s colour
 
-**Action:** Keep the lit swatch and face mask fixed. Send grey and rose candidates to the **shadow input only**. **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend a Courier.blend built per [courier.md](../../examples/production/courier.md)`.
+**Action:** Keep the lit swatch and face mask fixed. Send grey and rose candidates to the **shadow input only**. **reproduced:** `/usr/bin/python3 -B evidence/run.py --blend ../courier/Courier.blend`.
 
 **Pass:** **assessed:** At [delivery size](../evidence/modern-game-cel/comparison.png), the cheek changes colour without moving its edge, tinting the eye whites or repainting the hair.
 

@@ -15,7 +15,6 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[1]
 SCENE = ROOT / 'CourierShadowTint.blend'
 FRAMES = ROOT / 'work' / 'frames'
-SOURCE_HASH = '0161d82b5aaf9e07a0d098982c884d2a8884570b4ea2e89ba4e7daffc3421070'
 KNOB = 'Shade look / neutral to rose'
 SHADE = {'neutral': '979797', 'shifted': 'cc8293'}
 ORIGINAL_LIT = 'ffcca7'
@@ -86,9 +85,28 @@ def make_aovs(nt, uv, decision):
     nt.links.new(pack.outputs[0], data.inputs['Color'])
 
 
+def require_courier():
+    """Structural acceptance for the input instead of a serialized .blend hash.
+
+    Rebuilt blends legitimately differ byte for byte (save timestamps), while
+    the probe depends on named data: the head-pivot empty, the painted face
+    mesh and the SUN key — matching what courier.py builds."""
+    head = bpy.data.objects.get('Head')
+    assert head is not None and head.type == 'EMPTY', 'Wrong input courier: Head is not the pivot empty'
+    face = bpy.data.objects.get('FaceSkin')
+    assert face is not None and face.type == 'MESH', 'Wrong input courier: FaceSkin is not a mesh'
+    key = bpy.data.objects.get('Key')
+    assert key is not None and key.type == 'LIGHT' and key.data.type == 'SUN', \
+        'Wrong input courier: the designated key is not a sun'
+    assert any(uv.name == 'FacePlate' for uv in face.data.uv_layers), \
+        'Wrong input courier: FaceSkin has no FacePlate UV'
+    assert face.active_material is not None, 'Wrong input courier: FaceSkin has no material'
+
+
 def build():
     source = Path(bpy.data.filepath).resolve()
-    assert source != SCENE and hashlib.sha256(source.read_bytes()).hexdigest() == SOURCE_HASH, 'Wrong input courier'
+    assert source != SCENE, 'Edit the built input, not a saved variant'
+    require_courier()
     bpy.context.preferences.filepaths.save_version = 0
     sc = bpy.context.scene
     camera_setup(sc)

@@ -5,14 +5,14 @@
   "method": "actual skill_view JSON; deterministic routing replay; shell stdout only; no provider/cache usage",
   "before": {
     "entry_content": 667,
-    "entry_result": 1238,
+    "entry_result": 1240,
     "listed_paths": 40,
     "linked_files_json": 299,
     "cases": {
       "mirror": {
         "query": "Meine Mirror-Naht sieht geschlossen aus. Wie prüfe ich, ob sie wirklich verschweisst ist?",
         "query_tokens": 22,
-        "entry_tokens": 1238,
+        "entry_tokens": 1240,
         "retrievals": [
           {
             "kind": "shell",
@@ -32,13 +32,13 @@
         ],
         "new_payload_tokens": 8324,
         "entry_reused": false,
-        "loaded_tokens": 9562,
+        "loaded_tokens": 9564,
         "tool_calls": 3
       },
       "face": {
         "query": "Wie erzeuge ich für eine originale Anime-Figur einen kontrollierbaren Gesichtsschatten?",
         "query_tokens": 19,
-        "entry_tokens": 1238,
+        "entry_tokens": 1240,
         "retrievals": [
           {
             "kind": "shell",
@@ -58,13 +58,13 @@
         ],
         "new_payload_tokens": 11011,
         "entry_reused": false,
-        "loaded_tokens": 12249,
+        "loaded_tokens": 12251,
         "tool_calls": 3
       },
       "anime-godot": {
         "query": "Erstelle einen originalen Charakter im 90er-Anime-Look, der im Godot-Spiel aus der vorgesehenen Kamera gut lesbar ist.",
         "query_tokens": 30,
-        "entry_tokens": 1238,
+        "entry_tokens": 1240,
         "retrievals": [
           {
             "kind": "shell",
@@ -99,7 +99,7 @@
         ],
         "new_payload_tokens": 14523,
         "entry_reused": false,
-        "loaded_tokens": 15761,
+        "loaded_tokens": 15763,
         "tool_calls": 5
       },
       "outline-followup": {
@@ -115,7 +115,7 @@
       "mirror-no-shell": {
         "query": "Meine Mirror-Naht sieht geschlossen aus. Wie prüfe ich, ob sie wirklich verschweisst ist?",
         "query_tokens": 22,
-        "entry_tokens": 1238,
+        "entry_tokens": 1240,
         "retrievals": [
           {
             "kind": "view",
@@ -134,13 +134,13 @@
         ],
         "new_payload_tokens": 10063,
         "entry_reused": false,
-        "loaded_tokens": 11301,
+        "loaded_tokens": 11303,
         "tool_calls": 3
       },
       "face-no-shell": {
         "query": "Wie erzeuge ich für eine originale Anime-Figur einen kontrollierbaren Gesichtsschatten?",
         "query_tokens": 19,
-        "entry_tokens": 1238,
+        "entry_tokens": 1240,
         "retrievals": [
           {
             "kind": "view",
@@ -159,21 +159,21 @@
         ],
         "new_payload_tokens": 11301,
         "entry_reused": false,
-        "loaded_tokens": 12539,
+        "loaded_tokens": 12541,
         "tool_calls": 3
       }
     }
   },
   "after": {
     "entry_content": 663,
-    "entry_result": 1236,
+    "entry_result": 1238,
     "listed_paths": 40,
     "linked_files_json": 299,
     "cases": {
       "mirror": {
         "query": "Meine Mirror-Naht sieht geschlossen aus. Wie prüfe ich, ob sie wirklich verschweisst ist?",
         "query_tokens": 22,
-        "entry_tokens": 1236,
+        "entry_tokens": 1238,
         "retrievals": [
           {
             "kind": "shell",
@@ -186,13 +186,13 @@
         ],
         "new_payload_tokens": 240,
         "entry_reused": false,
-        "loaded_tokens": 1476,
+        "loaded_tokens": 1478,
         "tool_calls": 2
       },
       "face": {
         "query": "Wie erzeuge ich für eine originale Anime-Figur einen kontrollierbaren Gesichtsschatten?",
         "query_tokens": 19,
-        "entry_tokens": 1236,
+        "entry_tokens": 1238,
         "retrievals": [
           {
             "kind": "shell",
@@ -205,13 +205,13 @@
         ],
         "new_payload_tokens": 245,
         "entry_reused": false,
-        "loaded_tokens": 1481,
+        "loaded_tokens": 1483,
         "tool_calls": 2
       },
       "anime-godot": {
         "query": "Erstelle einen originalen Charakter im 90er-Anime-Look, der im Godot-Spiel aus der vorgesehenen Kamera gut lesbar ist.",
         "query_tokens": 30,
-        "entry_tokens": 1236,
+        "entry_tokens": 1238,
         "retrievals": [
           {
             "kind": "shell",
@@ -250,7 +250,7 @@
         ],
         "new_payload_tokens": 993,
         "entry_reused": false,
-        "loaded_tokens": 2229,
+        "loaded_tokens": 2231,
         "tool_calls": 4
       },
       "outline-followup": {
@@ -279,7 +279,7 @@
       "mirror-no-shell": {
         "query": "Meine Mirror-Naht sieht geschlossen aus. Wie prüfe ich, ob sie wirklich verschweisst ist?",
         "query_tokens": 22,
-        "entry_tokens": 1236,
+        "entry_tokens": 1238,
         "retrievals": [
           {
             "kind": "view",
@@ -298,13 +298,13 @@
         ],
         "new_payload_tokens": 597,
         "entry_reused": false,
-        "loaded_tokens": 1833,
+        "loaded_tokens": 1835,
         "tool_calls": 3
       },
       "face-no-shell": {
         "query": "Wie erzeuge ich für eine originale Anime-Figur einen kontrollierbaren Gesichtsschatten?",
         "query_tokens": 19,
-        "entry_tokens": 1236,
+        "entry_tokens": 1238,
         "retrievals": [
           {
             "kind": "view",
@@ -323,7 +323,7 @@
         ],
         "new_payload_tokens": 595,
         "entry_reused": false,
-        "loaded_tokens": 1831,
+        "loaded_tokens": 1833,
         "tool_calls": 3
       }
     }

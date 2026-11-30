@@ -183,7 +183,9 @@ def main(red):
     palette={k:hsv_entry(h) for k,h in setup['palette_srgb_hex'].items()}
     delta_h=(palette['shifted']['display_hsv_deg']-palette['lit']['display_hsv_deg']+180)%360-180
     data=dict(provenance='reproduced: /usr/bin/python3 -B evidence/run.py --blend ../courier/Courier.blend',
-              source_blend_sha256='0161d82b5aaf9e07a0d098982c884d2a8884570b4ea2e89ba4e7daffc3421070',
+              source_blend_sha256=(lambda p: p.read_text().strip() if p.exists() else
+                                   'archived run predating work/source-sha256.txt')(
+                                       Path(__file__).resolve().parents[1]/'work'/'source-sha256.txt'),
               setup=setup, method={'input':'8-bit RGB Standard sRGB camera PNGs (not the scene-linear EXR beauty); same pixel indices in each pair',
               'color':'decode standard sRGB -> linear sRGB -> XYZ D65 (2-degree white) -> CIELAB D65; Cab = hypot(a*,b*); paired arithmetic mean of C_shifted - C_neutral and L_shifted - L_neutral',
               'selection':'Co-rendered float UV/decision and coverage outputs. Require coverage >=0.99999 AND final lit <=0.01 for deep shadow; exclude black non-face, visible drawn strokes/eyes and coverage/feather boundaries. Summaries are visible surface pixels, not triangle area or cast shadows.',

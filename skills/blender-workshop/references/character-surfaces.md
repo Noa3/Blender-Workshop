@@ -257,11 +257,24 @@ OpenStax distinguishes the epidermis from the vascular connective tissue of the 
 
 **Measured A/B.** The vessel-mark probe (historical tool, not included) moves a synthetic patch by 12 pixels in a 96-pixel orthographic Cycles render. Its UV-bound stripe moved **11.999 pixels**; a stripe using world position stayed put. On the neutral diffuse patch, reversing a grazing light reversed the ridge's signed side-to-side contrast (about **+0.398 to −0.398**); the flat control showed no comparable gradient. That answers two separate questions: does the marking stay on the skin, and does its relief actually respond to light? It does not establish the colour, shape or depth of a real vein. Run the probe with a new JSON filename in a separate bpy-enabled Python, then run the mark checker (historical tool, not included) on that file.
 
+### Sources
+
+[33] https://docs.blender.org/manual/en/4.5/render/shader_nodes/shader/hair_principled.html — Principled Hair BSDF - Blender 4.5 LTS Manual
+[481] https://pmc.ncbi.nlm.nih.gov/articles/PMC6894537 — The what, why and how of curly hair: a review - PMC
+[482] https://dev.epicgames.com/documentation/unreal-engine/setting-up-cards-and-meshes-for-grooms-in-unreal-engine?application_version=5.5 — Setting Up Cards and Meshes for Grooms in Unreal Engine | Unreal Engine 5.5 Documentation | Epic Developer Community
+[483] https://docs.blender.org/manual/en/4.5/render/eevee/material_settings.html — Materials - Blender 4.5 LTS Manual
+[484] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/hair/utility/attach_hair_curves_to_surface.html — Attach Hair Curves to Surface - Blender 4.5 LTS Manual
+[485] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/hair/generation/interpolate_hair_curves.html — Interpolate Hair Curves - Blender 4.5 LTS Manual
+[487] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/curve/operations/deform_curves_on_surface.html — Deform Curves on Surface Node
+[488] https://www.cs.cornell.edu/~srm/research/hair.html — Realistic Rendering of Human Hair
+[489] https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin — 5.1 Layers of the Skin - Anatomy and Physiology 2e | OpenStax
+[490] https://apps.mriquestions.com/uploads/3/4/5/7/34572113/blue_veins_paper.pdf — Why do veins appear blue? A new look at an old question
+
 <a name="arcsys-cel"></a>
 
 ## Arc-style cel: authored normals, then bands, then ink
 
-**source:** The Xrd-style look separates three decisions — a chosen light direction, edited surface normals and a per-material lit/shadow threshold — with an expanded dark hull for outer ink and a separate UV-texture method for interior lines (GDC 2015 engineering notes; the workshop’s full reading is `docs/research/arcsys-cel.md` in the workshop repo).
+**source:** The Xrd-style look separates three decisions — a chosen light direction, edited surface normals and a lit/shadow threshold biased locally per face region (the documented rig carries that bias in a vertex-colour channel) — with an expanded dark hull for outer ink and a separate UV-texture method for interior lines (GDC 2015 engineering notes; the workshop’s full reading is `docs/research/arcsys-cel.md` in the workshop repo).
 
 **Action (normals):** On a smooth head, set one object-space direction per face corner along the intended cheek diagonal — `mesh.normals_split_custom_set()`, one entry per loop; Blender 5.3 has no `mesh.custom_normal_layer`, and a per-vertex setter cannot split one vertex two ways. Copy the carrier before editing it, then inflate a separate inward hull for the ink.
 
@@ -278,16 +291,3 @@ OpenStax distinguishes the epidermis from the vascular connective tissue of the 
 **Pass:** In the 5.3.0 probe on an original head, the rose variant raised shadow-region CIELAB chroma by ~+30.9 with |ΔL\*| < 0.04, while lit skin, eye whites and the mask edge changed by zero levels. The colour moved; the shadow did not.
 
 **If it fails:** If the edge also moves, a palette input leaked upstream of the lit weight — display the mask alone. A stock glTF export of the two looks was byte-identical with the threshold map bound as `emissiveTexture`: the data survived, its meaning did not — rebuild the decision in the receiver.
-
-### Sources
-
-[33] https://docs.blender.org/manual/en/4.5/render/shader_nodes/shader/hair_principled.html — Principled Hair BSDF - Blender 4.5 LTS Manual
-[481] https://pmc.ncbi.nlm.nih.gov/articles/PMC6894537 — The what, why and how of curly hair: a review - PMC
-[482] https://dev.epicgames.com/documentation/unreal-engine/setting-up-cards-and-meshes-for-grooms-in-unreal-engine?application_version=5.5 — Setting Up Cards and Meshes for Grooms in Unreal Engine | Unreal Engine 5.5 Documentation | Epic Developer Community
-[483] https://docs.blender.org/manual/en/4.5/render/eevee/material_settings.html — Materials - Blender 4.5 LTS Manual
-[484] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/hair/utility/attach_hair_curves_to_surface.html — Attach Hair Curves to Surface - Blender 4.5 LTS Manual
-[485] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/hair/generation/interpolate_hair_curves.html — Interpolate Hair Curves - Blender 4.5 LTS Manual
-[487] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/curve/operations/deform_curves_on_surface.html — Deform Curves on Surface Node
-[488] https://www.cs.cornell.edu/~srm/research/hair.html — Realistic Rendering of Human Hair
-[489] https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin — 5.1 Layers of the Skin - Anatomy and Physiology 2e | OpenStax
-[490] https://apps.mriquestions.com/uploads/3/4/5/7/34572113/blue_veins_paper.pdf — Why do veins appear blue? A new look at an old question

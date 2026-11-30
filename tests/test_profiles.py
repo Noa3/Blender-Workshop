@@ -114,6 +114,7 @@ class ProfilesTest(unittest.TestCase):
             ('step', 'game'): '73acf8236fe74f63165756ec4c46de58da6efe225bc4e1acfb2bfe24f2cc4053',
             ('card', 'anime', '--mode', 'inspect'): 'bd5d6ed4bff20b2b523fd237eade78ba3ed0d6c9a8e361e519a8bc54bff0cd30',
             ('subject', 'horses'): 'f8a64fa341e5290504012756331531d08cbbfdbbc3eee02e4fd6312b2b288b9e',
+            ('check', 'templates/handoff.json'): '3f7e912cc436dd5def1b37690619434724c0bdd35b9e4d8d00c60f365a55ef92',
         }
         for args, expected in cases.items():
             with self.subTest(args=args):

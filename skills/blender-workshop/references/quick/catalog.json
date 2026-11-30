@@ -185,7 +185,7 @@
   "arcsys-cel": {
     "style_card": {
       "id": "arcsys", "identity": "3D characters hand-authored to read as animated drawings: edited normals, hard thresholds, separate ink.",
-      "decisions": ["Give the head its own light direction and edit the face-corner normals along the intended shadow line before touching a shader stop.", "Build lit/shadow as a per-material threshold on the mapped normal dot; add the dark hull and interior ink as separate passes."],
+      "decisions": ["Give the head its own light direction and edit the face-corner normals along the intended shadow line before touching a shader stop.", "Threshold the mapped normal dot, biased per region (the documented rig carries that bias in a vertex-colour channel; a ramp stop is a workable simplification); add hull and interior ink as separate passes."],
       "check": "Sweep head yaw against a fixed key: the cheek boundary rides with the face and stays one clean edge; interior lines keep one weight."
     },
     "route": "anime", "anchor": "arcsys-cel", "style": ["arcsys"],

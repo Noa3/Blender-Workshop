@@ -31,7 +31,7 @@ Provenance: `source:` cites a named reference; `reproduced:` ran in this Blender
 
 ## Manga ink: choose one middle tone and preserve the line
 
-**Action:** Lock the page pixels first. Render clean form with transparent film and black Freestyle on its own pass. Alpha Over the form onto opaque white paper, then Alpha Over the ink and connect the result to the compositor’s Group Output. Start with visible silhouettes/external contours at about 1.65 px; reserve fine eye/lash shapes for fills instead of tracing each edge. Choose one middle-tone treatment per comparison. Blender 5.3 documents the Freestyle pass, Alpha Over and Group Output.[58][48][49]
+**Action:** Lock the page pixels first. Render clean form with transparent film and black Freestyle on its own pass. Alpha Over the form onto opaque white paper, then Alpha Over the ink and connect the result to the compositor’s Group Output. Start the outer contour near 1.65 px on a 480 px page (**reproduced:** archived fixture setting; rescale with page size); reserve fine eye/lash shapes for fills instead of tracing each edge. Choose one middle-tone treatment per comparison. Blender 5.3 documents the Freestyle pass, Alpha Over and Group Output.[58][48][49]
 
 The 5.3 compositor also offers Math nodes; use shader math here to derive the screen directly from Window coordinates.[47]
 
@@ -40,6 +40,8 @@ The 5.3 compositor also offers Math nodes; use shader math here to derive the sc
 **If it fails:** First mute ink and tone separately. Fix the base mask or stroke selection before changing pitch. If a screen crawls or beats, enlarge pitch, use a single screen grid per area, and rerender at the actual delivery size rather than resizing a finished dot raster.
 
 ### Build three controls from the same form
+
+**reproduced:** the settings in this section are the archived Blender 5.3.0 fixture's own values.
 
 Use the world-space shading normal against a fixed direction; clamp `bias + gain × max(N·L, 0)` to 0–1 and send the mapped value to Emission. This isolates the tone generator from light sampling; it is not a scene-lit cast-shadow shader. Set Standard view, neutral exposure and no dithering. The 480 px square fixture uses a 9 px pitch, 22° grid rotation and a roughly 0.75 px soft transition on the ink-dot edge before sampling. Drive the grid with Window XY, scaled by `480 / 9`; rebuild it for a new raster rather than scaling the PNG. Keep the same camera, lighting-direction vector and renderer settings for all three treatments.
 
@@ -57,10 +59,10 @@ Use the world-space shading normal against a fixed direction; clamp `bias + gain
 | Moiré, jagged partial dots or texture competing with the eye | Use one screen grid at the target size; enlarge pitch, soften dot edges, and keep dense tone off small eye and brow details. If you need smaller derivatives, regenerate the screen for each raster. | Inspect at 1:1, not just fit-to-window; for motion also inspect moving edges at playback speed. |
 | Blown highlights | Disable FX and view the untoned masks. Reserve white for planned paper breaks; move the white threshold up or reduce the local tone gain if a whole light plane goes blank. | Light patch retains its intended boundary against the background, and glints do not merge into eyelids or eyeglass edges. |
 
-**reproduced:** Run from the evidence package’s parent directory, with the original Courier asset at `a Courier.blend built per [courier.md](../../examples/production/courier.md)` (or pass its absolute file path). No external dot asset is required.
+**reproduced:** Run from the evidence package’s parent directory, with a rebuilt Courier blend from [courier.md](../../examples/production/courier.md) at `../courier/Courier.blend` (or pass its absolute path). No external dot asset is required.
 
 ```sh
-blender -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 --python evidence/render_manga.py -- --courier a Courier.blend built per [courier.md](../../examples/production/courier.md) --out evidence
+blender -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 --python evidence/render_manga.py -- --courier ../courier/Courier.blend --out evidence
 python3 evidence/measure_ink.py
 ```
 
