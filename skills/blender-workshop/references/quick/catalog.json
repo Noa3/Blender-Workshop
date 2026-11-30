@@ -230,5 +230,17 @@
     "terms": ["engine import", "import check", "glb wrong in engine", "fbx import", "asset sideways", "import skaliert falsch", "modell seitenverkehrt", "koordinaten", "unit conversion", "glb oder fbx", "pink material", "engine matrix"],
     "symptoms": ["asset wrong after import", "imported model sideways", "material pink in engine", "modell zu groß nach import"],
     "related": ["godot-export", "unity-export", "game-budget"]
+  },
+  "build-spec": {
+    "route": "model", "anchor": "build-spec",
+    "terms": ["build spec", "asset spec", "spec first", "spec vor dem bauen", "massangaben herkunft", "unknown dimensions", "guessing size", "dimension provenance", "parts and joints", "teilen baum", "bauraum beschreibung"],
+    "symptoms": ["agent guessed the size", "modell hat erfundene masse", "dimensions invented", "scale invented", "grösse geraten"],
+    "related": ["engine-matrix", "game-budget", "critic-loop"]
+  },
+  "critic-loop": {
+    "route": "render", "anchor": "critic-loop",
+    "terms": ["critic loop", "target image", "zielbild", "bildvergleich", "visual review loop", "quality loop", "qualitaetsschleife", "iterate until readable", "review until pass", "zweiter betrachter"],
+    "symptoms": ["render finished but unproven", "skript fertig aber unbewiesen", "cannot judge my own render", "looks flat after many passes", "verbessert sich nicht"],
+    "related": ["production-profiles", "build-spec", "chapter-cinema-and-delivery"]
   }
 }

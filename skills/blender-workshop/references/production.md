@@ -8,6 +8,8 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [What it takes to aim at a Square Enix cinematic](#chapter-cinematic-shot)
 - [Difficult effects: predict one event, then prove it happened](#chapter-difficult-effects)
 - [Manga ink: one middle tone, line preserved](#manga-ink)
+- [Build spec: one checked description before the first cube](#build-spec)
+- [Target, render, critic: a loop with a stop condition](#critic-loop)
 
 <a name="manga-ink"></a>
 
@@ -35,6 +37,26 @@ Choose what to spend time on and how to tell when to stop. Any visual style can 
 | `maximum-quality` | Fund a higher-cost reference before increasing detail or samples again. | In a blind A/B at final size, the reviewer sees no improvement over the candidate. |
 
 **If a run misses its row:** change the one lever the failed acceptance check names (budget first, then a single asset's quality) and rerun the same check; do not jump whole profiles because one check missed.
+
+<a name="build-spec"></a>
+
+## Build spec: one checked description before the first cube
+
+**Action:** Before modelling, write one compact JSON spec: named parts with outer dimensions in metres, parent/joint relations, and for every size *how it is known* — `measured`, `published`, `derived` or `guessed:low|medium|high`. Validate it with `python3 scripts/buildspec.py SPEC.json` before the builder runs. The builder takes the spec as its sole input, uses a fixed seed, and you hash the output; a second fresh run must reproduce those bytes (the courier builder proves the pattern: identical renders and GLB from a rebuilt scene). Changing a part means editing the spec and rebuilding — every derivative follows.
+
+**Pass:** Validator exits 0 and its summary counts the provenance tags; a rebuild from the same spec hashes the same; every `guessed:` dimension in the summary is repeated in delivery notes, so a hero asset never quietly ships invented sizes. Game assets keep the import-scale check separate (`engine-matrix`).
+
+**If it fails:** Each validator line is `problem: <where>: <issue>; fix: <hint>` — fix the spec, not the model. A dangling parent or a cycle means the part tree changed; restate the hierarchy. If most hero dimensions are `guessed:low`, stop detailing and get a measurement or published sheet first. (Concept adapted from github.com/rtmandreyev/construct, Apache-2.0; the workshop variant adds the builder-hash contract.)
+
+<a name="critic-loop"></a>
+
+## Target, render, critic: a loop with a stop condition
+
+**Action:** Fix a target before building: an approved reference frame, an earlier accepted pass, or — only if an image generator is available and authorized — a dreamed goal image. Say which kind it is; never present a dreamed target as a measured reference. Lock one camera at delivery size. Each pass changes exactly one lever, renders the real output (decode the file, not the viewport), and is scored against the style card's observable checks by a second reader — another agent or the human — not by the builder. Log one JSONL line per pass: `{"pass": 1, "target": "courier-game", "changed": "outline width", "verdict": "fail", "remaining": "jaw line lost at 8 m"}`.
+
+**Pass:** The loop ends on a critic `pass`, on the budget being spent, or on a plateau (the same defect twice in a row) — and the end state reports remaining defects honestly. A finished script or an unchanged render never counts as approval.
+
+**If it fails:** Verdicts that move nothing mean the rubric is adjectives — replace each with a card check (silhouette, contact, readable face at game size). Target unreachable within budget: renegotiate the target or the budget, never the acceptance checks. (Concept adapted from github.com/achimala/dream-loop, MIT; the workshop variant adds target provenance, the one-lever rule and explicit stop conditions, and requires no external image service.)
 
 <a name="chapter-production"></a>
 
