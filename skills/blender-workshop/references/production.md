@@ -9,7 +9,8 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Difficult effects: predict one event, then prove it happened](#chapter-difficult-effects)
 - [Manga ink: one middle tone, line preserved](#manga-ink)
 - [Build spec: one checked description before the first cube](#build-spec)
-- [Target, render, critic: a loop with a stop condition](#critic-loop)
+- [Target, render, critic: a gated loop with honest exits](#critic-loop)
+- [Blender versions: probe the build, then follow its branch](#version-compat)
 
 <a name="manga-ink"></a>
 
@@ -42,21 +43,43 @@ Choose what to spend time on and how to tell when to stop. Any visual style can 
 
 ## Build spec: one checked description before the first cube
 
-**Action:** Before modelling, write one compact JSON spec: named parts with outer dimensions in metres, parent/joint relations, and for every size *how it is known* — `measured`, `published`, `derived` or `guessed:low|medium|high`. Validate it with `python3 scripts/buildspec.py SPEC.json` before the builder runs. The builder takes the spec as its sole input, uses a fixed seed, and you hash the output; a second fresh run must reproduce those bytes (the courier builder proves the pattern: identical renders and GLB from a rebuilt scene). Changing a part means editing the spec and rebuilding — every derivative follows.
+**Action:** Before modelling, write one JSON spec: `name`; `kind` (`generic`, `approximate`, `documented` or `original`); named parts with outer `dims` in metres, a `parent` and an optional `joint` (`hinge` or `slider` with an axis, `ball`, `fixed`; optional `limits`). Say for every part how its **size** and its **shape** are known, separately: `verified` (a cited document), `user` (stated by the user), `traced` (fitted to a square-on drawing at a scale a verified or user size sets), `inferred:designed`, `inferred:described`, `inferred:seen`, `inferred:checked` (nothing → words → a picture → a picture plus a checked fact) or `decorative`. Every mark except `user`, `inferred:designed` and `decorative` names its `source`; leave an unknown fact out instead of writing a placeholder. Run `python3 scripts/workshop.py spec SPEC.json`, build from the spec alone with a fixed seed and record its `spec_sha256` in the output.
 
-**Pass:** Validator exits 0 and its summary counts the provenance tags; a rebuild from the same spec hashes the same; every `guessed:` dimension in the summary is repeated in delivery notes, so a hero asset never quietly ships invented sizes. Game assets keep the import-scale check separate (`engine-matrix`).
+**Pass:** Exit 0 and a summary that counts each mark for size and for shape. A rebuild from the same spec reproduces the output hash (the courier builder shows the pattern: a rebuilt scene gave identical renders and GLB bytes). `documented` passes only when every `key` part has a verified, user or traced size. Repeat the inferred counts in the delivery notes: a mark measures evidence, not error.
 
-**If it fails:** Each validator line is `problem: <where>: <issue>; fix: <hint>` — fix the spec, not the model. A dangling parent or a cycle means the part tree changed; restate the hierarchy. If most hero dimensions are `guessed:low`, stop detailing and get a measurement or published sheet first. (Concept adapted from github.com/rtmandreyev/construct, Apache-2.0; the workshop variant adds the builder-hash contract.)
+**If it fails:** Each line reads `problem: <where>: <issue>; fix: <hint>`; fix the spec, not the model. Exit 2 means the file itself is unusable (JSON syntax, a duplicate key, NaN). Most key sizes `inferred:designed`? Get a measurement or a sheet before detailing, or call the asset `approximate`. A traced part without an anchored size has no scale; add one verified or user dimension. (Marks adapted from the provenance view of rtmandreyev/construct, Apache-2.0; the JSON shape, checks and build-hash contract are the workshop's.)
 
 <a name="critic-loop"></a>
 
-## Target, render, critic: a loop with a stop condition
+## Target, render, critic: a gated loop with honest exits
 
-**Action:** Fix a target before building: an approved reference frame, an earlier accepted pass, or — only if an image generator is available and authorized — a dreamed goal image. Say which kind it is; never present a dreamed target as a measured reference. Lock one camera at delivery size. Each pass changes exactly one lever, renders the real output (decode the file, not the viewport), and is scored against the style card's observable checks by a second reader — another agent or the human — not by the builder. Log one JSONL line per pass: `{"pass": 1, "target": "courier-game", "changed": "outline width", "verdict": "fail", "remaining": "jaw line lost at 8 m"}`.
+**Action:** Name the target and its provenance: an approved reference frame, an earlier accepted pass, or a generated goal image (only with an authorized image tool; an aspiration, never a measured reference, and rejected first if its light or perspective is impossible). Render the real output at delivery size from the delivery camera **plus one check view the target does not define**: a 90° orbit, the game distance or a second light. Self-check, then hand both to a judge with fresh context (another agent or the human, never the builder) who scores a gated ladder: 1 framing, silhouette and scale; 2 key light, exposure and colour management; 3 materials; 4 fine detail. A tier cannot pass while a lower one fails. Directives name the element, the change and its magnitude. Log one JSONL line per pass with the tier, each earlier directive as LANDED, PARTIAL or NOT DONE, and the check-view verdict.
 
-**Pass:** The loop ends on a critic `pass`, on the budget being spent, or on a plateau (the same defect twice in a row) — and the end state reports remaining defects honestly. A finished script or an unchanged render never counts as approval.
+**Pass:** Exit at the delivery profile's tier (prototype 1, production 3, high-quality, cinematic and aaa-game 4; maximum-quality 4 plus its blind A/B) with clean check views, or when the budget ends, reporting what remains. A change that lifts the target view but breaks a check view, such as lighting painted into albedo or depth flattened toward the camera, is a regression.
 
-**If it fails:** Verdicts that move nothing mean the rubric is adjectives — replace each with a card check (silhouette, contact, readable face at game size). Target unreachable within budget: renegotiate the target or the budget, never the acceptance checks. (Concept adapted from github.com/achimala/dream-loop, MIT; the workshop variant adds target provenance, the one-lever rule and explicit stop conditions, and requires no external image service.)
+**If it fails:** Same tier for two passes, or the same gap named three times: make one structural change (asset strategy, lighting model, camera) instead of more nudges; still flat, stop and offer options. Several gaps per pass are fine if each change is logged separately, so one regression can be undone alone. Rewrite adjective verdicts as card checks. (Ladder, fresh-context judge, directive tracking and stall rules adapted from achimala/dream-loop, MIT, which already defines explicit exits; the workshop adds target provenance, untargeted check views and profile-tied exit tiers.)
+
+<a name="version-compat"></a>
+
+## Blender versions: probe the build, then follow its branch
+
+**Action:** Before a script or recipe touches engines, compositing, modifier inputs or shading, run `python3 scripts/workshop.py caps` (add `--exe /path/to/blender` for another build) and pass the printed `--blender X.Y` to later lookups. Branch on what the build offers, not on a remembered version. Measured on 4.5.17 LTS, 5.2.5 LTS and 5.3.0:
+
+| Need | 4.5 LTS | 5.2 LTS and 5.3 |
+|---|---|---|
+| EEVEE in scripts | `BLENDER_EEVEE_NEXT` | `BLENDER_EEVEE` (renamed in 5.0) |
+| Compositor tree | `scene.use_nodes`, `scene.node_tree`, Composite node | `scene.compositing_node_group`, Group Output |
+| Mixing, file output | `CompositorNodeMixRGB`; File Output `base_path`, `file_slots`, frame number on stills | `ShaderNodeMix`; File Output `directory`, `file_output_items`, `format.media_type = 'IMAGE'` before `OPEN_EXR` |
+| Geometry Nodes modifier input | `mod[socket.identifier] = v` | `getattr(mod.properties.inputs, socket.identifier).value = v` |
+| Principled | no Thin Wall | Thin Wall (5.2) |
+| Random Walk SSS | one Random Walk | radius scaling changed in 5.2; older files convert to Random Walk (Legacy) |
+| Shader Raycast, ACES 1.3/2.0 views | absent | present (5.1 node, 5.0 views) |
+
+Same on all three: `normals_split_custom_set`, Set Mesh Normal node, Grease Pencil v3 Line Art, Freestyle, Shader to RGB.
+
+**Pass:** One script runs on every target build: it chooses the engine id by trying `BLENDER_EEVEE` and then the 4.5 id, the compositor branch by `'compositing_node_group' in scene.bl_rna.properties`, and modifier inputs by `'properties' in mod.bl_rna.properties`. Numeric subsurface settings are re-rendered on the target build, not copied across the 5.2 change.
+
+**If it fails:** `enum "BLENDER_EEVEE_NEXT" not found`, `'Scene' object has no attribute 'node_tree'` or `id properties not supported for this type` mean a 4.x script on 5.x; apply the matching row. `hasattr(bpy.types.Mesh, ...)` misses RNA functions and properties; test `bl_rna.functions` or `bl_rna.properties`. A distro-packaged Blender may lose NumPy inside a shell virtualenv; rerun with a clean environment or the official build. LTS lines receive fixes, not features: no 5.x node appears in 4.5.
 
 <a name="chapter-production"></a>
 

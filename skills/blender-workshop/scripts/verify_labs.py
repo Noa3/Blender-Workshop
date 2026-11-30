@@ -14,6 +14,13 @@ def need(ok, message):
         raise ValueError(message)
 
 
+def value(mod, identifier):
+    """Modifier input: ID property (4.5) or mod.properties.inputs (measured in 5.2, 5.3)."""
+    if "properties" in mod.bl_rna.properties:
+        return getattr(mod.properties.inputs, identifier).value
+    return mod[identifier]
+
+
 def open_sample(root, name):
     p = root / name / (name + ".blend")
     need(
@@ -47,12 +54,12 @@ def main():
     )
     report = {}
     for name, engine in (
-        ("metal", "CYCLES"),
-        ("rosette", "CYCLES"),
-        ("mask", "BLENDER_EEVEE_NEXT"),
+        ("metal", ("CYCLES",)),
+        ("rosette", ("CYCLES",)),
+        ("mask", ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")),  # id renamed in Blender 5.0
     ):
         s = open_sample(root, name)
-        need(s.camera and s.render.engine == engine, "Camera/engine " + name)
+        need(s.camera and s.render.engine in engine, "Camera/engine " + name)
         path = Path(bpy.path.abspath(s.render.filepath)).resolve()
         need(path == root / name / (name + ".png"), "Nonportable render path")
         img = rgb(path)
@@ -75,7 +82,7 @@ def main():
                 if getattr(x, "in_out", None) == "INPUT"
             }
             need(
-                mod[ids["Count"]] == 24 and not mod[ids["Realize for mesh output"]],
+                value(mod, ids["Count"]) == 24 and not value(mod, ids["Realize for mesh output"]),
                 "Source should retain 24 instances",
             )
         if name == "mask":

@@ -233,14 +233,20 @@
   },
   "build-spec": {
     "route": "model", "anchor": "build-spec",
-    "terms": ["build spec", "asset spec", "spec first", "spec vor dem bauen", "massangaben herkunft", "unknown dimensions", "guessing size", "dimension provenance", "parts and joints", "teilen baum", "bauraum beschreibung"],
+    "terms": ["build spec", "asset spec", "spec first", "spec vor dem bauen", "massangaben herkunft", "unknown dimensions", "guessing size", "dimension provenance", "parts and joints", "teilen baum", "bauraum beschreibung", "provenance marks", "wie ist das mass bekannt", "workshop spec", "size and shape known", "traced from blueprint", "nach bauplan nachgezeichnet"],
     "symptoms": ["agent guessed the size", "modell hat erfundene masse", "dimensions invented", "scale invented", "grösse geraten"],
     "related": ["engine-matrix", "game-budget", "critic-loop"]
   },
   "critic-loop": {
     "route": "render", "anchor": "critic-loop",
-    "terms": ["critic loop", "target image", "zielbild", "bildvergleich", "visual review loop", "quality loop", "qualitaetsschleife", "iterate until readable", "review until pass", "zweiter betrachter"],
+    "terms": ["critic loop", "target image", "zielbild", "bildvergleich", "visual review loop", "quality loop", "qualitaetsschleife", "iterate until readable", "review until pass", "zweiter betrachter", "gated ladder", "judge", "kritiker", "dream loop", "check view", "pruefansicht"],
     "symptoms": ["render finished but unproven", "skript fertig aber unbewiesen", "cannot judge my own render", "looks flat after many passes", "verbessert sich nicht"],
     "related": ["production-profiles", "build-spec", "chapter-cinema-and-delivery"]
+  },
+  "version-compat": {
+    "route": "render", "anchor": "version-compat", "diagnostic": true,
+    "terms": ["blender version", "which blender version", "welche blender version", "version compatibility", "versionskompatibilitaet", "lts", "capabilities", "eevee next", "blender eevee next", "composite node", "compositing node group", "node tree", "use auto smooth", "thin wall", "random walk legacy", "skript nach update kaputt", "script broke after update", "mixrgb"],
+    "symptoms": ["enum not found", "has no attribute node tree", "id properties not supported", "welche version kann was", "script fails on new blender", "skript laeuft nicht mehr", "composite node missing"],
+    "related": ["manga-ink", "skin-plastic", "engine-matrix"]
   }
 }

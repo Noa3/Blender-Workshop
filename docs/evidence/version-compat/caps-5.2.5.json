@@ -1,0 +1,81 @@
+{
+  "build": "5f2fd03c4701",
+  "composite_node": false,
+  "compositor": "node_group",
+  "cycles_devices": [
+    "CPU",
+    "CUDA",
+    "OPTIX"
+  ],
+  "engines": [
+    "BLENDER_EEVEE",
+    "CYCLES",
+    "BLENDER_WORKBENCH"
+  ],
+  "freestyle": true,
+  "gltf_exporter": "5.2.42",
+  "material_use_nodes": true,
+  "mesh": {
+    "color_attributes": true,
+    "corner_normals": true,
+    "normals_split_custom_set": true,
+    "use_auto_smooth": false
+  },
+  "nodes": {
+    "GeometryNodeSetMeshNormal": true,
+    "GreasePencilLineartModifier": true,
+    "LineartGpencilModifier": false,
+    "ShaderNodeRaycast": true,
+    "ShaderNodeShaderToRGB": true
+  },
+  "principled_inputs": [
+    "Base Color",
+    "Metallic",
+    "Roughness",
+    "IOR",
+    "Alpha",
+    "Thin Wall",
+    "Normal",
+    "Weight",
+    "Diffuse Roughness",
+    "Subsurface Weight",
+    "Subsurface Radius",
+    "Subsurface Scale",
+    "Subsurface IOR",
+    "Subsurface Anisotropy",
+    "Specular IOR Level",
+    "Specular Tint",
+    "Anisotropic",
+    "Anisotropic Rotation",
+    "Tangent",
+    "Transmission Weight",
+    "Coat Weight",
+    "Coat Roughness",
+    "Coat IOR",
+    "Coat Tint",
+    "Coat Normal",
+    "Sheen Weight",
+    "Sheen Roughness",
+    "Sheen Tint",
+    "Emission Color",
+    "Emission Strength",
+    "Thin Film Thickness",
+    "Thin Film IOR"
+  ],
+  "python": "3.13.13",
+  "subsurface_methods": [
+    "BURLEY",
+    "RANDOM_WALK",
+    "RANDOM_WALK_SKIN",
+    "RANDOM_WALK_LEGACY"
+  ],
+  "version": "5.2.5 LTS",
+  "view_transforms": [
+    "AgX",
+    "Filmic",
+    "Standard",
+    "Khronos PBR Neutral",
+    "ACES 1.3",
+    "ACES 2.0"
+  ]
+}

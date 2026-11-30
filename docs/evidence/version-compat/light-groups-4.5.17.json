@@ -1,0 +1,17 @@
+{
+  "blender": "4.5.17 LTS",
+  "groups": [
+    "Canopy",
+    "Practical",
+    "Sky"
+  ],
+  "size": [
+    180,
+    112
+  ],
+  "all_groups_rmse": 1.7838499783183094e-07,
+  "without_practical_rmse": 0.5661867038112502,
+  "muted_lamp_left_mean_delta": 0.07490847259759903,
+  "muted_lamp_right_mean_delta": 0.22405098378658295,
+  "direct_sum_rmse": 1.7761956558496316e-07
+}

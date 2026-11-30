@@ -21,9 +21,9 @@ class PublicBundleTest(unittest.TestCase):
         paths = list(SKILL.rglob("*"))
         self.assertFalse(any(p.is_symlink() for p in paths))
         files = [p for p in paths if p.is_file()]
-        # 52 since 2.2: the build-spec validator (scripts/buildspec.py) earns its
-        # slot only because retrieval stays inside the existing files.
-        self.assertLessEqual(len(files), 52, "Keep the Hub bundle within its file-count budget")
+        # Mirrors MAX_FILE_COUNT = 50 in Hermes tools/skills_guard.py: one more file
+        # adds a "too_many_files" finding to every install scan. Add subcommands, not files.
+        self.assertLessEqual(len(files), 50, "Keep the Hub bundle within its file-count budget")
         for path in files:
             with self.subTest(path=path.relative_to(SKILL)):
                 self.assertIn(path.suffix, {".md", ".py", ".json", ".tsv"})

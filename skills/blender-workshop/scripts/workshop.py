@@ -1,10 +1,16 @@
-"""Look up a Blender field card or production subject. Standard library only; read-only."""
+"""Look up a Blender field card or production subject. Standard library only; never writes files.
+
+`spec` checks an asset build spec; `caps` runs the named Blender read-only in factory settings."""
 import argparse
 import csv
 from dataclasses import dataclass
+import hashlib
 import json
+import math
 from pathlib import Path, PureWindowsPath
 import re
+import shutil
+import subprocess
 import unicodedata
 
 
@@ -525,6 +531,312 @@ def check_handoff(path, cards):
     return f"Handoff structure and evidence paths accepted ({record['status']}); not a Blender verification."
 
 
+# --- spec: one checked asset description (provenance marks adapted from rtmandreyev/construct, Apache-2.0)
+SPEC_KEYS = {'name', 'kind', 'unit', 'parts', 'facts', 'target', 'renderer', 'materials', 'notes'}
+SPEC_PART_KEYS = {'id', 'dims', 'size', 'shape', 'source', 'key', 'parent', 'joint'}
+SPEC_JOINT_KEYS = {'type', 'axis', 'offset', 'limits'}
+SPEC_FACT_KEYS = {'what', 'value', 'known', 'source'}
+SPEC_KINDS = ('generic', 'approximate', 'documented', 'original')
+SPEC_JOINTS = ('hinge', 'ball', 'slider', 'fixed')
+MARKS = ('verified', 'user', 'traced', 'inferred:designed', 'inferred:described',
+         'inferred:seen', 'inferred:checked', 'decorative')
+NEEDS_SOURCE = {'verified', 'traced', 'inferred:described', 'inferred:seen', 'inferred:checked'}
+SCALE_ANCHORS = {'verified', 'user'}
+PLACEHOLDER = re.compile(r'(?:tbd|todo|unknown|n/?a|none|null|\?+|x+|-+|\.+)', re.I)
+
+
+def _text(value):
+    return isinstance(value, str) and bool(value.strip()) and not PLACEHOLDER.fullmatch(value.strip())
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _strict_json(text):
+    def pairs(items):
+        seen = {}
+        for key, value in items:
+            if key in seen:
+                raise ValueError(f"duplicate key {key!r}")
+            seen[key] = value
+        return seen
+
+    def constant(token):
+        raise ValueError(f"non-finite number {token}")
+    return json.loads(text, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def _part_problems(index, part, ids):
+    where = f'part[{index}]'
+    if not isinstance(part, dict):
+        return [f'{where}: an object is expected; fix: use id, dims, size, shape']
+    problems = [f'{where} key {key!r}: unknown; fix: allowed are {sorted(SPEC_PART_KEYS)}'
+                for key in sorted(set(part) - SPEC_PART_KEYS)]
+    pid = part.get('id')
+    if not _text(pid):
+        return problems + [f'{where}.id: a real name is required; fix: name the part']
+    where = f'part {pid!r}'
+    if pid in ids:
+        return problems + [f'{where}.id: duplicate; fix: every id once']
+    ids.add(pid)
+    dims = part.get('dims')
+    if not (isinstance(dims, list) and len(dims) == 3 and all(_number(c) and c > 0 for c in dims)):
+        problems.append(f'{where}.dims: three positive numbers in metres are required; fix: [x, y, z] outer size')
+    source = part.get('source')
+    for axis in ('size', 'shape'):
+        mark = part.get(axis)
+        if mark not in MARKS:
+            problems.append(f'{where}.{axis}: {mark!r} is not a mark; fix: one of {", ".join(MARKS)}')
+            continue
+        if mark in NEEDS_SOURCE:
+            cited = source.get(axis) if isinstance(source, dict) else source
+            if not _text(cited):
+                problems.append(f'{where}.source: {axis} {mark} needs the source it rests on; '
+                                f'fix: name the document, drawing or picture (or {{"size": ..., "shape": ...}})')
+    if isinstance(source, dict) and set(source) - {'size', 'shape'}:
+        problems.append(f'{where}.source: only "size" and "shape" keys; fix: one text or {{"size": ..., "shape": ...}}')
+    if 'key' in part and not isinstance(part['key'], bool):
+        problems.append(f'{where}.key: true or false; fix: mark the parts that carry the likeness')
+    parent = part.get('parent')
+    if parent is not None and not _text(parent):
+        problems.append(f'{where}.parent: a part id or null is required; fix: name one listed part')
+    elif parent == pid:
+        problems.append(f'{where}.parent: a part cannot contain itself; fix: pick another parent')
+    joint = part.get('joint')
+    if joint is None:
+        return problems
+    if not isinstance(joint, dict):
+        return problems + [f'{where}.joint: an object is expected; fix: type, axis, offset, limits']
+    problems += [f'{where}.joint key {key!r}: unknown; fix: allowed are {sorted(SPEC_JOINT_KEYS)}'
+                 for key in sorted(set(joint) - SPEC_JOINT_KEYS)]
+    if parent is None:
+        problems.append(f'{where}.joint: a joint moves a part against its parent; fix: set "parent"')
+    jtype = joint.get('type')
+    if jtype not in SPEC_JOINTS:
+        problems.append(f'{where}.joint.type: {jtype!r} is unknown; fix: one of {", ".join(SPEC_JOINTS)}')
+    if jtype in ('hinge', 'slider') and joint.get('axis') not in ('x', 'y', 'z'):
+        problems.append(f'{where}.joint.axis: {jtype} needs "x", "y" or "z"; fix: set the motion axis')
+    offset = joint.get('offset')
+    if offset is not None and not (isinstance(offset, list) and len(offset) == 3 and all(map(_number, offset))):
+        problems.append(f'{where}.joint.offset: three numbers in metres; fix: pivot offset from the parent origin')
+    limits = joint.get('limits')
+    if limits is not None and not (isinstance(limits, list) and len(limits) == 2
+                                   and all(map(_number, limits)) and limits[0] < limits[1]):
+        problems.append(f'{where}.joint.limits: [min, max] with min < max; fix: degrees for hinge, metres for slider')
+    return problems
+
+
+def spec_problems(spec):
+    if not isinstance(spec, dict):
+        return ['spec: a JSON object is expected; fix: see the build-spec section']
+    problems = [f'spec key {key!r}: unknown; fix: allowed are {sorted(SPEC_KEYS)}'
+                for key in sorted(set(spec) - SPEC_KEYS)]
+    if not _text(spec.get('name')):
+        problems.append('spec.name: a real name is required; fix: name the asset')
+    if spec.get('kind') not in SPEC_KINDS:
+        problems.append(f'spec.kind: {spec.get("kind")!r}; fix: one of {", ".join(SPEC_KINDS)}')
+    if spec.get('unit', 'm') != 'm':
+        problems.append('spec.unit: only "m"; fix: convert every size to metres')
+    for key in ('target', 'renderer', 'notes'):
+        if key in spec and not _text(spec[key]):
+            problems.append(f'spec.{key}: real text or remove the key; fix: no placeholders')
+    materials = spec.get('materials', [])
+    if not (isinstance(materials, list) and all(map(_text, materials))):
+        problems.append('spec.materials: a list of names; fix: ["paint", "rope"] or remove the key')
+    parts = spec.get('parts')
+    if not (isinstance(parts, list) and parts):
+        problems.append('spec.parts: at least one part; fix: list the named parts')
+        parts = []
+    ids = set()
+    for index, part in enumerate(parts):
+        problems += _part_problems(index, part, ids)
+    by_id = {p['id']: p for p in parts if isinstance(p, dict) and _text(p.get('id'))}
+    for pid, part in by_id.items():
+        parent = part.get('parent')
+        if _text(parent) and parent != pid and parent not in by_id:
+            problems.append(f'part {pid!r}.parent: {parent!r} is not a listed part; fix: add it or name a listed id')
+    visited, cycles = {}, []
+    for start in by_id:
+        path, node = [], start
+        while _text(node) and node in by_id and node not in visited:
+            visited[node] = start
+            path.append(node)
+            node = by_id[node].get('parent')
+        if node in path:
+            loop = path[path.index(node):]
+            cycles.append(' -> '.join([*loop, loop[0]]))
+    problems += [f'parts {loop}: parent cycle; fix: one parent per part, no loops' for loop in cycles]
+    facts = spec.get('facts', [])
+    if not isinstance(facts, list):
+        problems.append('spec.facts: a list; fix: list stated facts or remove the key')
+        facts = []
+    for index, fact in enumerate(facts):
+        where = f'fact[{index}]'
+        if not isinstance(fact, dict):
+            problems.append(f'{where}: an object is expected; fix: what, value, known, source')
+            continue
+        problems += [f'{where} key {key!r}: unknown; fix: allowed are {sorted(SPEC_FACT_KEYS)}'
+                     for key in sorted(set(fact) - SPEC_FACT_KEYS)]
+        if not _text(fact.get('what')):
+            problems.append(f'{where}.what: name the fact; fix: e.g. "overall height"')
+        if not (_number(fact.get('value')) or _text(fact.get('value'))):
+            problems.append(f'{where}.value: a number or real text; fix: leave an unknown fact out instead of guessing')
+        known = fact.get('known')
+        if known not in MARKS or known == 'decorative':
+            problems.append(f'{where}.known: {known!r}; fix: one of {", ".join(m for m in MARKS if m != "decorative")}')
+        elif known in NEEDS_SOURCE and not _text(fact.get('source')):
+            problems.append(f'{where}.source: a {known} fact needs its source; fix: name the document, drawing or picture')
+    marks = [p.get(axis) for p in by_id.values() for axis in ('size', 'shape')]
+    anchored = any(p.get('size') in SCALE_ANCHORS for p in by_id.values()) or any(
+        isinstance(f, dict) and f.get('known') in SCALE_ANCHORS and _number(f.get('value')) for f in facts)
+    if 'traced' in marks and not anchored:
+        problems.append('spec: traced parts need a scale; fix: give one verified or user-supplied size (part or fact)')
+    if spec.get('kind') == 'documented':
+        keys = [p for p in by_id.values() if p.get('key') is True]
+        if not keys:
+            problems.append('spec.kind: documented needs key parts; fix: set "key": true on the parts that carry the likeness')
+        for part in keys:
+            if part.get('size') not in ('verified', 'user', 'traced'):
+                problems.append(f'part {part["id"]!r}.size: a documented key part needs verified, user or traced size; '
+                                'fix: find the source or call the asset approximate')
+    return sorted(problems)
+
+
+def spec_report(path):
+    try:
+        spec = _strict_json(Path(path).read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        return 2, f'problem: file {str(path)!r} was not found; fix: pass the spec path'
+    except json.JSONDecodeError as error:
+        return 2, f'problem: {path} line {error.lineno} column {error.colno}: {error.msg}; fix: one JSON object'
+    except (ValueError, UnicodeDecodeError, OSError) as error:
+        return 2, f'problem: {path}: {error}; fix: one UTF-8 JSON object, each key once'
+    problems = spec_problems(spec)
+    if problems:
+        return 1, '\n'.join(f'problem: {line}' for line in problems)
+    parts = spec['parts']
+
+    def tally(axis):
+        count = {mark: sum(p[axis] == mark for p in parts) for mark in MARKS}
+        shades = ', '.join(f'{m.split(":")[1]} {count[m]}' for m in MARKS if m.startswith('inferred:'))
+        inferred = sum(v for m, v in count.items() if m.startswith('inferred:'))
+        return (f"verified {count['verified']} · user {count['user']} · traced {count['traced']} · "
+                f"inferred {inferred} ({shades}) · decorative {count['decorative']}")
+    canonical = json.dumps(spec, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+    return 0, '\n'.join([
+        f"SPEC OK: {spec['name']} · {spec['kind']} · parts {len(parts)} · "
+        f"joints {sum(p.get('joint') is not None for p in parts)} · key {sum(p.get('key') is True for p in parts)}",
+        f'size:  {tally("size")}',
+        f'shape: {tally("shape")}',
+        f'spec_sha256 {hashlib.sha256(canonical.encode("utf-8")).hexdigest()}',
+        'Build from this spec alone with a fixed seed, record spec_sha256 in the output, and rebuild to the same hash.'])
+
+
+# --- caps: what the installed Blender actually offers (probed, never assumed from a version number)
+CAPS_PROBE = r'''
+import bpy, json, sys
+T = bpy.types
+def prop(cls, name): return name in cls.bl_rna.properties
+def func(cls, name): return name in cls.bl_rna.functions
+scene = bpy.context.scene
+caps = {'version': bpy.app.version_string, 'build': bpy.app.build_hash.decode('ascii', 'replace'),
+        'python': sys.version.split()[0]}
+engines = []
+for name in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT', 'CYCLES', 'BLENDER_WORKBENCH'):
+    try:
+        scene.render.engine = name
+        engines.append(name)
+    except TypeError:
+        pass
+caps['engines'] = engines
+views = []
+for name in ('AgX', 'Filmic', 'Standard', 'Khronos PBR Neutral', 'ACES 1.3', 'ACES 2.0'):
+    try:
+        scene.view_settings.view_transform = name
+        views.append(name)
+    except TypeError:
+        pass
+caps['view_transforms'] = views
+caps['compositor'] = ('node_group' if prop(T.Scene, 'compositing_node_group')
+                      else 'scene_node_tree' if prop(T.Scene, 'node_tree') else 'unknown')
+caps['composite_node'] = hasattr(T, 'CompositorNodeComposite')
+material = bpy.data.materials.new('workshop_caps_probe')
+if prop(T.Material, 'use_nodes'):
+    material.use_nodes = True
+tree = material.node_tree
+node = tree and (tree.nodes.get('Principled BSDF') or tree.nodes.new('ShaderNodeBsdfPrincipled'))
+caps['principled_inputs'] = [s.name for s in node.inputs] if node else []
+caps['subsurface_methods'] = ([i.identifier for i in node.bl_rna.properties['subsurface_method'].enum_items]
+                              if node else [])
+bpy.data.materials.remove(material)
+caps['material_use_nodes'] = prop(T.Material, 'use_nodes')
+caps['mesh'] = {'normals_split_custom_set': func(T.Mesh, 'normals_split_custom_set'),
+                'use_auto_smooth': prop(T.Mesh, 'use_auto_smooth'),
+                'corner_normals': prop(T.Mesh, 'corner_normals'),
+                'color_attributes': prop(T.Mesh, 'color_attributes')}
+caps['nodes'] = {name: hasattr(T, name) for name in (
+    'ShaderNodeRaycast', 'ShaderNodeShaderToRGB', 'GeometryNodeSetMeshNormal',
+    'GreasePencilLineartModifier', 'LineartGpencilModifier')}
+caps['freestyle'] = prop(T.RenderSettings, 'use_freestyle')
+try:
+    import io_scene_gltf2
+    caps['gltf_exporter'] = '.'.join(map(str, io_scene_gltf2.bl_info['version']))
+except Exception:
+    caps['gltf_exporter'] = None
+devices = ['CPU']
+try:
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for kind in ('CUDA', 'OPTIX', 'HIP', 'ONEAPI', 'METAL'):
+        try:
+            prefs.compute_device_type = kind
+            prefs.refresh_devices()
+            if any(d.type == kind for d in prefs.devices):
+                devices.append(kind)
+        except TypeError:
+            pass
+except Exception as error:
+    devices.append('probe error: %s' % error)
+caps['cycles_devices'] = devices
+print('WORKSHOP_CAPS ' + json.dumps(caps, sort_keys=True))
+'''
+
+
+def caps_probe(exe):
+    exe = exe or shutil.which('blender')
+    if not exe:
+        raise ValueError("No Blender on PATH. Pass --exe /path/to/blender.")
+    run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
+                          '--python-expr', CAPS_PROBE], capture_output=True, text=True, timeout=180)
+    line = next((l for l in run.stdout.splitlines() if l.startswith('WORKSHOP_CAPS ')), None)
+    if run.returncode or line is None:
+        tail = (run.stderr or run.stdout).strip().splitlines()[-3:]
+        raise ValueError(f"Probe failed (exit {run.returncode}): {' | '.join(tail) or 'no output'}")
+    return json.loads(line.split(' ', 1)[1])
+
+
+def caps_text(caps):
+    major_minor = '.'.join(caps['version'].split('.')[:2])
+    eevee = next((e for e in caps['engines'] if e.startswith('BLENDER_EEVEE')), 'none')
+    inputs = set(caps['principled_inputs'])
+    mesh, nodes = caps['mesh'], caps['nodes']
+    output = 'Group Output in scene.compositing_node_group' if caps['compositor'] == 'node_group' else \
+        'Composite node in scene.node_tree' if caps['composite_node'] else caps['compositor']
+    flags = lambda pairs: ', '.join(f"{name} {'yes' if value else 'no'}" for name, value in pairs)
+    return '\n'.join([
+        f"Blender {caps['version']} ({caps['build']}) · Python {caps['python']}",
+        f"Engines: {', '.join(caps['engines'])} · EEVEE id: {eevee}",
+        f"Cycles devices: {', '.join(caps['cycles_devices'])}",
+        f"Compositor output: {output}",
+        f"Principled: {flags([('Thin Wall', 'Thin Wall' in inputs), ('Diffuse Roughness', 'Diffuse Roughness' in inputs), ('Thin Film', 'Thin Film Thickness' in inputs)])}; "
+        f"subsurface {', '.join(caps['subsurface_methods'])}",
+        f"Normals: {flags([('normals_split_custom_set', mesh['normals_split_custom_set']), ('use_auto_smooth', mesh['use_auto_smooth']), ('Set Mesh Normal node', nodes['GeometryNodeSetMeshNormal'])])}",
+        f"Lines: {flags([('Freestyle', caps['freestyle']), ('GP v3 Line Art', nodes['GreasePencilLineartModifier']), ('legacy GP Line Art', nodes['LineartGpencilModifier'])])}",
+        f"Shading: {flags([('Shader Raycast', nodes['ShaderNodeRaycast']), ('Shader to RGB', nodes['ShaderNodeShaderToRGB'])])}",
+        f"View transforms: {', '.join(caps['view_transforms'])} · glTF exporter {caps['gltf_exporter'] or 'missing'}",
+        f"Filter lookups with: --blender {major_minor}"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="command", required=True)
@@ -556,6 +868,11 @@ def main():
     card.add_argument("--json", action="store_true", help="output structured data instead of text")
     check = actions.add_parser("check", help="check a handoff record and local evidence paths, not scene quality")
     check.add_argument("report", type=Path)
+    spec = actions.add_parser("spec", help="check an asset build spec: named parts, metres, joints, how each size and shape is known")
+    spec.add_argument("file", type=Path)
+    caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
+    caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
+    caps.add_argument("--json", action="store_true", help="print the raw probe record")
     args = parser.parse_args()
     if args.command == "list":
         print("\n".join(f"{key}: {item['choose_when']}" for key, item in cards.items()))
@@ -578,6 +895,18 @@ def main():
             print(check_handoff(args.report, cards))
         except (ValueError, OSError, RuntimeError) as exc:
             parser.exit(2, f"Invalid handoff: {exc}\n")
+    elif args.command == "spec":
+        code, text = spec_report(args.file)
+        if code == 2:
+            parser.exit(2, text + "\n")
+        print(text)
+        raise SystemExit(code)
+    elif args.command == "caps":
+        try:
+            record = caps_probe(args.exe)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            parser.exit(2, f"{exc}\n")
+        print(json.dumps(record, indent=2, sort_keys=True) if args.json else caps_text(record))
     elif args.json:
         print(json.dumps({"schema_version": 1, "mode": args.mode, "instruction": MODES[args.mode],
                           "card": cards[args.route]}, indent=2, ensure_ascii=False))

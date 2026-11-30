@@ -1,0 +1,29 @@
+{
+  "run": "2026-11-30",
+  "environment": "Linux x86-64; clean env (no VIRTUAL_ENV/PYTHONPATH); 4.5.17 and 5.2.5 official tarballs verified against blender.org SHA-256 files; 5.3.0 distro package build 02f0899d78e3",
+  "before_port_on_5.3.0": {
+    "lab.py mask": "TypeError: enum \"BLENDER_EEVEE_NEXT\" not found in (BLENDER_EEVEE, BLENDER_WORKBENCH, CYCLES)",
+    "light_group_lab.py": "AttributeError: 'Scene' object has no attribute 'node_tree'",
+    "lab.py rosette (after first fix)": "TypeError: bpy_struct[key] = val: id properties not supported for this type"
+  },
+  "after_port": {
+    "4.5.17": {
+      "caps": "4.5.17 LTS",
+      "light_group_lab": "exit 0",
+      "lab.py metal/rosette/mask + deformation.py": "exit 0",
+      "verify_labs.py": "exit 0"
+    },
+    "5.2.5": {
+      "caps": "5.2.5 LTS",
+      "light_group_lab": "exit 0",
+      "lab.py metal/rosette/mask + deformation.py": "exit 0",
+      "verify_labs.py": "exit 0"
+    },
+    "5.3.0": {
+      "caps": "5.3.0",
+      "light_group_lab": "exit 0",
+      "lab.py metal/rosette/mask + deformation.py": "exit 0",
+      "verify_labs.py": "exit 0"
+    }
+  }
+}

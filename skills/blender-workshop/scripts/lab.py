@@ -277,7 +277,10 @@ def rosette(out):
     mod.node_group = g
 
     def set_input(socket, value):
-        mod[socket.identifier] = value
+        if "properties" in mod.bl_rna.properties:  # measured in 5.2 and 5.3: inputs live on mod.properties
+            getattr(mod.properties.inputs, socket.identifier).value = value
+        else:
+            mod[socket.identifier] = value
         obj.update_tag()
         bpy.context.view_layer.update()
 
@@ -306,7 +309,7 @@ def rosette(out):
     camera((1.1, -3, 6.5), (0, 0, 0.13), 4.05)
     return {
         "evaluated_polygons_realized": counts,
-        "saved_as_instances": not bool(mod[real.identifier]),
+        "saved_as_instances": not bool(modifier_input(mod, real.identifier)),
         "export": "rosette.glb (petals only, no base)",
     }
 
@@ -513,6 +516,24 @@ def mask():
     }
 
 
+def modifier_input(mod, identifier):
+    """Read a Geometry Nodes modifier input: ID property (4.5) or mod.properties.inputs (measured in 5.2, 5.3)."""
+    if "properties" in mod.bl_rna.properties:
+        return getattr(mod.properties.inputs, identifier).value
+    return mod[identifier]
+
+
+def eevee_engine(scene):
+    """Blender 5.0 renamed BLENDER_EEVEE_NEXT back to BLENDER_EEVEE; use the id this build accepts."""
+    for name in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+        try:
+            scene.render.engine = name
+            return name
+        except TypeError:
+            continue
+    raise RuntimeError("This Blender build offers no EEVEE engine.")
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument("study", choices=("metal", "rosette", "mask"))
@@ -530,7 +551,7 @@ def main():
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 0.01
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if opts.study == "mask" else "CYCLES"
+    scene.render.engine = eevee_engine(scene) if opts.study == "mask" else "CYCLES"
     scene.render.use_stamp_filename = False
     (
         scene.render.resolution_x,

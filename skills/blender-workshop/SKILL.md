@@ -1,7 +1,7 @@
 ---
 name: blender-workshop
 description: Use for Blender scene work. Model, shade, animate, verify.
-version: 2.2.0
+version: 2.3.0
 author: Noa3
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 ## A normal Blender task
 
-Choose **what must pass** in the delivery camera or target engine: shape, contact, shadow, timing, import or another observable check. Identify the style separately from the destination. Use the stated Blender version and renderer; ask one question only if the missing detail changes the approach.
+Choose **what must pass** in the delivery camera or target engine: shape, contact, shadow, timing, import or another observable check. Identify the style separately from the destination. Use the stated Blender version and renderer; before running Blender scripts, `python3 scripts/workshop.py caps` reports what the installed build offers. Ask one question only if the missing detail changes the approach.
 
 1. From `skill_dir`, run the [offline lookup](scripts/workshop.py): `python3 scripts/workshop.py find -- 'symptom or short brief'`. Before `--`, filter by `--style`, `--profile` (delivery budget), `--target`, `--engine` or `--blender`. Quote a short topic, not raw shell text. Use the action and check; for a look alone, run `style NAME`.
 2. If that is enough, stop retrieving. Otherwise run `python3 scripts/workshop.py section ID` for the next ID, keeping any relevant filters. Reuse earlier results; `--seen ID` suppresses repeats. For a broad route use `step` or `card`; for an older named topic use `subject` and then its `chapter-…` ID. See [command examples](references/portable-use.md).

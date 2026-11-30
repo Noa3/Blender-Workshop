@@ -37,6 +37,21 @@ Version 2.1 adds five research dossiers, three style facets (`anime-2000s`, `arc
 
 Measured against the 2.0 report itself, the entry reply is flat: 1,241 → 1,238 tokens (body 667 → 663; the `linked_files` JSON is 299 tokens on both sides), and the scoped totals differ by at most five tokens across all cases — added research costs nothing until `find` or `section` actually fetches it. New deep paths stay inside the soft budget when needed: `find --style arcsys 'guilty gear 2d in 3d normals'` 382 tokens, `find 'die haut wirkt wie wachs'` 396 tokens, `find --target unity 'material pink in engine'` 309 tokens, `find 'shadow tint'` 227 tokens, `style screentone` 111 tokens. The four legacy output hashes in `tests/test_profiles.py` still pin the old CLI shapes byte for byte.
 
+### 2.3 re-run (2026-11-30)
+
+2.3 adds the `caps` and `spec` subcommands, the `version-compat` section and a corrected `critic-loop`; `SKILL.md` gained one clause pointing to `caps` before Blender scripts run. Raw replay: [evidence/retrieval-2.3.json](evidence/retrieval-2.3.json), same tool, tokenizer and full-volume baseline as above.
+
+| Replay | Total loaded, full-volume → 2.3 | Calls | Saved |
+|---|---:|---:|---:|
+| Entry (`skill_view` result) | 1,238 → 1,257 | 1 → 1 | +1.5% (the `caps` clause) |
+| Mirror | 9,562 → 1,497 | 3 → 2 | 84.3% |
+| Graphic face shadow | 12,249 → 1,502 | 3 → 2 | 87.7% |
+| 90s anime + Godot incl. follow-up | 15,761 → 2,491 | 5 → 5 | 84.2% |
+| Mirror, Markdown only | 11,301 → 1,854 | 3 → 3 | 83.6% |
+| Face shadow, Markdown only | 12,539 → 1,852 | 3 → 3 | 85.2% |
+
+New paths, measured stdout: `caps` 226 tokens, `spec` on a two-part spec 176, `find -- enum BLENDER_EEVEE_NEXT not found` → `version-compat` 657, `find 'die grösse ist nur geraten'` → `build-spec` 506, `find 'skript fertig aber unbewiesen'` → `critic-loop` 449. The bundle stays at 50 files because both tools are subcommands of `workshop.py`.
+
 ### Decisive information
 
 | Case | Baseline decision path and missing information | Candidate acceptance |
