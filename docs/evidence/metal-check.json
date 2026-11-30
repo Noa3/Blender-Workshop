@@ -1,0 +1,143 @@
+{
+  "blender": "5.3.0",
+  "scene": "metal.blend",
+  "render": "Cycles CPU, 96 fixed samples, seed 23, denoised; 512x352 RGB8 sRGB/AgX, None, 0 EV, gamma 1",
+  "frames": [
+    {
+      "frame": 1,
+      "png": "neutral-metal.png",
+      "metallic": 1.0,
+      "roughness": 0.12,
+      "bevel_mm": 1.2,
+      "measured_lip_mm": 1.2002,
+      "key_elevation_deg": 50.0
+    },
+    {
+      "frame": 2,
+      "png": "neutral-plastic.png",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "bevel_mm": 1.2,
+      "measured_lip_mm": 1.2002,
+      "key_elevation_deg": 50.0
+    },
+    {
+      "frame": 3,
+      "png": "neutral-rough.png",
+      "metallic": 1.0,
+      "roughness": 0.48,
+      "bevel_mm": 1.2,
+      "measured_lip_mm": 1.2002,
+      "key_elevation_deg": 50.0
+    },
+    {
+      "frame": 4,
+      "png": "neutral-tight.png",
+      "metallic": 1.0,
+      "roughness": 0.12,
+      "bevel_mm": 0.12,
+      "measured_lip_mm": 0.12,
+      "key_elevation_deg": 50.0
+    },
+    {
+      "frame": 5,
+      "png": "grazing-metal.png",
+      "metallic": 1.0,
+      "roughness": 0.12,
+      "bevel_mm": 1.2,
+      "measured_lip_mm": 1.2002,
+      "key_elevation_deg": 10.0
+    },
+    {
+      "frame": 6,
+      "png": "grazing-plastic.png",
+      "metallic": 0.0,
+      "roughness": 0.12,
+      "bevel_mm": 1.2,
+      "measured_lip_mm": 1.2002,
+      "key_elevation_deg": 10.0
+    },
+    {
+      "frame": 7,
+      "png": "grazing-rough.png",
+      "metallic": 1.0,
+      "roughness": 0.48,
+      "bevel_mm": 1.2,
+      "measured_lip_mm": 1.2002,
+      "key_elevation_deg": 10.0
+    },
+    {
+      "frame": 8,
+      "png": "grazing-tight.png",
+      "metallic": 1.0,
+      "roughness": 0.12,
+      "bevel_mm": 0.12,
+      "measured_lip_mm": 0.12,
+      "key_elevation_deg": 10.0
+    }
+  ],
+  "display_png_checks": {
+    "png_rects_xyxy_from_top_left": {
+      "top": [
+        205,
+        80,
+        307,
+        85
+      ],
+      "crown": [
+        120,
+        185,
+        370,
+        243
+      ],
+      "lip": [
+        145,
+        251,
+        269,
+        295
+      ],
+      "key": [
+        104,
+        184,
+        219,
+        231
+      ]
+    },
+    "top_span_p90_minus_p10_display_codes": {
+      "neutral": {
+        "metal": 124.1,
+        "plastic": 25.3,
+        "rough": 2.1,
+        "tight": 121.6
+      },
+      "grazing": {
+        "metal": 124.1,
+        "plastic": 47.6,
+        "rough": 2.8,
+        "tight": 122.2
+      }
+    },
+    "vs_metal_mean_abs_display_codes": {
+      "neutral": {
+        "plastic_crown": 76.3,
+        "tight_lip": 18.3,
+        "tight_top": 1.2
+      },
+      "grazing": {
+        "plastic_crown": 55.6,
+        "tight_lip": 7.3,
+        "tight_top": 1.1
+      }
+    },
+    "key_centroid_y_px_weight_above_code_150": {
+      "neutral": 192.0,
+      "grazing": 206.5
+    },
+    "relight_key_crop_mean_abs_display_codes": {
+      "metal": 74.3,
+      "plastic": 23.7,
+      "rough": 68.2,
+      "tight": 84.6
+    }
+  }
+}

@@ -104,6 +104,14 @@ Stance and swing are phases of one limb. In an ordinary heel-first walk the load
 [447] https://docs.blender.org/manual/en/4.5/modeling/modifiers/deform/armature.html — Armature Modifier - Blender 4.5 LTS Manual
 [448] https://www.ncbi.nlm.nih.gov/books/NBK557684 — Forensic Gait Analysis
 
+<a name="joint-contact"></a>
+
+## A bent joint loses volume or contact
+
+**Action:** In clay, compare rest, a half bend and the intended loaded bend in two views. Mark the pivot and planted contact in world space. Pose the joint without garment or detail, inspect neighboring bone weights and compare the same bend with/without Preserve Volume when appropriate. Keep corrective shape and skin weights separate.
+
+**Pass:** The outer bend stays rounded, the inside fold has room, and the supported point remains where it was planted. If the pivot moves, fix skeleton or root motion before weight painting. If only clothing intersects, inspect neutral spacing and add a corrective only where the contact requires it. Check the real camera between keys, not just the rest pose. See [body/contact workflow](#chapter-character-contact).
+
 <a name="chapter-character-contact"></a>
 
 ## Characters: build the person before the costume

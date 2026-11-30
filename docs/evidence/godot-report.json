@@ -1,0 +1,919 @@
+{
+  "animation": {
+    "available": [
+      "HeadTurn"
+    ],
+    "capture_time_s": 0.0,
+    "length_s": 1.5,
+    "max_head_turn_deg": 44.00001716151961,
+    "max_mark_travel_m": 0.12039831280708313,
+    "max_pivot_travel_m": 0.0,
+    "name": "HeadTurn",
+    "samples": [
+      {
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "mark_center_m": [
+          -0.013132389634847641,
+          1.6855360269546509,
+          0.16016215085983276
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 0.0
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "mark_center_m": [
+          -0.013132389634847641,
+          1.6855360269546509,
+          0.16016215085983276
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 0.1875
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          -0.0958457738161087,
+          0.0,
+          0.9953961968421936
+        ],
+        "mark_center_m": [
+          0.006484363228082657,
+          1.6855360269546509,
+          0.16056877374649048
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 0.375
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          0.14780940115451813,
+          0.0,
+          0.9890158772468567
+        ],
+        "mark_center_m": [
+          0.08110783249139786,
+          1.6855360269546509,
+          0.13872958719730377
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 0.5625
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          0.22495104372501373,
+          0.0,
+          0.9743700623512268
+        ],
+        "mark_center_m": [
+          0.10181134939193726,
+          1.6855360269546509,
+          0.12433353066444397
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 0.75
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          0.22495104372501373,
+          0.0,
+          0.9743700623512268
+        ],
+        "mark_center_m": [
+          0.10181134939193726,
+          1.6855360269546509,
+          0.12433353066444397
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 0.9375
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          0.14780940115451813,
+          0.0,
+          0.9890158772468567
+        ],
+        "mark_center_m": [
+          0.08110783249139786,
+          1.6855360269546509,
+          0.13872958719730377
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 1.125
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "mark_center_m": [
+          -0.013132389634847641,
+          1.6855360269546509,
+          0.16016215085983276
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 1.3125
+      },
+      {
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "mark_center_m": [
+          -0.013132389634847641,
+          1.6855360269546509,
+          0.16016215085983276
+        ],
+        "pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "t_s": 1.5
+      }
+    ],
+    "tracks": [
+      "Courier/Head"
+    ]
+  },
+  "asset": {
+    "base_triangles_both_variants": 29198,
+    "distinct_mark_meshes": true,
+    "generate_mesh_lods": false,
+    "head_pivot_m": [
+      0.0,
+      1.5529999732971191,
+      0.0
+    ],
+    "mark_min_z_m": {
+      "FaceContour": 0.13054335117340088,
+      "FaceContourFar": 0.13025368750095367
+    },
+    "mark_parented_to_head": true,
+    "mark_triangles": {
+      "FaceContour": 24,
+      "FaceContourFar": 20
+    },
+    "materials": [
+      {
+        "albedo_hex_property": "292238",
+        "name": "BW / ink",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "674958",
+        "name": "BW / boot",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "9c654a",
+        "name": "BW / gold_dark",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "dfa753",
+        "name": "BW / gold",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "94645f",
+        "name": "BW / boot_lit",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "322b3e",
+        "name": "BW / sole",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "963f51",
+        "name": "BW / coral_dark",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "ffd684",
+        "name": "BW / brass",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "d85751",
+        "name": "BW / coral",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "f38261",
+        "name": "BW / coral_lit",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "b7d7bc",
+        "name": "BW / foam",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "423855",
+        "name": "BW / hair",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "633b50",
+        "name": "BW / ink_warm",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "aa93b5",
+        "name": "BW / hair_band",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "cc8080",
+        "name": "BW / shade",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "ffcca7",
+        "name": "BW / skin",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "fff9df",
+        "name": "BW / white",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "794c48",
+        "name": "BW / iris_dark",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "d49048",
+        "name": "BW / iris",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "ffd275",
+        "name": "BW / iris_gold",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "fff0d3",
+        "name": "BW / ivory",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "28253e",
+        "name": "BW / hair_deep",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "625276",
+        "name": "BW / hair_mid",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "164d5c",
+        "name": "BW / tide_deep",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "247d80",
+        "name": "BW / tide",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "55aaa0",
+        "name": "BW / tide_lit",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "e6a18b",
+        "name": "BW / rosy",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "d7ad78",
+        "name": "BW / paper_shade",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "f9dda1",
+        "name": "BW / paper",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "28324c",
+        "name": "BW / pants_deep",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "3c4d63",
+        "name": "BW / pants",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      },
+      {
+        "albedo_hex_property": "59697b",
+        "name": "BW / pants_lit",
+        "type": "StandardMaterial3D",
+        "unshaded": true
+      }
+    ],
+    "mesh_instances": 93,
+    "root_name": "Courier",
+    "root_pivot_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "dc55434c8aa24bb9f2579d711bc0ee517826100c0abb7b518f87fd8926a901e0",
+    "surfaces": 168,
+    "unique_texture_sizes_px": [],
+    "unsupported_surfaces": 0,
+    "world_max_m": [
+      0.4830000102519989,
+      2.0439205169677734,
+      0.22199998795986176
+    ],
+    "world_min_m": [
+      -0.3511316180229187,
+      0.0,
+      -0.22107702493667603
+    ]
+  },
+  "checks": {
+    "both_authored_meshes_face_positive_z": true,
+    "camera_moves_not_image_resize": true,
+    "exact_staged_glb": true,
+    "flat_palette_not_a_live_blender_face_shader": true,
+    "grounded_metre_scale": true,
+    "grounded_root_and_neck_pivot": true,
+    "imported_action_turns_head_about_fixed_pivot": true,
+    "locked_control_views": true,
+    "mark_effect_local_to_face": true,
+    "material_only_probe_changes_face_pixels": true,
+    "mesh_lod_generation_off_for_line_test": true,
+    "near_thin_ink_is_visible": true,
+    "only_intended_mark_visible": true,
+    "portable_unlit_palette": true,
+    "real_active_game_camera": true,
+    "triangle_meshes_imported": true,
+    "wide_beats_far_thin_at_native_size": true
+  },
+  "engine": {
+    "adapter": "NVIDIA GeForce RTX 3080",
+    "display": "Wayland",
+    "driver": "opengl3",
+    "msaa_3d_enum": 2,
+    "official_build": "4.5.1.stable.official.f62fdbde1",
+    "renderer": "gl_compatibility",
+    "version": "4.5.1-stable (official)"
+  },
+  "example_budget": {
+    "actual_unique_textures": 0,
+    "crowd_far_goal_max_triangles_untested": 8000,
+    "far_base_triangles": 29174,
+    "near_base_triangles": 29178,
+    "near_target_max_triangles": 32000,
+    "policy": "Only the face mark changes at 6 m. No body decimation or frame-time claim.",
+    "scenario": "One desktop dialogue NPC; if reused in crowds, prototype a separate far body LOD.",
+    "texture_allowance": "At most one shared 512x512 base-color page; this palette needs none."
+  },
+  "input_name": "Courier.glb",
+  "mark_switch_distance_m": 6.0,
+  "material_probe": {
+    "imported_hex": "633b50",
+    "override_hex": "ff00ff",
+    "property": "albedo_color",
+    "surface": "/root/GameDisplay/Game/Stage/Courier2/Courier/Head/FaceContour:0"
+  },
+  "pixels": {
+    "far_thin_vs_none": {
+      "box_xywh_at_24": [
+        314,
+        124,
+        12,
+        6
+      ],
+      "pixels_24": 8,
+      "pixels_64": 0
+    },
+    "far_wide_vs_none": {
+      "box_xywh_at_24": [
+        313,
+        124,
+        12,
+        7
+      ],
+      "pixels_24": 19,
+      "pixels_64": 9
+    },
+    "far_wide_vs_thin": {
+      "box_xywh_at_24": [
+        313,
+        124,
+        13,
+        7
+      ],
+      "pixels_24": 18,
+      "pixels_64": 7
+    },
+    "near_material_vs_import": {
+      "box_xywh_at_24": [
+        272,
+        194,
+        90,
+        39
+      ],
+      "pixels_24": 138,
+      "pixels_64": 92
+    },
+    "near_thin_vs_none": {
+      "box_xywh_at_24": [
+        272,
+        194,
+        90,
+        39
+      ],
+      "pixels_24": 138,
+      "pixels_64": 92
+    }
+  },
+  "relight": {
+    "head_has_EdgeSoftness_metadata": false,
+    "head_has_EdgeSoftness_property": false,
+    "key_energy": 2.0,
+    "key_ray_direction": [
+      0.5198367834091187,
+      -0.4226182997226715,
+      -0.7424038648605347
+    ],
+    "same_rgb8": true
+  },
+  "shots": {
+    "far_none": {
+      "image": "control-far-none.webp",
+      "projected_mark_roi_xywh": [
+        309,
+        121,
+        20,
+        13
+      ],
+      "sha256": "b50db2540a348431e6ad37a399d8ed7e6e7165efe036e353a702c9663714cc07",
+      "state": {
+        "active": true,
+        "camera_m": [
+          0.0,
+          1.0219602584838867,
+          8.0
+        ],
+        "camera_path": "/root/GameDisplay/Game/Stage/GameCamera",
+        "camera_q_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "clip_m": [
+          0.05000000074505806,
+          50.0
+        ],
+        "head_pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "keep_height": true,
+        "pose_s": 0.0,
+        "vertical_fov_deg": 32.0,
+        "viewport_px": [
+          640,
+          360
+        ]
+      },
+      "subject_box_xywh": [
+        292,
+        100,
+        67,
+        163
+      ],
+      "thin": false,
+      "wide": false
+    },
+    "far_thin": {
+      "image": "godot-far-thin.webp",
+      "projected_mark_roi_xywh": [
+        309,
+        121,
+        20,
+        13
+      ],
+      "sha256": "6e9a2d9a6dd1ecca62dbc41c27e537c4210cdb47b1b74cc3c84d0bea912491a9",
+      "state": {
+        "active": true,
+        "camera_m": [
+          0.0,
+          1.0219602584838867,
+          8.0
+        ],
+        "camera_path": "/root/GameDisplay/Game/Stage/GameCamera",
+        "camera_q_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "clip_m": [
+          0.05000000074505806,
+          50.0
+        ],
+        "head_pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "keep_height": true,
+        "pose_s": 0.0,
+        "vertical_fov_deg": 32.0,
+        "viewport_px": [
+          640,
+          360
+        ]
+      },
+      "subject_box_xywh": [
+        292,
+        100,
+        67,
+        163
+      ],
+      "thin": true,
+      "wide": false
+    },
+    "far_wide": {
+      "image": "godot-far-wide.webp",
+      "projected_mark_roi_xywh": [
+        309,
+        121,
+        20,
+        13
+      ],
+      "sha256": "5883e7e98f51dd9180ffc2833d62c045338f3e619444eb0f0b7841633c1554fa",
+      "state": {
+        "active": true,
+        "camera_m": [
+          0.0,
+          1.0219602584838867,
+          8.0
+        ],
+        "camera_path": "/root/GameDisplay/Game/Stage/GameCamera",
+        "camera_q_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "clip_m": [
+          0.05000000074505806,
+          50.0
+        ],
+        "head_pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "keep_height": true,
+        "pose_s": 0.0,
+        "vertical_fov_deg": 32.0,
+        "viewport_px": [
+          640,
+          360
+        ]
+      },
+      "subject_box_xywh": [
+        292,
+        100,
+        67,
+        163
+      ],
+      "thin": false,
+      "wide": true
+    },
+    "near_light": {
+      "image": "control-near-light.webp",
+      "projected_mark_roi_xywh": [
+        258,
+        190,
+        108,
+        54
+      ],
+      "sha256": "16d92a5867b85ab8b4c8b367fb375fa999aef40d4cffd03684d8524973db0bb9",
+      "state": {
+        "active": true,
+        "camera_m": [
+          0.0,
+          1.7434602975845337,
+          1.2300000190734863
+        ],
+        "camera_path": "/root/GameDisplay/Game/Stage/GameCamera",
+        "camera_q_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "clip_m": [
+          0.05000000074505806,
+          50.0
+        ],
+        "head_pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "keep_height": true,
+        "pose_s": 0.0,
+        "vertical_fov_deg": 32.0,
+        "viewport_px": [
+          640,
+          360
+        ]
+      },
+      "subject_box_xywh": [
+        160,
+        27,
+        425,
+        333
+      ],
+      "thin": true,
+      "wide": false
+    },
+    "near_material": {
+      "image": "control-near-material.webp",
+      "projected_mark_roi_xywh": [
+        258,
+        190,
+        108,
+        54
+      ],
+      "sha256": "d2d99fb566c112b870894b646a090ea537d8324b50bd612a4284beb48aa1a33a",
+      "state": {
+        "active": true,
+        "camera_m": [
+          0.0,
+          1.7434602975845337,
+          1.2300000190734863
+        ],
+        "camera_path": "/root/GameDisplay/Game/Stage/GameCamera",
+        "camera_q_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "clip_m": [
+          0.05000000074505806,
+          50.0
+        ],
+        "head_pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "keep_height": true,
+        "pose_s": 0.0,
+        "vertical_fov_deg": 32.0,
+        "viewport_px": [
+          640,
+          360
+        ]
+      },
+      "subject_box_xywh": [
+        160,
+        27,
+        425,
+        333
+      ],
+      "thin": true,
+      "wide": false
+    },
+    "near_none": {
+      "image": "control-near-none.webp",
+      "projected_mark_roi_xywh": [
+        258,
+        190,
+        108,
+        54
+      ],
+      "sha256": "0a5dc2d0789bbba46b5d155228b15816b609bea34cd90f4a5f31613c817efe07",
+      "state": {
+        "active": true,
+        "camera_m": [
+          0.0,
+          1.7434602975845337,
+          1.2300000190734863
+        ],
+        "camera_path": "/root/GameDisplay/Game/Stage/GameCamera",
+        "camera_q_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "clip_m": [
+          0.05000000074505806,
+          50.0
+        ],
+        "head_pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "keep_height": true,
+        "pose_s": 0.0,
+        "vertical_fov_deg": 32.0,
+        "viewport_px": [
+          640,
+          360
+        ]
+      },
+      "subject_box_xywh": [
+        160,
+        27,
+        425,
+        333
+      ],
+      "thin": false,
+      "wide": false
+    },
+    "near_thin": {
+      "image": "godot-near-thin.webp",
+      "projected_mark_roi_xywh": [
+        258,
+        190,
+        108,
+        54
+      ],
+      "sha256": "16d92a5867b85ab8b4c8b367fb375fa999aef40d4cffd03684d8524973db0bb9",
+      "state": {
+        "active": true,
+        "camera_m": [
+          0.0,
+          1.7434602975845337,
+          1.2300000190734863
+        ],
+        "camera_path": "/root/GameDisplay/Game/Stage/GameCamera",
+        "camera_q_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "clip_m": [
+          0.05000000074505806,
+          50.0
+        ],
+        "head_pivot_m": [
+          0.0,
+          1.5529999732971191,
+          0.0
+        ],
+        "head_q_xyzw": [
+          0.0,
+          -0.15643450617790222,
+          0.0,
+          0.9876883029937744
+        ],
+        "keep_height": true,
+        "pose_s": 0.0,
+        "vertical_fov_deg": 32.0,
+        "viewport_px": [
+          640,
+          360
+        ]
+      },
+      "subject_box_xywh": [
+        160,
+        27,
+        425,
+        333
+      ],
+      "thin": true,
+      "wide": false
+    }
+  }
+}

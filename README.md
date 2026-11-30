@@ -1,8 +1,8 @@
 # Blender Workshop for Hermes Agent
 
-Model, shade, animate, and verify Blender scenes. Start with ten field cards for choosing a next action, then use the workshop library for detailed workflows, source notes, and reproducible checks.
+Model, shade, animate, and verify Blender scenes. Look up one action and one observable check for the current problem. Load a specific section next only if you need more detail.
 
-[Install and try it](#install-and-try-it) · [See the Blender showcase](#blender-showcase)
+[Install and try it](#install-and-try-it) · [Local lookup](#local-lookup) · [See the Blender showcase](#blender-showcase)
 
 ## Install and try it
 
@@ -13,7 +13,7 @@ hermes skills inspect Noa3/Blender-Workshop/skills/blender-workshop
 hermes skills install Noa3/Blender-Workshop/skills/blender-workshop
 ```
 
-Review the source and the install prompt. In a new Hermes chat, try:
+Review the source and the install prompt. The Hub installs the published version; use [local lookup](#local-lookup) to try changes in a checkout before release. In a new Hermes chat, try:
 
 ```text
 /blender-workshop Plants from my Geometry Nodes setup are scattered on a path. No Blender tools are available. Give me one action and one check.
@@ -21,12 +21,27 @@ Review the source and the install prompt. In a new Hermes chat, try:
 
 Expected: choose `procedural`, preview the placement mask before instancing, and check that it excludes the path but includes the planting bed. This is guidance, not a verified Blender edit.
 
+## Local lookup
+
+In this checkout (or the complete installed skill folder), use Python 3.9+ with no extra dependencies. From the repository root:
+
+```sh
+cd skills/blender-workshop
+python3 scripts/workshop.py find -- 'Is this Mirror seam welded?'
+python3 scripts/workshop.py find --style anime-90s --target godot -- '90s anime character for the game camera'
+python3 scripts/workshop.py section --target godot godot-export
+python3 scripts/workshop.py find --target godot --seen godot-export -- 'outline disappears when zooming out'
+```
+
+The first answer tells you how to rule out two touching but open halves. The combined brief adds a target-camera test; the last query diagnoses a specific failure without reopening the export guide. Without Python, open the [short atlas](skills/blender-workshop/references/production-atlas.md). `step`, `card`, `subject` and `check` are retained. See [the benchmark and migration guide](docs/retrieval-benchmark.md) to reproduce the before/after and isolated install.
+
 ### What's included
 
 - A [workshop library](skills/blender-workshop/references/workshop-index.md) with workflows for modeling, texturing and UVs, Geometry Nodes, animation, rigging, rendering, and delivery.
 - A [production atlas](skills/blender-workshop/references/production-atlas.md) with checks for specific subjects, plus an offline topic finder that runs on standard Python.
-- The [creator notebook](skills/blender-workshop/references/channel-register.md), [video study notes](skills/blender-workshop/references/video-study-notes-01.md), and source links. The notes distinguish narration, sampled previews, written descriptions, and original workshop experiments.
+- The [creator notebook](skills/blender-workshop/references/learning-notebook.md#channel-register), [video study notes](skills/blender-workshop/references/library/video-studies.md#video-study-notes-01), and source links. The notes distinguish narration, sampled previews, written descriptions, and original workshop experiments.
 - [Optional local lab scripts](skills/blender-workshop/references/portable-use.md) you can run separately with Blender, including a build-and-check exercise for the Tide Register gauge.
+- [Production examples and proof](docs/production-research.md): an original courier in Blender and Godot, an independent head/light shadow control, and a same-object Cycles material diagnostic. Each includes editable generators, comparison images and measured controls. These examples and images live in the repository, outside the skill install.
 
 **No `.blend` scenes are downloaded or installed.** The skill contains documentation, reference data, and Python source. It installs no Blender add-on and runs no lab automatically. Optional labs create their fixtures locally when you run them, rather than fetching project files. The preview images below stay in the repository, outside the skill download.
 

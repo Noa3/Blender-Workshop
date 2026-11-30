@@ -97,6 +97,8 @@ The three exercises below use original geometry. They do not require the books, 
 
 The axial rays sample the center and three rings out to 19.75 mm radius. At Z = −6 mm, midpoint-of-facet measurements gave a minimum bore radius of **19.989 mm**, slightly less than the 20 mm vertex radius. Nominal diameter and guaranteed clearance are not interchangeable. Run the [grommet generator and verifier](../scripts/grommet_lab.py) as shown below to create a local scene and a JSON report. The verifier reopens that scene and runs the controls in memory, without resaving it. The table records earlier results, not files included in the download.
 
+<a name="mirror-seam-check"></a>
+
 ### B. Tell touching faces from a welded Mirror seam
 
 **Make it by hand.** Start with a closed box on a copy. In Edit Mode cut it through the middle and keep just the positive-X half. Remove any face that caps the cut; leave the four edges of the cut open. Put the object origin on the cut plane with the intended local axis, or use a Mirror Object located there. Flatten only the seam vertices onto that plane. Add Mirror on X with Merge enabled; choose a distance small enough not to catch a neighboring detail. Clipping constrains interactive edits at the plane; it is not a command to weld existing distant points.[48][138]
@@ -108,21 +110,45 @@ The axial rays sample the center and three rings out to 19.75 mm radius. At Z = 
 | Variant | Evaluated vertices | Connected components | Boundary edges | Seam gap |
 |---|---:|---:|---:|---:|
 | Seam on plane, Merge on | 12 | 1 | 0 | 0 mm |
-| Seam on plane, Merge off | 16 | 2 | 8 | 0 mm |
+| Coincident seam on plane, Merge off | 16 | 2 | 8 | 0 mm |
 | Half starts 1 mm from plane, Merge on | 16 | 2 | 8 | 2 mm |
 
 All three results matched on Blender **4.5.9 LTS and 5.3.0**. The second row is why measuring a zero gap or comparing silhouettes cannot prove the vertices are shared. The third is why increasing a global weld tolerance is a poor first fix. Move the intended seam back onto the correct local plane and repeat the check. The test counts face incidences and connected components; it is not a general detector of self-intersection or bad normals.
 
-Run [mirror_seam.py](../scripts/mirror_seam.py) with `compare`. Output: one `MIRROR_SEAM` JSON line. The command reports its new measurements directly.
+From the skill directory, run [mirror_seam.py](../scripts/mirror_seam.py) in a fresh background process:
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/mirror_seam.py -- compare
+```
+
+Output: one `MIRROR_SEAM` JSON line with new measurements. Source references: Blender 4.5 LTS Manual [Mirror options](https://docs.blender.org/manual/en/4.5/modeling/modifiers/generate/mirror.html#options) and [Non-Manifold selection](https://docs.blender.org/manual/en/4.5/modeling/meshes/selecting/all_by_trait.html#non-manifold).
 
 ### C. Rebuild one circular layout in two Blender versions
 
-**Brief:** build six dial marks, then nine, on the same radius. Make each marker a single small face so its evaluated face center measures its position. Geometry is supposed to stay separate. The test below uses a 30 mm radius, not the artistic radius from Kolar’s flower.
+**Brief:** build six dial marks, then nine, on the same radius. Make each marker a single small face so its evaluated face center measures its position. Geometry is supposed to stay separate. The test uses a 30 mm radius. Choose the workflow for your installed tools, not the name from a screenshot.
 
-| Blender | Make the layout | If it fails |
-|---|---|---|
-| 4.5 LTS | Leave the object origin at the dial center. In **Edit Mode** offset the marker to radius 30 mm. Add Array, Fixed Count, only Object Offset enabled. Use an Empty at the *same origin*, with unit scale and a Z rotation of 360° divided by the count.[51] | A spiral suggests translation or scale is accumulating; turn off Relative/Constant Offset and check both object transforms. When count changes, change the Empty’s rotation too. |
-| 5.3 | Start with the marker centered on its own origin. Add the stock **Array** node modifier, Shape **Circle**, **Full**, axis **Z**, Count Method **Count**, radius 30 mm. This asset supplies the radius: do **not** also offset the base mesh by it. Realize instances for mesh inspection; leave Merge and randomization off.[147] | If you see only Relative/Constant/Object Offset, check whether you picked the legacy modifier. If you see one input face in Edit Mode, inspect the evaluated output, not just the cage. |
+<a name="radial-array-45"></a>
+
+#### Circle with legacy Array and Object Offset (4.5 LTS)
+
+**Action:** Leave the object origin at the dial center. In Edit Mode move the marker to radius 30 mm. In Array use Fixed Count and enable only **Object Offset**. Use an Empty at the same origin, unit scale and a Z rotation of `360° / count`.[51]
+
+**Pass:** Six distinct centers at 30 mm and equal 60° gaps including the closing pair. Change count and the Empty's rotation together. If the ring spirals, turn off Relative/Constant Offset and inspect both transforms. This is the legacy modifier; Blender 5.0 also introduced the [Circle workflow](#radial-array-53).
+
+<a name="radial-array-53"></a>
+
+#### Circle with the Essentials Array node modifier (5.0+)
+
+**Action:** Start with a centered marker. Add the stock **Array** Essentials node modifier, Shape **Circle**, **Full**, axis **Z**, **Count Method → Count**, radius 30 mm. The modifier sets radius: do not offset the base mesh by it. Realize instances for mesh evaluation, and leave Merge/randomization off.[147]
+
+**Pass:** Check six distinct centers at 30 mm and six 60° gaps, including the loop closure. Switch to nine and compare 40° gaps. If your only choices are Relative/Constant/Object Offset, you selected the legacy modifier or lack the asset. Use the [legacy route](#radial-array-45) in that case.
+
+**Version:** Blender documents the [new node-based Array in 5.0](https://developer.blender.org/docs/release_notes/5.0/modeling/#modifiers) and its [Circle controls](https://docs.blender.org/manual/en/5.0/modeling/modifiers/generate/array.html#options). The workshop ran this procedure in 5.3.0 and the legacy procedure in 4.5.9 LTS; it did not run either in 5.0 or 5.2.
+
+<a name="radial-layout-check"></a>
+
+#### Reproduce the centroid measurements
 
 **Measured:** six distinct centers on both versions, all at 30 mm, six gaps of 60° including the wrap from the last to the first. Changing the count to nine gave nine distinct centers with nine gaps of 40°. These are centroid measurements, not a claim that differently shaped petals or markers will never overlap.
 

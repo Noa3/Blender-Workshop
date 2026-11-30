@@ -1,0 +1,22 @@
+{
+  "blender": "5.3.0",
+  "shape_key_lift": 0.15,
+  "fk_tip_travel": 0.84524,
+  "fk_root_travel": 0.0,
+  "cloth_free_drop": 0.93291,
+  "cloth_pin_drift": 0.0,
+  "cache": "16 frames evaluated sequentially; no saved bake",
+  "bake": "EMIT, not a high-to-low normal bake",
+  "atlas_probes": [
+    [
+      0.906,
+      0.153,
+      0.098
+    ],
+    [
+      0.129,
+      0.22,
+      0.906
+    ]
+  ]
+}

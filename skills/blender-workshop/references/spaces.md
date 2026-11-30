@@ -93,6 +93,14 @@ A field is an instruction evaluated per element in the consuming node's context.
 
 Next: animate radius with constant count. Change count separately and watch for flipped orientation or jumping IDs. [Sources](sources.md).
 
+<a name="scatter-exclusion"></a>
+
+## Plants appear on a path after a seed change
+
+**Action:** In Geometry Nodes, preview the allowed-region mask before distributing points. Drive the selection from a persistent curve distance, painted region or face attribute; use a mask that rejects the clearance needed by the full plant, not just the pivot. Compare point positions before and after instancing.
+
+**Pass:** The path is empty and the bed populated under two different seeds and in the delivery camera. If points are off the path but leaf tips overhang, widen only the exclusion margin or constrain instance scale. If the mask itself is wrong, inspect geometry space and attribute domain before adjusting density. See [curves and spacing](#chapter-spacing-field-study).
+
 <a name="chapter-spacing-field-study"></a>
 
 ## Curves, instances and space that must stay empty

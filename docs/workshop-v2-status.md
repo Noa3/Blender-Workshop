@@ -1,0 +1,28 @@
+# Workshop retrieval and production handoff
+
+## Current checkpoint
+
+- Baseline: public `main` at `f37fd49b62a58ae2f4eff4807e38cf30fffe0eff`, 49 source files in the skill, seven bundle tests passing. The similarly named private installed skill is not this baseline.
+- Blender 5.3.0 ran the existing Mirror fixture: welded = 1 island/0 boundary edges; coincident with Merge off = 2/8 at **zero gap**; outside threshold = 2/8 at a 2 mm gap. The manual Blender 4.5 sections on Mirror and Select by Trait are the reference, not the evidence for these counts.
+- Candidate runtime: `find` / `section` and six no-shell pages pass the focused tests; 147 older CLI calls are byte-identical and all 74 previous chapter IDs resolve. The 667-token starter yielded a 1,241-token full Hermes reply (40 linked paths, versus 48 on baseline); modeled routine paths saved 84–87% of loaded text using the same tokenizer. The local snapshot was assembled, scanned (`safe`) and installed with the real Hub code; 50 files, ZIP readback matched. The 16-file link-only starter keeps its six quick checks and does not suggest unavailable details.
+- Native Blender 5.3 reruns: Mirror, both radial counts, Tide Register build/reopen, seed exclusion, deformation and expression. Explicitly zeroing new shape keys fixes two real 5.3 regressions without changing the expected readings. Evaluated scene and repeated captures, not old prose, are the evidence.
+- Visual cases now reproduced and independently checked: the [original Courier](../examples/production/courier.md) and its head-only/light-only control, [native Godot capture of the same GLB](evidence/godot.md), and the [eight Cycles collar comparisons](../examples/production/metal.md). The long-path Godot test exposed and fixed a socket path bug; outputs stay outside the repo.
+- [Source notes and production decisions](production-research.md) distinguish source stills, rendering and native observations; [the benchmark](retrieval-benchmark.md) explains the payload and quality measurements.
+- Review of the first local candidate found renderer and target leaks, symptom ranking and Blender 5.0–5.2 version gaps, plus repeated, unbounded or unavailable continuations. The lookup now recognizes Markdown titles and ordered/unordered bilingual symptoms, routes URP/HDRP to Unity and offers the documented 5.0+ Circular Array without claiming a 5.0 or 5.2 Blender run. Tests cover renderer filters in a legacy parent, canonical `--seen` including nested content, and all 122 paged continuations of the first video volume. Full suite: **43 passed**, including three native Blender fixtures; separate Godot runner: **3 passed** with the generated GLB. No release or live Workshop installation update.
+- Final independent runtime and packaging review passed on tree `203c10f8dda714ec41b39bbb3861aec987f678d9`: all six earlier findings cleared; the scoped check found no remaining logic or security blocker. This note records the verdict without changing the reviewed runtime or bundle.
+- Before extending coverage, use a new real brief and the existing source/reproduction/inspection checks. The local evidence is not provider billing/cache data, a native Unity/VRM result, body LOD performance, or proof that a live cheek shader transfers through glTF.
+
+## Working contracts
+
+| Area | Files | Check |
+|---|---|---|
+| Runtime and migration | `skills/blender-workshop/`, `tests/` (except example-owned tests), benchmark | Leave `scripts/workshop.py step`, `card`, `subject`, `check` and all old IDs usable. `find` returns an action and check; `section ID` returns only a complete unit. Short Markdown is sufficient without Python. |
+| Original character and face lab | `examples/production/courier.py`, `examples/production/check_courier.py`, courier/face images in `docs/evidence/` | Same original figure at portrait/game scale; controlled head-only/light-only angles, fixed-world negative; short animation and actual Blender renders. |
+| Native engine handoff | `examples/production/godot/`, `examples/production/check_godot.py`, engine images in `docs/evidence/` | Import the exact generated `Courier.glb`; sample the imported action; capture from the active game camera at near/far settings; compare thin vs distance-readable face mark; document transfer boundary. |
+| Realistic material lab | `examples/production/metal.py`, `examples/production/check_metal.py`, metal images in `docs/evidence/` | Same object, controlled changes to metalness, roughness, bevel and light; neutral and grazing views; real Cycles renders. |
+
+Examples are workshop-owned source and generated proof only. Do not package Blender/Godot scenes, cached imports, external frames or rendered media inside the public skill. Do not edit the installed private skill or publish to GitHub from this task.
+
+### Courier handoff
+
+The builder exports `Courier.glb` to a fresh requested output directory. Stock glTF (Y up, metre units); original character fits roughly 2 m high, feet on ground, face toward Blender −Y (glTF/Godot +Z). Node names `Head`, `FaceContour`, `FaceContourFar` identify the head pivot and thin/wide authored facial marks (these are not the silhouette). The builder exports a visibly changing animation named `HeadTurn` (or reports the import-stable real name), and a flat/baked palette preview. All meshes are original. The Godot example may choose between the two facial marks at capture time; it must not represent a Blender-specific shader as transferred. Record exact settings and comparisons. Keep reproducible source, selected small images, and evidence JSON/notes; write generated `.glb`, `.blend`, render frames and `.godot/` only into working/output directories.

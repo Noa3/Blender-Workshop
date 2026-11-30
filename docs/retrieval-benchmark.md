@@ -1,0 +1,61 @@
+# Retrieval benchmark and migration
+
+## What was measured
+
+The baseline is the released public skill at `f37fd49b62a58ae2f4eff4807e38cf30fffe0eff` (1.1.0), not the similarly named private installation. The candidate is the 2.0.0 folder in this checkout. The six paths use identical prompts between versions; the outline check is a follow-up in the anime/Godot task, not a new task.
+
+`tools/benchmark_retrieval.py` stages both snapshots in separate empty Hermes homes. It calls the **installed Hermes `skill_view` implementation** and counts its complete serialized result, including `linked_files`, paths, readiness fields and other metadata. For shell hops it executes the real CLI and counts stdout, excluding the terminal wrapper. Routing choices are a **deterministic replay**, not a live model conversation. Counts use `tiktoken==0.12.0`, `o200k_base`, not the live provider's tokenizer. Prompt text is stored in the report but excluded from loaded-text totals. Absolute staging paths can change the count by a few tokens.
+
+No model/provider context, cumulative billed inputs or cache hits were sampled. Provider cache: **not measured**, not zero. The follow-up reuses text already loaded by the task without counting it again; that is task reuse, not a provider cache hit. This comparison measures the documented old full-volume path. A model with a known line range and a range-read tool could use fewer tokens than this baseline.
+
+## Results
+
+See the [machine-readable replay](evidence/retrieval.json) for every command, `skill_view` file, raw count and prompt. The `SKILL.md` body fell from **1,238 to 667** tokens. The actual first `skill_view` reply, including metadata, fell from **1,943 to 1,241** tokens (**−36.1%**). The package contains 50 files; 40 appear in the measured first reply, versus 48 on the baseline. The `linked_files` JSON alone accounts for 372 → 299 tokens.
+
+| Replay | Extra loaded tokens, before → after | Total loaded, before → after | Calls, before → after | Saved |
+|---|---:|---:|---:|---:|
+| Mirror | 7,960 → 240 | 9,903 → 1,481 | 3 → 2 | 85.0% |
+| Graphic face shadow | 9,861 → 245 | 11,804 → 1,486 | 3 → 2 | 87.4% |
+| 90s anime + Godot | 12,806 → 993 | 14,749 → 2,234 | 5 → 4 | 84.9% |
+| Face line follow-up, increment | 0 → 241 | 0 → 241 | 0 → 1 | Additional diagnosis |
+| Mirror, Markdown only | 9,699 → 597 | 11,642 → 1,838 | 3 → 3 | 84.2% |
+| Face shadow, Markdown only | 11,676 → 595 | 13,619 → 1,836 | 3 → 3 | 86.5% |
+
+The combined task including its follow-up loads 14,749 → 2,475 tokens (83.2% less). The after path adds a specific camera-and-pose comparison for the follow-up rather than treating zero additional retrieval as proof of adequate guidance.
+
+### Decisive information
+
+| Case | Baseline decision path and missing information | Candidate acceptance |
+|---|---|---|
+| Mirror seam | `card model` suggests widening a cutter for a visible gap. Only the full modeling volume contains the topology test. | `find` returns evaluated geometry or a disposable applied copy, boundary selection and linked selection crossing the seam. Explicitly rejects coincident open halves with zero gap. The native [control](evidence/mirror-5.3.json) distinguishes 1 island / 0 boundaries from 2 / 8. |
+| Graphic face shadow | Literal brief does not match the legacy all-keyword subject index; after choosing `Koikatsu`, the full character volume explains a head-local threshold and previous chart proof. The generic anime route does not make that diagnosis. | `find` reaches the head-local mask from the German and English brief/symptom. The answer specifies an independent head/light sweep, eyes and hair, and the optional exact controls ID. |
+| 90s anime character for Godot | Two generic cards and two full volumes cover useful modeling/shader ideas and glTF. There is no one-camera repeatable cross-domain case in that payload. | `anime-90s` → `godot-export` + `anime-90s-motion`: authored pose, fixed vs dynamic material transfer, active game camera, and matched-frame close/far checks. |
+| Face line disappears while zooming | Reuses the previous two volumes; final-size ink and LOD are mentioned, but no isolated same-far-camera comparison separates lost stroke geometry from mip filtering. No additional read in this baseline replay; no claim of equal results. | Fetches `outline-distance` once, without reopening the style or GLB material guide. Test thin vs wider mark at the same far pose; isolate visibility/mesh LOD, alpha or texture mips. |
+| Mirror and face without a shell | Old Markdown navigation leads to complete volumes. The recipes exist but are expensive to obtain with `skill_view`. | Open `references/production-atlas.md`, then one short card. The no-shell pages are the same action/check text supplied by the CLI. |
+
+## Repeat it
+
+From this checkout, set `HERMES_PY` to the installed Hermes virtualenv's Python and `HERMES_SOURCE` to its Python workspace (the folder containing `tools/skills_tool.py`). Use a new working directory and an isolated Python with `tiktoken==0.12.0`:
+
+```sh
+WORK=$(mktemp -d)
+mkdir "$WORK/baseline"
+git archive f37fd49b62a58ae2f4eff4807e38cf30fffe0eff | tar -x -C "$WORK/baseline"
+uv venv "$WORK/bench"
+uv pip install --python "$WORK/bench/bin/python" tiktoken==0.12.0
+"$WORK/bench/bin/python" -B tools/benchmark_retrieval.py \
+  --before "$WORK/baseline" --after "$PWD" --hermes-python "$HERMES_PY" \
+  --hermes-source "$HERMES_SOURCE" --output "$WORK/replay"
+PYTHONPATH="$HERMES_SOURCE" "$HERMES_PY" -B tools/verify_skill_install.py \
+  skills/blender-workshop "$WORK/install-check"
+python3 -B -m unittest discover -s tests -v
+```
+
+The install check replaces only GitHub tree/blob transport with bytes from the worktree. The installed Hermes code assembles, quarantines, scans and installs the bundle in a fresh home, then reads it back; the resulting ZIP is checked against those bytes. The link-only starter is separately exercised. This is **local snapshot verification**, not a GitHub/Skills Hub update or a new remote install.
+
+## Compatibility and maintenance
+
+- An exact-output differential replay covered 147 invocations: route and subject lists, all 10 `step` routes, each route's text/JSON for three modes, 74 subject IDs and the stock `check` template. All matched the old CLI. The previous 74 explicit `chapter-…` anchors remain addressable. All old lab script paths are intact.
+- Eight older document paths were consolidated to stay within the installed Hermes scanner's 50-file threshold. Their content and chapter IDs remain: `creator-notes-01.md`…`04.md` → [creator notebook](../skills/blender-workshop/references/library/creator-notes.md) with `#creator-notes-0N`; `video-study-notes-01.md`/`02.md` → [video studies](../skills/blender-workshop/references/library/video-studies.md) with `#video-study-notes-0N`; `channel-register.md` → [creator register](../skills/blender-workshop/references/learning-notebook.md#channel-register); `channel-workshop.md` → [Lumen Quay](../skills/blender-workshop/references/lab-notebook.md#channel-workshop). Bookmarks to old *file URLs* need the new path or the pinned 1.1.0 snapshot; internal links were migrated. The original advanced atlas moved under [the workshop index](../skills/blender-workshop/references/workshop-index.md#advanced-production-atlas) so its old entry becomes a small no-shell picker.
+- Add an authored ID to `references/quick/catalog.json` and keep the action and its acceptance together. An existing chapter can host a short block with `<a name="stable-id"></a>` immediately above a heading; use `"anchor": "stable-id"` in the index. Give a symptom its own alias only if it points to that diagnosis. Keep new source reading and evidence outside the main entry. Do not change explicit IDs when polishing prose; when renaming a generated legacy subheading ID that is used externally, pin the old ID as an explicit anchor.
+- Read the `find` output first; run a real check separately. Pass relevant facets along to `section`. Use `--seen` for shared guidance, including aliases of older subjects. Long chapter indexes page whole IDs without repeating the lead; `section --budget 300 video-study-notes-01` preserves all 122 continuations across its printed cursors. A link-only install returns the available checks and does not recommend an uninstalled continuation. Run both install paths and the link/anchor tests after packaging changes. Do not weaken the file limit or put the full inventory back in `SKILL.md`.

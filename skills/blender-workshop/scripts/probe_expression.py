@@ -74,6 +74,7 @@ def main():
     # Capture the *uncorrected* combined shape. Relative to this reference,
     # the next key adds a local residual only; the reference has zero weight.
     reference = rig.shape_key_add(name='Reference: full mix', from_mix=True)
+    reference.value = 0.0  # This is a reference, not another contributing pose.
     corrected = rig.shape_key_add(name='Residual: crowding', from_mix=True)
     corrected.relative_key = reference
     lift(corrected, 'upper', .002)

@@ -1,6 +1,7 @@
 import csv
 import json
 import re
+import runpy
 import subprocess
 import sys
 import unittest
@@ -30,19 +31,21 @@ class PublicBundleTest(unittest.TestCase):
                 self.assertNotRegex(text, r"^BLENDER[_-]?[vV]?\d{3}")
                 self.assertNotRegex(text, r"/home/[^\s`]+/|/run/media/|\.hermes/profiles/")
 
-    def test_skill_entry_points_to_the_expanded_library(self):
+    def test_skill_entry_and_link_only_starter_are_self_contained(self):
         entry = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         frontmatter = entry.split("---\n", 2)[1].splitlines()
         self.assertIn(f"name: {SLUG}", frontmatter)
         self.assertIn("license: MIT", frontmatter)
-        self.assertTrue(
-            {"references/field-cards.md", "references/LICENSE.md", "references/workshop-index.md",
-             "references/production-atlas.md", "scripts/workshop.py"} <= set(LINK.findall(entry))
-        )
-        for path in SKILL.rglob("*"):
-            if path.is_file() and path.name != "SKILL.md":
-                self.assertIn(path.relative_to(SKILL).as_posix(), LINK.findall(entry),
-                              "List support files explicitly for link-driven installers")
+        paths = set(LINK.findall(entry))
+        starter = {"references/field-cards.md", "references/LICENSE.md", "references/workshop-index.md",
+                   "references/production-atlas.md", "scripts/workshop.py", "assets/route-cards.json",
+                   "assets/production-subjects.tsv", "references/quick/catalog.json"}
+        starter |= {p.relative_to(SKILL).as_posix() for p in (SKILL / 'references/quick').glob('*.md')}
+        self.assertLessEqual(len(entry), 3300, 'Keep the main skill short; measure actual Hermes tokens separately.')
+        self.assertTrue(starter <= paths, starter - paths)
+        # The canonical GitHub tree includes the other chapters and lab scripts.
+        # Do not duplicate its whole inventory in the automatically loaded entry.
+        self.assertLess(len(paths), 26)
 
     def assert_local_target(self, page, link):
         parsed = urlsplit(link)
@@ -80,6 +83,35 @@ class PublicBundleTest(unittest.TestCase):
                 output = self.workshop("subject", query)
                 self.assertIn("Read: references/", output)
                 self.assertIn(check_fragment, output.lower())
+
+    def test_focused_index_and_existing_chapter_ids_resolve(self):
+        cli = runpy.run_path(str(SKILL / 'scripts/workshop.py'))
+        catalog = cli['load_catalog']()
+        sections = list(cli['reference_sections']())
+        ids = [s.key for s in sections]
+        self.assertEqual(len(ids), len(set(ids)), 'Section IDs must be globally unique')
+        self.assertGreaterEqual(sum(s.key == s.anchor and s.key.startswith('chapter-') for s in sections), 74)
+        for row in cli['load_subjects']():
+            anchor = row['chapter'].split('#', 1)[1]
+            self.assertIn(anchor, ids)
+        for key, item in catalog.items():
+            with self.subTest(entry=key):
+                _, body, _ = cli['section_body'](key, catalog, 2400)
+                self.assertRegex(body, r'(?m)^#{1,6} .+')
+                self.assertLess(len(body), 3800)
+                self.assertTrue(set(item.get('related', ())) <= (set(ids) | catalog.keys()))
+
+    def test_no_shell_atlas_links_only_small_practical_starters(self):
+        atlas = (SKILL / 'references/production-atlas.md').read_text(encoding='utf-8')
+        self.assertLess(len(atlas), 1500)
+        pages = [path for path in LINK.findall(atlas) if path.startswith('quick/')]
+        self.assertEqual(len(pages), 6)
+        for page in pages:
+            with self.subTest(page=page):
+                text = (SKILL / 'references' / page).read_text(encoding='utf-8')
+                self.assertIn('**Action:**', text)
+                self.assertIn('**Pass:**', text)
+                self.assertLess(len(text), 1500)
 
     def test_card_and_handoff_use_the_installed_data(self):
         output = json.loads(self.workshop("card", "procedural", "--json"))

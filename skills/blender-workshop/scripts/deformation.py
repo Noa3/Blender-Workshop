@@ -39,6 +39,8 @@ def rig_test(s):
             * math.sin(math.pi * vert.co.x / 2)
             * max(0, 1 - abs(vert.co.y) / 0.155)
         )
+    # Do not rely on the freshly added key's default weight across Blender versions.
+    key.value = 0.0
     rest = coord(strip, 25)
     key.value = 1
     lift = coord(strip, 25).z - rest.z

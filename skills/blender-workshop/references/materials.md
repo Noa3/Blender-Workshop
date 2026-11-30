@@ -43,6 +43,21 @@ Principled BSDF combines diffuse, metallic, transmission and subsurface componen
 
 [Sources](sources.md).
 
+<a name="metal-light-controls"></a>
+
+### Separate a form error from a material or lighting error
+
+**Setup:** Work in metre scale; compare the same rounded object, crop, exposure, white balance and AgX view transform. Use a neutral studio and a strip that reflects along the edge; hold camera and world fixed. The [Principled inputs](https://docs.blender.org/manual/en/4.5/render/shader_nodes/shader/principled.html#inputs) distinguish dielectric diffuse/specular layers from a bare metal's tinted specular reflection. [AgX](https://docs.blender.org/manual/en/4.5/render/color_management.html#view-transform) can desaturate bright exposures. Do not compensate by repainting base color before checking the transform.
+
+| Change one factor | What to inspect | First correction |
+|---|---|---|
+| Metallic 1 ↔ 0 at the same neutral light and roughness | Does the body retain diffuse pigment when the bright source is absent from the reflection? | Keep substrate metal at 1; assign paint/varnish its own dielectric boundary or model coating explicitly. |
+| Roughness only, with the grazing strip fixed | Does the highlight spread without a silhouette change? | Correct the mask or treat inverse gloss correctly. Boxy edge still wrong? Check form. |
+| Bevel radius only, with strip and roughness fixed | Does only the edge catch a readable ribbon instead of a one-pixel broken line? | Measure radius against the object; use geometry when the silhouette changes, not a bright texture seam. |
+| Light size only, at the same position and angle | Does the stripe width and shadow softness change on multiple materials? | Fix lighting before changing roughness everywhere. Exact brightness also depends on power/normalization and environment. |
+
+**Pass:** At delivery size identify which change affected clay, diffuse color, highlight width or background reflection. Keep neutral and grazing stills and the settings. One attractive beauty image does not separate these causes. The **guide collar** lab in the repository changed key elevation, not size: both metal and plastic showed the moving rectangles, while the black reflection notch separated them at matched roughness. Narrowing the lip removed the highlight around the foot without erasing the same notch. See [the short diagnosis](quick/metal-plastic.md).
+
 <a name="chapter-texturing-workflow"></a>
 
 ## Texturing: from a seam to two usable maps

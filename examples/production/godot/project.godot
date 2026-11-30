@@ -1,0 +1,21 @@
+; Stage this project out of tree with ../check_godot.py before opening it.
+config_version=5
+
+[application]
+config/name="Courier camera check"
+run/main_scene="res://game.tscn"
+boot_splash/show_image=false
+
+[display]
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/resizable=false
+window/stretch/mode="viewport"
+
+[importer_defaults]
+; Palette-only surfaces do not use tangent-space normal maps and need no UVs.
+scene={"meshes/generate_lods": false, "meshes/ensure_tangents": false}
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

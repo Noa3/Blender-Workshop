@@ -32,6 +32,22 @@ Start with a contract, not a triangle count. Record **purpose**, normal viewing 
 
 **Independent proof.** In the original workshop test, Godot's runtime document reader imported the actual mesh arrays. The test built convex physics shapes from the isolated proxy and ran a hit/miss pair during a physics step.[75][76][77] This was an integration smoke test, not a benchmark or proof of GPU visual parity. See [advanced lab results](lab-notebook.md#chapter-advanced-labs) for the scope and repeat the checks with your own assets.
 
+<a name="game-budget"></a>
+
+### Budget what the player can see, not the authoring mesh
+
+**Action:** Set the actual camera, internal resolution, device and largest simultaneous copy count before choosing a budget. Record exported triangle and material/mesh counts, texture dimensions/format/mips and skinning cost. For a first small test use one visible character and one palette atlas; increase only after measuring the target, not because a hero render has more detail. Give the eye/label sufficient texels at the lowest expected mip, with padded UV islands. Keep contact and pivot identical across variants. Remove interior geometry/details before a crop that defines the silhouette or a moving joint.
+
+**Pass:** In the target runtime, capture both sides of the LOD change, then run an out-and-back sweep during a representative clip. Compare imported and overridden shaders at one fixed distance before testing the switch. Automatic simplification and swapping authored mesh variants are different controls; identify which is active before tuning thresholds. Measure primitives, draw calls and GPU frame time at the intended copy count. One camera capture proves readability, not a platform budget. For a missing mouth or lid start with the [line-width A/B](quick/outline-distance.md).
+
+<a name="unity-export"></a>
+
+### Inspect the import and material replacement in Unity
+
+**Action:** Name the Unity version and pipeline (Built-in, URP or HDRP). Unity 6's [Model Importer](https://docs.unity3d.com/6000.0/Documentation/Manual/ImportingModelFiles.html) supports FBX; use `.glb` only with a named importer such as [glTFast 6.14](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/ImportEditor.html). Export a named clip and the intended pivot, normals and image data. Use a separate runtime material for dynamic face response; choose the matching pipeline shader and test under one designated key.
+
+**Pass:** In Game view at native resolution, compare one known height and pivot, facing, first and bent poses, then the material under the same camera/light before and after replacement. Do not approve a pink material, mismatched tangents, missing blend shape or bad clip from a Blender preview. Turn multiple rendering changes into individual controls; a static baked albedo is not a working dynamic shader. Documented procedure, not a tested Unity build in this edition.
+
 <a name="chapter-retro-and-machines"></a>
 
 ## Retro graphics, reimaginings and machinery that belongs in its world
@@ -40,7 +56,15 @@ Start with a contract, not a triangle count. Record **purpose**, normal viewing 
 
 ### PS1 versus PS2: choose a particular game and signal path
 
+<a name="retro-ps1"></a>
+
+#### Before adding PS1 wobble, isolate which artifact you want
+
 The original PlayStation's affine texture interpolation can warp a slanted surface; quantized vertex placement and texture warping are different artifacts, and dithering is another choice entirely.[376] For a PS1-inspired asset start with a low-polygon silhouette, deliberate triangulation, small painted textures, limited value ramps and a low internal render resolution scaled to the delivery size. In Blender an Image Texture can use Closest interpolation; this reproduces nearest sampling, **not** affine interpolation or vertex snapping.[387] Exaggerate only the artifact present in your reference. For actual affine mapping in a suitable target shader, interpolate UV without perspective correction; an offline visual approximation is not console emulation. Compare a diagonal checker during a gentle dolly. If the checker swims while the mesh is entirely still under a static camera, that is not useful PS1 character.
+
+<a name="retro-ps2"></a>
+
+#### A PS2-inspired look is not a PS1 wobble filter
 
 The PlayStation 2 Graphics Synthesizer applies perspective correction and supports bilinear/trilinear filtering with mipmaps; do not simply turn PS1 wobble up and rename it PS2.[377] Identify one game's geometry density, painted/baked lighting, vertex colors, alpha cards, fog distance and composited effects. In Blender block with modest geometry, author selective bevels and texture density, and light to the original scene's value groups. Separate display/scanline simulation from asset art: export a clean render first, then compare a delivery-display treatment. Tests: static close-up for palette/UV filtering, face or wheel silhouette in motion, distant clutter, a second camera that reveals where detail runs out. There is no universal PS1/PS2 triangle count or native presentation resolution for every title.
 

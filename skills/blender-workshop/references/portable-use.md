@@ -7,6 +7,10 @@ Start with the [field cards](field-cards.md) or the [library](workshop-index.md)
 Run these from the installed skill directory, or from `skills/blender-workshop/` in a checkout. The command uses Python 3.9+ and only the standard library. It reads its bundled index and does not open Blender, modify scenes, install anything, or contact a service.
 
 ```sh
+python3 scripts/workshop.py find -- 'Schatten springt beim Kopfdrehen'
+python3 scripts/workshop.py find --style anime-90s --target godot -- '90s anime character for the game camera'
+python3 scripts/workshop.py section --engine cycles face-shadow-controls
+python3 scripts/workshop.py find --target godot --seen godot-export -- 'outline disappears when zooming out'
 python3 scripts/workshop.py list
 python3 scripts/workshop.py subject horse
 python3 scripts/workshop.py step procedural
@@ -14,11 +18,15 @@ python3 scripts/workshop.py card game --mode inspect --json
 python3 scripts/workshop.py check templates/handoff.json
 ```
 
-`subject` prints a matching chapter link and acceptance check. Search without a query to see the topic list. `check` validates a handoff record and its local evidence paths, not the quality or origin of the evidence. For `observed` use `inspect` or `edit` mode with a real, nonempty evidence file relative to the report. Keep `untested` if the scene was not checked.
+`subject` still prints a matching chapter link and acceptance check. Search without a query to list older topics, or run `section horses` to read the section for that subject ID. `find` matches German/English names and symptoms. A recognized multiword symptom outranks a style mention in the same brief. `find --help` lists style, target, engine and Blender release filters; pass the same relevant filters to `section`. Unity's URP/HDRP and Godot's Compatibility/Forward+/Mobile narrow `--target game` to their own runtime. A Blender renderer can still describe authoring for a separate game target. Use `--` before a quoted free-text query if it might begin with a hyphen.
+
+`section ID` reads the actual text by focused ID, subject ID or legacy anchor. Older long sections return their lead plus child IDs at heading boundaries. If the entire ID list does not fit, copy the printed `--page` command to see the next IDs without repeating the lead. `--budget` is a soft character limit: a complete recipe can exceed it rather than lose its test. `--seen ID` (repeatable) skips already read entries and their aliases in this task; it stores nothing on disk.
+
+The [short Markdown atlas](production-atlas.md) opens one quick entry without Python. A single-file or link-only loader is a starter, not the full archive: copy/install the complete skill folder for all chapters, cross-references and lab scripts. `check` validates a handoff record and its local evidence paths, not the quality or origin of the evidence. For `observed` use `inspect` or `edit` mode with a real, nonempty evidence file relative to the report. Keep `untested` if the scene was not checked.
 
 ## Optional Blender labs
 
-The [lab notebook](lab-notebook.md) describes the study controls and what was measured. Run a generator only when you want to create a local study. It is separate from installation. Work in a fresh background process and point output at a new directory. Do not load a user's open scene into a generator. The reference environment for these exercises is Blender 4.5.9 LTS. Some rendering tests require a working Cycles or EEVEE graphics setup.
+The [lab notebook](lab-notebook.md) describes the study controls and what was measured. Run a generator only when you want to create a local study. It is separate from installation. Work in a fresh background process and point output at a new directory. Do not load a user's open scene into a generator. The older exercises were developed in Blender 4.5.9 LTS; check each recipe for the tested release. Some rendering tests require a working Cycles or EEVEE graphics setup.
 
 For a lightweight modeling check, compare welded and unwelded instances in memory:
 

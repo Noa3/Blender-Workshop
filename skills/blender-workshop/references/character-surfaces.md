@@ -14,6 +14,8 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 ### Choose the style before the shader
 Start with two small style studies: neutral front light and a backlit three-quarter view. Note silhouette, shadow shape, line weight, palette and background contrast separately. Aim for a readable image rather than as many toon effects as possible. Skin, hair and clothing can have different shadow colors and thresholds. The character should still read in a thumbnail without lines.
 
+<a name="eevee-bands"></a>
+
 ### Recipe A: light-driven bands in EEVEE (rendered)
 1. Select EEVEE as the actual render engine. Connect `Diffuse BSDF (white) → Shader to RGB: Color → Color Ramp: Fac`.[4] White gives a light response; apply the palette **afterward**. A colored diffuse input can shift the threshold under identical lighting depending on base color.
 2. Set ramp interpolation to **Constant** and add three elements: shadow, midtone and light. Connect `Color → Emission (Strength 1) → Material Output: Surface`. Do not add another Diffuse afterward or it will relight the finished colors. The lab mask transitions at 0.26 and 0.56: starting points for **this** light setup, not universal shader settings.
@@ -22,7 +24,17 @@ Start with two small style studies: neutral front light and a backlit three-quar
 5. **Limit:** `Shader to RGB` is EEVEE-specific, interrupts the physical shader path and does not give expected results in every pass.[4] The tested kitsune mask places eye and cheek shapes on the shell; it does **not** demonstrate Grease Pencil Line Art or a facial rig.
 
 ### Recipe B: other render targets
-- **Cycles:** Test Toon BSDF (Diffuse/Glossy), using `Size` for angle and `Smooth` for the transition.[32] This is a different shader, not a drop-in adapter for Shader to RGB. Render a sphere under one light before the character. For an exact palette, test an art-directed emission approach independently of physical lighting.
+
+<a name="cycles-bands"></a>
+
+#### Light-driven bands in Cycles
+
+**Action:** Start with one light on a clay sphere and a **Toon BSDF** (Diffuse/Glossy); use `Size` for angle and `Smooth` for transition.[32] This is a different surface shader, not a drop-in replacement for Shader to RGB. An exact swatch palette needs a separately evaluated, art-directed mix.
+
+**Pass:** Move the one light and rotate the test head separately. Check whether the terminator width and highlight group survive at delivery size. If the band floods the surface, isolate light/fill before changing Size or painting texture. For a head-directed palette, see [face control](quick/face-shadow.md).
+
+#### Portable coordinate-driven bands
+
 - **Art-directed cross-engine shader:** Use a normalized surface normal and normalized direction in the **same coordinate system**. Connect `Vector Math: Dot Product → Map Range (−1…1 to 0…1) → Constant Ramp → Emission`. Check the sign with an unmistakably lit test face. This simulates a fixed light direction; without additional shadow calculations, a nose or cape will not cast real occlusion. Rebuild the shader in the game/web runtime or bake appropriate data; arbitrary Blender nodes are not a glTF material.[20]
 - **Face and hair:** Model one broad forehead/cheek plane and a few hair locks first. If turning makes a stylized face unreadable, try a dedicated facial shadow mask rather than more realistic normal detail. For a painted direction/SDF mask, derive light side in local head space, mirror for left/right and blend the threshold gently while turning. This is an art-direction option: validate mirrored UVs, profile and the transition through front view on the actual character. Run highlight bands along clump growth; large graphic shapes come before individual strands.
 
@@ -38,6 +50,38 @@ For an illustrated landscape, separate three groups in depth: foreground framing
 
 **Exercise:** Render one character with three bands, then two, then without cheek strokes. If eyes and expression fail without interior lines, correct eye shape, gaze and value separation first. *Wing It!* is a production reference for deliberate cartoon imagery, not evidence of a particular node.[28] [Sources](sources.md).
 
+<a name="modern-cel"></a>
+
+### Modern game cel: separate the face and body response
+
+**Action:** Author the large body bands first. Where a light-driven body ramp cuts across the eyes or nose, use [one controlled face mask](quick/face-shadow.md) instead of repainting the entire body palette. Give hair one material-specific highlight. Use one authored eyelid width and a less detailed distance variant. Translate the effect once: [Godot](quick/godot-export.md) or [Unity](game-assets.md#unity-export).
+
+**Pass:** In the target runtime, repeat the same head turn around a fixed key and around an animated key. Check eye/cheek silhouettes on both sides, then zoom through the actual switching range. If the hair becomes a uniform flat color, preview its highlight mask and verify its local direction before changing the skin ramp. The split is a workshop design, not a match to one game.
+
+<a name="measured-cel"></a>
+
+### Measured cel: place a portrait band with a sweep
+
+**Action:** Under one white key, output only the ramp's input on a clay face. Decide where you want forehead, nose and cheek to change value; sample those regions under the same view transform. Set stops within the observed range rather than cloning another scene's numeric settings. Select the [EEVEE](#eevee-bands) or [Cycles](#cycles-bands) path as appropriate.
+
+**Pass:** The chosen planes enter shadow in the intended order during a tracked turn; the band edge is stable in adjacent frames at final size. If it shimmers, change only normals or ramp width in one A/B comparison. If the artistic shape still cannot be achieved, use an [explicit face threshold field](quick/face-shadow.md).
+
+<a name="soft-vrm"></a>
+
+### Soft avatar cel: choose what the receiver actually reads
+
+**Action:** Treat VRM/MToon as a runtime material contract, not a name for a Koikatsu shader. Identify the targeted VRM version and receiver. For MToon 1.0 confirm the supported shade color/texture, shading shift/toony and outline settings in the [VRMC_materials_mtoon specification](https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0). Keep eyes and strands separate from body shading. Compare a soft boundary and a distinct edge without changing the lit swatch.
+
+**Pass:** In the receiver, open the same avatar in front and side light, check the shadow width and duplicate eye highlights, and test a blink over a speaking pose. If changing a parameter does nothing, check importer/spec versions before repainting. Reference-based workflow; this edition does not claim a native VRM import test.
+
+<a name="semi-real"></a>
+
+### Semi-real skin: keep the realistic response that improves the face
+
+**Action:** Match skull plane, eye seating and shadow grouping in neutral clay, then add only a dielectric specular lobe and calibrated shallow scattering. Keep realistic pores lower contrast than expression features. A DAZ/Iray preset may use multiple distinct layers; don't treat every input as Blender roughness. See the [layered skin controls](#chapter-character-shaders).
+
+**Pass:** Compare front/three-quarter and backlit ear at matched size and angle. The highlight changes with the key, not the pigment. If the cheek looks waxy, turn off coat and reduce scattering distance one at a time before painting darker shadows. This is a suggested transfer, not a native Iray match.
+
 <a name="chapter-character-shaders"></a>
 
 ## Character materials: choose what follows the light
@@ -49,19 +93,38 @@ For an illustrated landscape, separate three groups in depth: foreground framing
 - **Koikatsu family ≠ KKBP.** The public material evidence here is from a **community Blender port**, not the proprietary base-game shader. In the pinned V6-era fork, `importcolors.py` chooses `colorsLight` or `colorsDark` for both face and body; that revision even hardcodes a dark skin value. The face exposes separate blush, mouth-interior and lipstick controls; the eyeline has its own base, fade and shadow colors. That is evidence for an artist-directed palette and separate feature treatment in this port, not proof of how every game or mod computes lighting. [400] The KKBP wiki separately documents toon ramps, exporter-created eye texture, and a `Permalight` image whose red and blue channels force light and dark respectively. Do not assume that every version of the wiki and the fork share the same node tree. [401]
 - **Daz is not one look.** Iray Uber offers Metallicity/Roughness, Specular/Glossiness and Weighted base mixing; the public Uber skin syllabus distinguishes dual lobe, glossy, top coat and volume scattering. [402][404] Genesis 8.1 instead introduced a PBR Skin shader with changed SSS and support for tiling micro normals, alongside options for lashes and a sculpted iris with matching texture. [403] Even the official bridge is a translation: in the pinned `get_mat_type`, actor `Iray Uber` and `PBRSkin` both route to `IrayUberSkin`, while `Cornea`/moisture route to `EyeWet` and lashes have a separate branch. The shared destination does not imply identical source shaders or render parity. [405]
 
+<a name="face-light-palette"></a>
+
 ### A. Build a two-palette face, then decide who owns the shadow
 
 **Input contract.** Paint your own light and shadow colors or maps; do not multiply a finished beauty texture that already has highlights and shadows baked in. Load painted color as **sRGB**. Load thresholds, region IDs, roughness, opacity masks and tangent normals as **Non-Color**; use Separate Color on a packed RGB data image. Use an image’s Alpha output for its embedded alpha. Keep painted UV detail, shadow *decision*, and output color as separate groups so you can inspect them independently.
 
 **EEVEE base graph:** white `Diffuse BSDF → Shader to RGB: Color → RGB to BW → Color Ramp`. Give the ramp a black and a white stop near the chosen terminator; start with closely spaced Linear stops, then compare Constant interpolation at final pixel size. Send the ramp factor to `Mix (Color)` with **A = shadow palette**, **B = lit palette**, then `Emission` strength 1 → `Material Output`. Use a *white* probe BSDF so a dark eyebrow texture does not vote for shadow. Shader to RGB is EEVEE-only; Blender warns about render-pass and reflection/SSS limitations. This palette output is deliberately not a general PBR material. [4]
 
-**Face-specific alternative, portable and deliberately art-directed:** paint a UV grayscale threshold field `T` increasing across the cheek in the order that it should enter shadow; preview the channel as unlit gray first. Define a designated key direction **from face to light**, and transform it into a head-local orthonormal basis (head forward = F, character right = R). Supply the normalized direction via driven Value nodes or external controls; a single fixed world-space vector in the material will not follow a rotating lamp. Project out vertical and normalize horizontally. Compute `front = dot(Lhorizontal,F)`; `amount = (1 - front)/2`. Select the painted field or its mirrored UV copy by the sign of `dot(Lhorizontal,R)` (mirror **within that face island**, or supply a second independently painted map). Compute `lit = smoothstep(amount-w, amount+w, T)` using a clamped **Map Range / Smooth Step**; start `w=0.025`. With this convention low T enters shadow first. Feed `lit` to the palette mix; visualize the factor on a head before coloring. Reserve poles near straight overhead/below for a separate top-light mask or fixed fallback rather than normalizing a nearly zero projection. At dead front/back make both variants converge or blend across a narrow side-selector interval. This is an original threshold recipe, **not** a claim that KKBP uses a signed-distance face map.
+<a name="face-shadow-controls"></a>
 
-**Keep exceptions explicit:** for nonoverlapping artist masks `R` (force lit) and `B` (force shadow), use `max(lit,R) × (1-B)`; this gives shadow priority if the painter overlaps them. For limbs or neck, keep the ordinary diffuse ramp; soften the seam under the jaw. On a Cycles job use the explicit-direction branch, not Shader to RGB; it follows only the nominated key and has no automatic cast shadows. Add occlusion separately if required. Exporting textures does not export this behavior; reimplement the threshold logic in the destination renderer or accept a fixed baked look.
+#### Debug the authored face shadow, eyes and hair
 
-**Executed palette check:** [the original two-palette probe](../scripts/probe_palette.py) renders a UV chart with this head-local threshold in Cycles. Opposite key directions exchanged the light and dark swatches. Turning the head alone reversed the pair; turning head and key together kept it unchanged. A deliberately wrong world-fixed control failed to reverse with the head. This tests the coordinate choice from rendered pixels; it is not an image match to Koikatsu, an EEVEE ramp test or a finished head. For an outline, separate the outer silhouette from drawn lid, nose and mouth lines: use a silhouette line set or an inverted-hull pass for the former, authored curves/UV strokes for the latter. Test a distant head and a close three-quarter view; suppress double contours where the lash already supplies the edge.
+**Action:** Paint/preview a Non-Color UV threshold field `T` increasing across the cheek in the order it should enter shadow. Transform **face → nominated key** into an orthonormal head-local basis (`F` forward, `R` right). Remove the vertical component and normalize only if its length is safe; choose a fixed overhead mask (or last valid azimuth) at the pole. Compute `amount = (1 - dot(Lhorizontal,F))/2`. Use `dot(Lhorizontal,R)` to blend opposing threshold masks over a small range around zero, not a hard side switch; mirror within the face island, not across the atlas. Match both masks at dead front/back. Use clamped Map Range / Smooth Step: `lit = smoothstep(amount-w, amount+w, T)` (start `w = 0.025`). Low `T` darkens first. Mix separate shadow/lit colors into Emission; this does not compute scene occlusion. Keep masks separate from sRGB color.
+
+| Visible failure | Change only this, then repeat |
+|---|---|
+| Shadow stays on the same world side when the head turns | Verify inverse head rotation and the face-to-light direction sign; a directional lamp's travel vector is the opposite convention. |
+| Cheek flips abruptly through center | Preview unlit `T`, check UV mirror/pole, then widen the **side blend**. `w` changes the band's edge softness, not the side decision. |
+| Nostrils or blush need an exception | Paint non-overlapping force-lit `R` and force-shadow `B` masks, `max(lit,R)×(1−B)` (shadow wins overlaps). Use a separate neck/body ramp; check the jaw transition. |
+| Catchlight drifts or fringe sparkles | Parent iris/glints to the eye as appropriate, keep lid/liner on the head, and use one authored or one physical catchlight. Angle a highlight mask along each hair lock; reduce width/frequency at game size before boosting gain. |
+
+**Pass:** Use one fixed camera and key. Sample negative, neutral and positive yaw in a head-only sweep, then the same angles in a key-only sweep. At matched relative angles the mask should agree in UV space even if camera-space coverage differs. A world-fixed-direction control should fail the head-only response. Check the two frames on either side of the side blend. [The original two-palette Cycles probe](../scripts/probe_palette.py) proved coordinate choice on a chart, not a head or a game shader.
+
+<a name="face-eye-hair"></a>
+
+#### Eye, lash and hair controls independent of the cheek shader
+
+**Source versus approximation:** the pinned community [import script, L555–576 and L606–622](https://github.com/MediaMoots/KK-Blender-Shader-Pack/blob/7b42f660c7ec95fcc46c1d72e043d6146616df57/importing/importeverything.py#L555) separates eyeline/eye inputs and adds a UV-mapped `_HGLS` shine input. The [wiki's outline fallback](https://kkbpwiki.github.io/material#special-materials-outlines) reads alpha-mask R, then base alpha, then treats the outline as opaque. Neither documents the head-local math above. The original workshop **Bellwater** head verified key-only and head-only sweeps and compares a rejected world-fixed control; its eye/glint moves together and the separate painted crest slides along a hair lock. The Blender fixture solves upright yaw and key altitude only.
 
 **Eye and lash designs:** put the anime iris/pupil and upper iris gradient on an eye surface that aims with the character. Keep graphic glints on a separately controllable layer: turn off painted glints when a moving physical reflection should be the sole catchlight. Place the dark upper lash along the lid edge, not over the pupil on a head-fixed card. For cards use color → Principled Base Color and opacity → Alpha; in EEVEE test the surface render method, overlapping cards and shadows against both white and black. If a halo changes with background, inspect transparent-edge RGB and alpha interpretation before increasing lash thickness. KKBP’s outline fallback (red mask, then main texture alpha) is specific to its outlines, not a universal lash-map convention. [401]
+
+**Pass:** With head and light fixed, sweep the eye aim before moving anything else. The painted glint follows the eye, the lid stays seated, and the hair crest does not move. Then turn the head under a fixed key and step through the adjacent delivery frames. If a highlight jumps on a hair seam, preview the shine mask as unlit color and compare its UV orientation on both locks before adjusting intensity.
 
 ### B. Build a skin response without counting specular twice
 

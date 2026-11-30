@@ -1,0 +1,5 @@
+# Run the staged project, not an in-tree import.
+.godot/
+*.glb
+*.glb.import
+*.gd.uid

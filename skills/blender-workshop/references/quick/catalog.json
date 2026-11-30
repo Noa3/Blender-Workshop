@@ -1,0 +1,133 @@
+{
+  "mirror-seam": {
+    "route": "model",
+    "terms": ["mirror seam", "mirror naht", "spiegelnaht", "spiegel naht", "deckungsgleiche kanten", "coincident edges", "verschweißt", "mirror"],
+    "related": ["mirror-seam-check"]
+  },
+  "face-shadow": {
+    "route": "anime", "diagnostic": true,
+    "terms": ["gesichtsschatten", "gesichts schatten", "schatten springt beim kopfdrehen", "schatten springt beim kopf drehen", "schatten springt beim drehen des kopfes", "face shadow", "face shading", "facial shadow", "face sdf", "head local mask", "koikatsu", "kkbp"],
+    "style": ["anime-90s", "koikatsu", "modern-cel", "measured-cel", "soft-vrm"],
+    "related": ["face-shadow-controls", "godot-export", "unity-export"]
+  },
+  "face-shadow-controls": {
+    "route": "anime", "anchor": "face-shadow-controls",
+    "related": ["face-eye-hair", "face-light-palette", "godot-export", "unity-export"]
+  },
+  "face-eye-hair": {
+    "route": "anime", "anchor": "face-eye-hair",
+    "terms": ["eye glint", "painted catchlight", "hair shine mask", "augen glanzpunkt", "haar glanzmaske"],
+    "related": ["face-shadow-controls"]
+  },
+  "face-light-palette": {
+    "route": "anime", "anchor": "face-light-palette",
+    "target": ["blender", "film"], "engine": ["eevee"],
+    "related": ["face-shadow-controls"]
+  },
+  "anime-90s": {
+    "route": "anime",
+    "terms": ["90er anime look", "90er anime", "90er jahre anime", "anime der 90er", "90s anime", "1990s anime", "90s cel", "1990s cel"],
+    "style": ["anime-90s"],
+    "related": ["anime-90s-motion", "godot-export", "unity-export", "outline-distance", "face-shadow"]
+  },
+  "anime-90s-motion": {
+    "route": "animation", "anchor": "anime-90s-motion",
+    "terms": ["anime on twos", "limited animation", "held cels", "anime timing", "anime haltepose"],
+    "style": ["anime-90s"],
+    "related": ["anime-90s-references", "chapter-secondary-motion-direction"]
+  },
+  "outline-distance": {
+    "route": "game", "diagnostic": true,
+    "terms": ["beim herauszoomen verschwindet die gesichtskontur", "gesichtskontur verschwindet", "gesichtskontur", "kontur verschwindet", "kontur flimmert", "outline disappears", "outline vanishes", "line disappears when zooming out", "outline flicker", "subpixel outline", "lod outline"],
+    "symptoms": ["kontur verschwindet", "gesichtskontur verschwindet", "kontur flimmert", "outline flickers", "face line disappears"],
+    "related": ["game-budget", "godot-export", "unity-export"]
+  },
+  "godot-export": {
+    "route": "game", "target": ["godot"],
+    "terms": ["godot", "godot export", "godot import", "godot shader", "glb godot"],
+    "related": ["game-budget", "outline-distance"]
+  },
+  "unity-export": {
+    "route": "game", "anchor": "unity-export", "target": ["unity"],
+    "terms": ["unity", "unity export", "unity import", "urp", "hdrp"],
+    "related": ["game-budget", "outline-distance"]
+  },
+  "game-budget": {
+    "route": "game", "anchor": "game-budget", "target": ["game", "godot", "unity", "web"],
+    "terms": ["game asset", "spielasset", "spiel assets", "texture budget", "texturbudget", "lod", "level of detail", "mipmaps", "kameraabstand", "spielkamera"],
+    "related": ["godot-export", "unity-export", "outline-distance"]
+  },
+  "metal-plastic": {
+    "route": "material", "style": ["realistic", "semi-real"], "diagnostic": true,
+    "terms": ["metal looks like plastic", "metall sieht aus wie plastik", "metall wirkt wie plastik", "metall wirkt wie kunststoff", "plastic metal", "metall", "metallic"],
+    "symptoms": ["metal plastic", "metall plastik", "metall kunststoff"],
+    "related": ["metal-light-controls"]
+  },
+  "metal-light-controls": {
+    "route": "material", "anchor": "metal-light-controls",
+    "terms": ["grazing light", "streiflicht", "neutral light", "edge radius", "kantenradius"]
+  },
+  "eevee-bands": {
+    "route": "anime", "anchor": "eevee-bands", "engine": ["eevee"],
+    "target": ["blender", "film"], "min_blender": "4.5", "prefer": 1,
+    "terms": ["light driven cel bands", "cel shader", "cel shading", "toon shader", "toon ramp", "shader to rgb", "cel schatten"],
+    "related": ["face-shadow"]
+  },
+  "cycles-bands": {
+    "route": "anime", "anchor": "cycles-bands", "engine": ["cycles"],
+    "target": ["blender", "film"], "min_blender": "4.5",
+    "terms": ["light driven cel bands", "cel shader", "cel shading", "toon shader", "toon ramp", "toon bsdf", "cel schatten"],
+    "related": ["face-shadow"]
+  },
+  "radial-array-45": {
+    "route": "model", "anchor": "radial-array-45", "min_blender": "4.5", "prefer": 1,
+    "terms": ["kreisarray", "kreis array", "radial array", "circular array", "array kreis", "zifferblatt", "legacy array", "object offset"],
+    "related": ["radial-layout-check", "radial-array-53"]
+  },
+  "radial-array-53": {
+    "route": "model", "anchor": "radial-array-53", "min_blender": "5.0",
+    "terms": ["kreisarray", "kreis array", "radial array", "circular array", "array kreis", "zifferblatt"],
+    "related": ["radial-layout-check", "radial-array-45"]
+  },
+  "modern-cel": {
+    "route": "anime", "anchor": "modern-cel", "style": ["modern-cel"],
+    "terms": ["modern cel", "modern game cel", "modern game toon", "game cel", "spiel cel"],
+    "related": ["face-shadow", "godot-export", "unity-export", "outline-distance"]
+  },
+  "measured-cel": {
+    "route": "anime", "anchor": "measured-cel", "style": ["measured-cel"],
+    "terms": ["measured cel", "toon portrait", "kontrolliertes cel"],
+    "related": ["face-shadow", "eevee-bands", "cycles-bands"]
+  },
+  "soft-vrm": {
+    "route": "anime", "anchor": "soft-vrm", "style": ["soft-vrm", "koikatsu"],
+    "terms": ["soft vrm", "vrm", "mtoon", "weiches cel", "avatar shading"],
+    "related": ["face-shadow", "game-budget"]
+  },
+  "semi-real": {
+    "route": "material", "anchor": "semi-real", "style": ["semi-real", "realistic"],
+    "terms": ["semi real", "semirealistic", "semi realistic", "semi realistisch", "realistic skin", "realistische haut", "daz", "iray"],
+    "related": ["chapter-character-shaders", "metal-light-controls"]
+  },
+  "retro-ps2": {
+    "route": "game", "anchor": "retro-ps2", "style": ["ps2"],
+    "terms": ["ps2", "playstation 2", "ps2 graphics", "ps2 wobble"],
+    "related": ["game-budget", "chapter-retro-and-machines"]
+  },
+  "retro-ps1": {
+    "route": "game", "anchor": "retro-ps1", "style": ["ps1"],
+    "terms": ["ps1", "playstation 1", "affine texture", "psx"],
+    "related": ["game-budget", "chapter-retro-and-machines"]
+  },
+  "scatter-exclusion": {
+    "route": "procedural", "anchor": "scatter-exclusion", "diagnostic": true,
+    "terms": ["plants on a path", "plants scattered on a path", "pflanzen auf dem weg", "scatter path", "scatter exclusion", "scatter mask", "seed wechsel", "change seed"],
+    "symptoms": ["plants scattered path", "pflanzen verteilt weg"],
+    "related": ["chapter-spacing-field-study"]
+  },
+  "joint-contact": {
+    "route": "rigging", "anchor": "joint-contact",
+    "terms": ["bent joint", "beugung gelenk", "knee collapses", "knie knickt ein", "elbow collapses", "ellbogen knickt ein", "weight painting"],
+    "related": ["chapter-character-contact", "chapter-makehuman-morphs"]
+  }
+}

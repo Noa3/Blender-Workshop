@@ -1,0 +1,214 @@
+{
+  "asset": "Bellwater / Last Ferry",
+  "blender": "5.3.0",
+  "engine": "Cycles CPU",
+  "samples": 16,
+  "color_management": "Standard, None / exposure 0 / gamma 1",
+  "glb_sha256": "dc55434c8aa24bb9f2579d711bc0ee517826100c0abb7b518f87fd8926a901e0",
+  "glb": {
+    "nodes": 97,
+    "y_bounds_m": [
+      0.0,
+      2.043921
+    ],
+    "head_pivot_m": [
+      0.0,
+      1.553,
+      0.0
+    ],
+    "clip": "HeadTurn",
+    "interpolation": "STEP",
+    "key_times_s": [
+      0.041667,
+      0.291667,
+      0.375,
+      0.458333,
+      0.541667,
+      0.625,
+      1.041667,
+      1.125,
+      1.208333,
+      1.291667,
+      1.5
+    ],
+    "turn_degrees": 48.0,
+    "unlit_materials": 32
+  },
+  "cold_scene": {
+    "default_mark_visibility": {
+      "FaceContour": {
+        "render": true,
+        "viewport": true
+      },
+      "FaceContourFar": {
+        "render": false,
+        "viewport": false
+      }
+    },
+    "controls": {
+      "EdgeSoftness": 0.028,
+      "SideBlend": 0.22,
+      "BacklightCeiling": 0.76,
+      "WorldFixed": 0.0,
+      "EyeAim": 0.0,
+      "HairBandSlide": 0.0,
+      "HairBandGain": 0.86
+    },
+    "packed_threshold": true,
+    "threshold_size": [
+      160,
+      160
+    ],
+    "threshold_space": "Non-Color",
+    "face_drivers_valid_and_simple": true
+  },
+  "camera_shots": 64,
+  "native_motion_frames": 36,
+  "webp_decoded_states": 10,
+  "webp_verified_duration_ms": 1500,
+  "verified_exposure_centers": 36,
+  "pixels": {
+    "rose_pixels_left_right": {
+      "key_left": [
+        37,
+        3139
+      ],
+      "key_right": [
+        3020,
+        14
+      ]
+    },
+    "fixed_key_lower_face_rose_pixels_minus_plus_49": {
+      "local": [
+        1245,
+        0
+      ],
+      "world": [
+        110,
+        566
+      ]
+    },
+    "changed_local_vs_world": {
+      "left": 2133,
+      "right": 1248
+    },
+    "different_hold_pixels": [
+      0,
+      0
+    ],
+    "turn_changed_pixels": 9006,
+    "native_contour_pixels_at_delta25": {
+      "thin": 1,
+      "far": 7
+    },
+    "native_contour_pixels_at_delta64": {
+      "thin": 0,
+      "far": 3
+    },
+    "motion_mark_pixels_at_delta12": {
+      "1": 40,
+      "9": 34,
+      "13": 25,
+      "17": 33,
+      "29": 38
+    },
+    "projected_eye_aim_shift_px": {
+      "Glint.L": 4.31,
+      "Glint.R": 4.37,
+      "Pupil.L": 4.35,
+      "Pupil.R": 4.32
+    },
+    "crest_slide_px": 17.75,
+    "fixed_key_feature_center_srgb": {
+      "head-left": {
+        "Glint.L": [
+          255,
+          249,
+          223
+        ],
+        "Glint.R": [
+          255,
+          249,
+          223
+        ],
+        "Pupil.L": [
+          41,
+          34,
+          56
+        ],
+        "Pupil.R": [
+          41,
+          34,
+          56
+        ],
+        "Crest.port": [
+          162,
+          140,
+          174
+        ]
+      },
+      "head-center": {
+        "Glint.L": [
+          255,
+          249,
+          223
+        ],
+        "Glint.R": [
+          255,
+          249,
+          223
+        ],
+        "Pupil.L": [
+          41,
+          34,
+          56
+        ],
+        "Pupil.R": [
+          41,
+          34,
+          56
+        ],
+        "Crest.port": [
+          162,
+          140,
+          174
+        ]
+      },
+      "head-right": {
+        "Glint.L": [
+          255,
+          249,
+          223
+        ],
+        "Glint.R": [
+          255,
+          249,
+          223
+        ],
+        "Pupil.L": [
+          41,
+          34,
+          56
+        ],
+        "Pupil.R": [
+          81,
+          77,
+          81
+        ],
+        "Crest.port": [
+          162,
+          140,
+          174
+        ]
+      }
+    },
+    "backlight_seam_pixels_at_delta12": {
+      "smooth": 0,
+      "hard": 815
+    },
+    "intermediate_cheek_pixels": {
+      "hard": 214,
+      "soft": 877
+    }
+  }
+}

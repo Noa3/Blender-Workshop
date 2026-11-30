@@ -8,6 +8,25 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Anime follow-through: weight without the jelly tremor](#chapter-secondary-motion-direction)
 - [A cloth file that still works on another machine](#chapter-cloth-cache-handoff)
 
+<a name="anime-90s-motion"></a>
+
+## Design deliberate pose holds instead of slowing down the whole shot
+
+**Action:** Lock the output frame rate first. Block one clear pose held long enough to read, a short change of head angle, then a new hold. Start on a 24 fps timeline, try held drawings/stepped blocking on pairs of frames where the expression should settle, and put denser drawings or keys only into the fast accent if needed. Animate the camera and the character on purpose; applying a Step modifier to all channels will also quantize camera motion.
+
+**Pass:** Compare the same frame indices at both portrait and player size, then play the sequence at speed. Eye and pose should read even with the background flat; the contour stays quiet during holds. Check consecutive frames during the turn before adding motion blur. If the line sparkles in a genuine hold, inspect depth/occlusion and temporal samples; changing acting timing will not repair raster aliasing. If the silhouette is lost without ink, revise hair grouping or posing before adding line weight.
+
+Use the [90s look card](quick/anime-90s.md) for the same camera and brief, and [follow-through](#chapter-secondary-motion-direction) only after the main action reads. The timing recipe is a workshop choice, not a claim that every 1990s production exposed the same drawings for the same number of frames. The original **Bellwater** test holds frames 1–6, turns on twos, overshoots on frame 13 and settles on frame 15. Its repo lab compares the close and game-size output and validates all 36 exposures.
+
+<a name="anime-90s-references"></a>
+
+## Choose which 1990s production decision to transfer
+
+- In Studio Ghibli's *Princess Mononoke* gallery [009](https://www.ghibli.jp/gallery/mononoke009.jpg), the face reads through an angular fringe, nose and chin, a broad cheek/neck shadow and the warm plane against teal forest. In [007](https://www.ghibli.jp/gallery/mononoke007.jpg) group the fur into clear wedges; most strokes describe only the important tufts. **Transfer:** shape the cheek and hair masses before adding ink, and prove the shadow divides before painting interior detail.
+- In *Only Yesterday* [008](https://www.ghibli.jp/gallery/omoide008.jpg), the rounded profile has a nearly flat face, fine warm-dark lines and a pale lamp pool on softer shelves. The more detailed phone scene [004](https://www.ghibli.jp/gallery/omoide004.jpg) uses a dark shirt shape against light patterned curtains. **Transfer:** design pose and contrast in the actual prop layout. Put lamp falloff in a separate layer; a heavy facial band is not inevitable.
+
+These are observed gallery stills, not timing evidence. In his [2002 interview with Roger Ebert](https://www.rogerebert.com/interviews/hayao-miyazaki-interview), Miyazaki describes deliberate breathing space between actions and coordinating color with background. Try an intentional hold in your own scene, then judge it in playback. The original workshop turn has a plain background to isolate the face and outline; it does not reproduce the reference paintings.
+
 <a name="chapter-animation-workflow"></a>
 
 ## Animation: block a motion, close the loop, deliver the frames
