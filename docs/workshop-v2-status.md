@@ -1,6 +1,12 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint
+## Current checkpoint: 2.7.0 — avatar workflow and measured checks
+
+Seven focused routes cover the first playable build, reference registration, eye geometry, isolated facial movement, costume fit, hair motion and stale assemblies. `fit` compares marked landmarks, not raw image files. `keys` measures evaluated geometry on a local relative-key mesh without saving. Both Blender probes use a restricted child environment: a Python installation earlier on PATH caused missing `math` and a false absence of Cycles in a Linux distribution build. Reproduced with Blender 5.3.1; the corrected probe found Cycles, CUDA and OptiX. Device enumeration does not establish rendering performance.
+
+The [review protocol](avatar-review.md) separates lookup coverage from visual quality and gives solo builders a control. The numeric tests use synthetic data and a locally constructed Blender fixture. They establish neither a specific model's ability nor tracking compatibility. The spring checks use the [VRMC_springBone 1.0 terminology](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_springBone-1.0/README.md); the fitting procedure and review criteria are workshop guidance. No character assets are part of this update.
+
+## Earlier checkpoints
 
 - Baseline: public `main` at `f37fd49b62a58ae2f4eff4807e38cf30fffe0eff`, 49 source files in the skill, seven bundle tests passing. The similarly named private installed skill is not this baseline.
 - Blender 5.3.0 ran the existing Mirror fixture: welded = 1 island/0 boundary edges; coincident with Merge off = 2/8 at **zero gap**; outside threshold = 2/8 at a 2 mm gap. The manual Blender 4.5 sections on Mirror and Select by Trait are the reference, not the evidence for these counts.

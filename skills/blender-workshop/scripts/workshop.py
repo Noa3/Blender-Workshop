@@ -1,16 +1,18 @@
 """Look up a Blender field card or production subject. Standard library only; never writes files.
 
-`spec` checks an asset build spec; `caps` runs the named Blender read-only in factory settings."""
+`fit` compares image landmarks; `keys` and `caps` run Blender in disposable processes without saving."""
 import argparse
 import csv
 from dataclasses import dataclass
 import hashlib
 import json
 import math
+import os
 from pathlib import Path, PureWindowsPath
 import re
 import shutil
 import subprocess
+import sys
 import unicodedata
 
 
@@ -733,6 +735,77 @@ def spec_report(path):
         'Build from this spec alone with a fixed seed, record spec_sha256 in the output, and rebuild to the same hash.'])
 
 
+# --- fit: measure corresponding landmarks without stretching or reflecting the render
+def _point(value, name):
+    if not isinstance(value, list) or len(value) != 2 or not all(_number(v) and v >= 0 for v in value):
+        raise ValueError(f'{name}: expected two nonnegative pixel coordinates [x, y]')
+    return value
+
+
+def _frame(pair, span, name):
+    if not isinstance(pair, list) or len(pair) != 2:
+        raise ValueError(f'{name}: expected two anchors')
+    (x, y), (u, v) = (_point(p, name) for p in pair)
+    if not ((x == u and y < v) or (y == v and x < u)):
+        raise ValueError(f'{name}: register horizontally left to right or vertically top to bottom')
+    scale = span / max(u - x, v - y)
+    if not math.isfinite(scale) or scale <= 0:
+        raise ValueError(f'{name}: unusable scale')
+    return (x + u) / 2, (y + v) / 2, scale, x == u
+
+
+def fit_report(job):
+    """Compare two manually identified projections. No depth or artistic verdict is inferred."""
+    if not isinstance(job, dict) or not all(_text(job.get(k)) for k in ('source', 'candidate')):
+        raise ValueError('name source and candidate (view and revision)')
+    span = job.get('span_mm')
+    if not _number(span) or span <= 0:
+        raise ValueError('span_mm must be a positive physical length')
+    frames = [_frame(job.get(key), span, key) for key in ('reference_px', 'render_px')]
+    if frames[0][3] != frames[1][3]:
+        raise ValueError('anchor axes differ')
+    scales = [frame[2] for frame in frames]
+    checks = job.get('checks')
+    if not isinstance(checks, list) or not checks:
+        raise ValueError('supply at least one check independent of the anchors')
+    rows, seen = [], set()
+    for i, check in enumerate(checks):
+        if not isinstance(check, dict) or not all(_text(check.get(k)) for k in ('feature', 'owner')):
+            raise ValueError(f'checks[{i}]: name the feature and the surface that owns its edge')
+        name, tol = check['feature'].strip(), check.get('tolerance_mm')
+        if name in seen or not _number(tol) or tol <= 0:
+            raise ValueError(f'checks[{i}]: use a unique feature and positive tolerance_mm')
+        seen.add(name)
+        if check.get('ref_px') in job['reference_px'] and check.get('got_px') in job['render_px']:
+            raise ValueError(f'{name}: do not use registration anchors as checkpoints')
+        positions = []
+        for (cx, cy, scale, _), field in zip(frames, ('ref_px', 'got_px')):
+            x, y = _point(check.get(field), f'{name}.{field}')
+            positions.append([(x - cx) * scale, (cy - y) * scale])
+        ref, got = positions
+        delta = [b - a for a, b in zip(ref, got)]
+        distance = math.hypot(*delta)
+        if not math.isfinite(distance):
+            raise ValueError(f'{name}: unusable coordinates')
+        status = 'outside' if distance > tol else 'unresolved' if tol < max(scales) else 'within'
+        rows.append(dict(feature=name, owner=check['owner'], reference_mm=ref, render_mm=got,
+                         delta_mm=delta, distance_mm=distance, tolerance_mm=tol, status=status))
+    return dict(source=job['source'], candidate=job['candidate'], mm_per_px=scales, checks=rows,
+                scope='2D landmarks only, render minus reference; +x right, +y up. Not a likeness verdict.')
+
+
+def fit_text(report):
+    a, b = report['mm_per_px']
+    lines = [f"{report['source']} vs {report['candidate']} | {a:.4g} / {b:.4g} mm/px", report['scope']]
+    for row in report['checks']:
+        dx, dy = row['delta_mm']
+        lines.append(f"{row['status']}: {row['feature']} ({row['owner']}) dx {dx:+.3f}, dy {dy:+.3f} mm; "
+                     f"distance {row['distance_mm']:.3f} / tolerance {row['tolerance_mm']:g} mm")
+    if any(row['status'] == 'unresolved' for row in report['checks']):
+        lines.append('Below one native pixel: obtain better evidence, not a larger preview.')
+    return '\n'.join(lines)
+
+
 # --- caps: what the installed Blender actually offers (probed, never assumed from a version number)
 CAPS_PROBE = r'''
 import bpy, json, sys
@@ -802,17 +875,124 @@ print('WORKSHOP_CAPS ' + json.dumps(caps, sort_keys=True))
 '''
 
 
+def blender_env(exe):
+    """Isolate only the child. A distro Blender can locate Python via PATH even in factory mode."""
+    # Do not forward the caller's entire environment to a scene reader. Retain only
+    # basic runtime locations, locale, display and GPU visibility for these probes.
+    allowed = ('PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'APPDATA', 'LOCALAPPDATA',
+               'TMP', 'TEMP', 'TMPDIR', 'LANG', 'LC_ALL', 'LC_CTYPE', 'DISPLAY', 'WAYLAND_DISPLAY',
+               'XAUTHORITY', 'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME',
+               'CUDA_VISIBLE_DEVICES', 'HIP_VISIBLE_DEVICES', 'ROCR_VISIBLE_DEVICES', 'DRI_PRIME')
+    env = {name: value for name in allowed if (value := os.getenv(name)) is not None}
+    if sys.platform.startswith('linux'):
+        binary = shutil.which(str(exe))
+        if binary:
+            folder = Path(binary).resolve().parent
+            if (folder / 'python3').is_file():
+                env['PATH'] = str(folder) + os.pathsep + env.get('PATH', os.defpath)
+    return env
+
+
+# Paired names use the performer's anatomical sides. These are a naming profile, not a VRM requirement.
+ARKIT_KEYS = tuple(stem + side for stem in (
+    'eyeBlink', 'eyeLookDown', 'eyeLookIn', 'eyeLookOut', 'eyeLookUp', 'eyeSquint', 'eyeWide',
+    'browDown', 'browOuterUp', 'cheekSquint', 'noseSneer', 'jaw', 'mouth', 'mouthSmile',
+    'mouthFrown', 'mouthDimple', 'mouthStretch', 'mouthPress', 'mouthLowerDown', 'mouthUpperUp',
+) for side in ('Left', 'Right')) + (
+    'browInnerUp', 'cheekPuff', 'jawForward', 'jawOpen', 'mouthClose', 'mouthFunnel', 'mouthPucker',
+    'mouthRollLower', 'mouthRollUpper', 'mouthShrugLower', 'mouthShrugUpper', 'tongueOut',
+)
+
+# Only this constant is executed. Scene path, object and key names are argv data, never Python source.
+KEY_PROBE = r'''
+import bpy, json, sys
+import numpy as np
+name, *names = sys.argv[sys.argv.index('--') + 1:]
+obj = bpy.context.view_layer.objects.get(name)
+if obj is None or obj.type != 'MESH' or not obj.visible_get():
+    raise ValueError('Choose a visible mesh in the saved view layer: ' + name)
+keys = obj.data.shape_keys
+if not keys or not keys.use_relative:
+    raise ValueError('Expected relative shape keys on ' + name)
+keys.animation_data_clear()  # isolate the channels in this unsaved process only
+obj.show_only_shape_key = False
+for key in keys.key_blocks:
+    if key != keys.reference_key:
+        key.value = 0.0
+        if key.value != 0:
+            raise ValueError('Cannot zero ' + key.name)
+
+def sample():
+    bpy.context.view_layer.update()
+    mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    xyz = np.empty(3 * len(mesh.vertices), dtype=np.float32)
+    mesh.vertices.foreach_get('co', xyz)
+    if not xyz.size or not np.isfinite(xyz).all():
+        raise ValueError('Empty or non-finite evaluated mesh')
+    return xyz.reshape(-1, 3).astype(np.float64)
+
+rest = sample()
+rows = {}
+weights = [0, .25, .5, .75, 1]
+for channel in names:
+    k = keys.key_blocks.get(channel)
+    reason, sweep = '', []
+    if k is None or k == keys.reference_key:
+        reason = 'missing relative key'
+    elif k.mute:
+        reason = 'muted'
+    else:
+        for w in weights:
+            k.value = w
+            if k.value != w:
+                reason = 'clamped weight'
+                break
+            points = sample()
+            if points.shape != rest.shape:
+                reason = 'vertex count changed; inspect modifier stack'
+                break
+            sweep.append(float(np.linalg.norm(points - rest, axis=1).max()))
+        k.value = 0.0
+        if not reason and sweep[0] > 1e-7:
+            reason = 'neutral drift'
+        if not reason and min(sweep[1:]) <= 1e-7:
+            reason = 'no evaluated displacement at a nonzero sample'
+    rows[channel] = dict(max_delta=sweep, status='fail' if reason else 'pass', reason=reason)
+if not np.allclose(sample(), rest, rtol=0, atol=1e-7):
+    raise ValueError('Mesh did not return to neutral')
+print('WORKSHOP_KEYS ' + json.dumps(dict(object=name, weights=weights, vertices=len(rest), keys=rows,
+    scope='Evaluated local displacement in Blender units; key animation and drivers detached. Not a visual or tracking test.')))
+'''
+
+
+def keys_report(args):
+    exe = args.exe or shutil.which('blender')
+    if not exe:
+        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    scene = args.file.resolve(strict=True)
+    if not scene.is_file() or scene.suffix.lower() != '.blend':
+        raise ValueError('Expected a local .blend file')
+    names = ARKIT_KEYS if args.arkit else args.key
+    if len(names) != len(set(names)) or not all(n.strip() for n in names):
+        raise ValueError('Use distinct, nonempty channel names')
+    return _probe(exe, 'WORKSHOP_KEYS ', [str(scene), '--python-expr', KEY_PROBE, '--', args.mesh, *names])
+
+
+def _probe(exe, marker, arguments):
+    run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
+                          *arguments], capture_output=True, text=True, timeout=240, env=blender_env(exe))
+    records = [row for row in run.stdout.splitlines() if row.startswith(marker)]
+    if run.returncode or len(records) != 1:
+        tail = (run.stderr or run.stdout).strip().splitlines()[-4:]
+        raise ValueError(f"Probe failed (exit {run.returncode}): {' | '.join(tail) or 'no output'}")
+    return _strict_json(records[0][len(marker):])
+
+
 def caps_probe(exe):
     exe = exe or shutil.which('blender')
     if not exe:
         raise ValueError("No Blender on PATH. Pass --exe /path/to/blender.")
-    run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
-                          '--python-expr', CAPS_PROBE], capture_output=True, text=True, timeout=180)
-    line = next((l for l in run.stdout.splitlines() if l.startswith('WORKSHOP_CAPS ')), None)
-    if run.returncode or line is None:
-        tail = (run.stderr or run.stdout).strip().splitlines()[-3:]
-        raise ValueError(f"Probe failed (exit {run.returncode}): {' | '.join(tail) or 'no output'}")
-    return json.loads(line.split(' ', 1)[1])
+    return _probe(exe, 'WORKSHOP_CAPS ', ['--python-expr', CAPS_PROBE])
 
 
 def caps_text(caps):
@@ -870,6 +1050,17 @@ def main():
     check.add_argument("report", type=Path)
     spec = actions.add_parser("spec", help="check an asset build spec: named parts, metres, joints, how each size and shape is known")
     spec.add_argument("file", type=Path)
+    fit = actions.add_parser('fit', help='compare registered drawing and render coordinates (see section avatar-fit)')
+    fit.add_argument('file', type=Path)
+    fit.add_argument('--json', action='store_true', help='print all measured positions and residuals')
+    keys = actions.add_parser('keys', help='test isolated relative keys on a trusted local Blender mesh, without saving')
+    keys.add_argument('file', type=Path)
+    keys.add_argument('mesh', help='exact object name')
+    channels = keys.add_mutually_exclusive_group(required=True)
+    channels.add_argument('--arkit', action='store_true', help='check the 52-name facial profile')
+    channels.add_argument('--key', action='append', help='one channel, repeat for more')
+    keys.add_argument('--exe', help='Blender executable')
+    keys.add_argument('--json', action='store_true', help='include every measured displacement')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
     caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
     caps.add_argument("--json", action="store_true", help="print the raw probe record")
@@ -901,6 +1092,26 @@ def main():
             parser.exit(2, text + "\n")
         print(text)
         raise SystemExit(code)
+    elif args.command == 'fit':
+        try:
+            report = fit_report(_strict_json(args.file.read_text(encoding='utf-8')))
+        except (OSError, ValueError, OverflowError, RecursionError) as exc:
+            parser.exit(2, f'Invalid fit: {exc}\n')
+        print(json.dumps(report, indent=2) if args.json else fit_text(report))
+        raise SystemExit(int(any(r['status'] != 'within' for r in report['checks'])))
+    elif args.command == 'keys':
+        try:
+            report = keys_report(args)
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            parser.exit(2, f'{exc}\n')
+        rows = report['keys']
+        failures = [f"FAIL {key}: {r['reason']}" for key, r in rows.items() if r['status'] != 'pass']
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            print(f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}")
+            print(report['scope'], *failures, sep='\n')
+        raise SystemExit(int(bool(failures)))
     elif args.command == "caps":
         try:
             record = caps_probe(args.exe)

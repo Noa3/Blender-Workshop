@@ -247,6 +247,93 @@ Start the independent [adult figure and contact study](figure-workflows.md#chapt
 [351] https://www.youtube.com/watch?v=TLOXzVKV_4M — condensation with geometry nodes
 [352] https://www.youtube.com/watch?v=qLfrrtJNWP8 — Plask.ai: AI mocap from Video (+ Blender workflow)
 
+<a name="avatar-production"></a>
+## Take a VTuber from drawings to a reviewable performance
+
+**Action:** Save a first full figure and a 3–5 second playable clip before spending the budget on polish. Use one build owner. Work through these checkpoints in order, even if the brief lists every feature at once. At each step keep a known-good copy and write `revision | change | check | evidence | open`.
+
+1. Open every source and crop. Label view, priority, allowed traits and uncertainty. Mark asymmetric features as anatomical side → scene axis → image side; check front and rear. Use `avatar-fit` twice: whole figure in the drawn pose, then head. Block body, head, hair mass and outer costume together. Do not fit finished accessories to a changing body.
+2. Hide hair and ink. Inspect clay front, profile, both three-quarters and from below. Restore the real eyes, brows and hair. Check likeness again at stream size. Block a blink and a vowel now. A good bald head can still read as the wrong character.
+3. Pin the base, rest transforms and comparison pose (`avatar-revision`). After an edit refit clothes before hair and jewelry. Render the assembly with secondary motion off, then on. For a solo review, hold out an angle and compare anonymized A/B frames; mark this self-review, not independent approval.
+4. Reopen the saved scene and play the encoded turn, blink, smile and stop. Reimport the actual export, then repeat in the destination. Keep data checks, visual results, synthetic replay, device tracking and capture as separate results.
+
+**Pass:** A reviewer can reproduce the full shot and the first failing frame from the same revision. A still, key count or generated script is not a motion test.
+
+**If it fails:** Stop at the first broken dependency. After two attempts without improvement, isolate camera, silhouette, deformation or material with one control instead of adding detail. Reserve time to deliver the last working files and name the missing checks.
+
+<a name="avatar-fit"></a>
+## Measure a drawing and a render in the same frame
+
+**Action:** Use native image pixels, origin top left, not the zoomed review sheet. Choose one known span per view: projected pupil centers in a level, forward-looking head; eye line to floor on the same vertical for the body. Compare like poses and projections. Record which surface draws each edge. Hair can bound visible skin without bounding the cheek. A cuff is not a wrist joint. Do not treat an inferred dimension as measured anatomy.
+
+Save this synthetic example as `fit.json` and run `python3 scripts/workshop.py fit fit.json` (add `--json` for positions). Replace the coordinates with your own readings. For an assumed span, label the assumption in `source`. Use a separate file for each registration.
+
+```json
+{"source":"front drawing, assumed eye span", "candidate":"take 3 front", "span_mm":60,
+ "reference_px":[[20,40],[70,40]], "render_px":[[30,60],[130,60]],
+ "checks":[{"feature":"chin tip", "owner":"skin", "ref_px":[45,110], "got_px":[80,200], "tolerance_mm":2},
+           {"feature":"right fringe in image", "owner":"hair", "ref_px":[80,50], "got_px":[160,80], "tolerance_mm":3}]}
+```
+
+**Pass:** One uniform scale per image, origin at anchor midpoint, no stretching. Use independent checkpoints on both sides. Here the chin matches, the fringe is 6 mm too far right. Exit 1: outside tolerance or unresolved below one native pixel. Exit 2: invalid input, e.g. reversed or tilted anchors. Exit 0: entered points within tolerance, not proof of likeness. The tool does not read the images or model uncertainty in the anchors.
+
+**If it fails:** Check units, image orientation, crop and surface ownership before sculpting. For angled art use a matched camera instead of warping the drawing. Inspect the silhouette overlay and a withheld oblique view: a perfect frontal fit can hide a flat mask.
+
+<a name="avatar-eye"></a>
+## Fit the iris and lid to a shallow anime eye
+
+**Action:** Measure the visible width, maximum gap, location of that gap, corner tilt and exposed iris independently. Draw a section through the socket. For a spherical surface of radius R at lateral offset x the depth loss is `R - sqrt(R² - x²)`. If the lid bulges, compare a larger radius at a recessed center while keeping the target opening. Size the iris from the opening, not a fixed fraction of R. A cropped asymmetric helper's bounding box does not locate the pupil; use the actual gaze center.
+
+For projected iris travel d along one axis, start at `asin(d/R)` radians from neutral. Recompute eye-bone angles, lid follow, animation and export limits together. If the rotating white exposes a corner or pierces the temple, use a stationary white under a moving curved iris and separate highlights. Check that the receiver preserves these weights. Keep the rim behind both lids. Build the blink along the surface, not a chord through the eye; add an intermediate correction if necessary.
+
+**Pass:** Inspect both eyes at 0/25/50/75/100% closure, then one wink, wide, smile plus blink, and blink at gaze limits. Render front, oblique, low and high. Use a flat contrasting eye material to find leaks. No eye pixels through a closed lid, no double lash, no uncovered corner or cheek bump. Inspect the moving frames between poses.
+
+**If it fails:** Hide highlights, lashes and outlines separately. If clay fails, fix the lid path or eye envelope. If only the dressed face fails, check follower weights, material order and outline masks before moving the socket.
+
+<a name="avatar-keys"></a>
+## Audit facial motion, not the number of names
+
+**Action:** On a trusted local copy, run `python3 scripts/workshop.py keys take.blend Face --arkit`. Replace `Face` with the exact visible mesh object. For a different convention or a split rig use `--key jawOpen --key mouthClose` instead of `--arkit` on each owning mesh. Add `--json` for maximum local displacement per weight. Requires Blender with NumPy. No save. Automatic script execution is disabled; this is not a sandbox for untrusted scenes.
+
+The probe detaches this shape-key datablock's animation and drivers in a disposable process. It zeros relative keys, samples evaluated vertices in the current view layer at 0, ¼, ½, ¾ and 1 per key, then checks neutral again. Use stable vertex order and a fixed pose. Exit 1 flags missing, muted, clamped, changing-count or non-moving channels (threshold 1e-7 Blender units). Exit 2 means the probe could not complete. The 52-name profile is not a requirement for all rigs; bone-driven or corrective-only controls need separate tests.
+
+**Pass:** Also inspect a sheet with the original drivers active. Check anatomical sides, which regions moved and which stayed fixed. Exercise smile × jaw, squint × brow and blink × gaze at partial as well as full weights on each face variant. Compare teeth and tongue to the lips. Test a phrase over an emotion; neither layer should double the jaw motion.
+
+**If it fails:** Check masks and key basis before repainting. Compare the zeroed result with the pinned base. Never overwrite a changed body with an old Basis. Identical displacements can still be mislabeled; a moving vertex proves neither meaning nor tracking.
+
+<a name="avatar-tailoring"></a>
+## Fit a costume in the presentation pose
+
+**Action:** Compare bare and clothed silhouettes in the same pose and projection. Sample both edges at shoulder, elbow, cuff, waist, hip, knee and hem. Record widths, centers and gaps separately. Compare a sleeve to the arm surface, not to the joint center. If bare anatomy is already wider than the costume target, revisit pose or base before thinning cloth.
+
+Fit inner layers first. Inspect the evaluated outer garment before anchoring jewelry or draping hair. Test rest, relaxed, arms up, bent elbow, stride and seated poses. Temporarily color skin and lining differently; inspect underarms, collar, inner thighs and wrist at delivery size. Repeat with the intended export body mask. Keep the uncut body in the editable file.
+
+**Pass:** The long shot matches the intended stance, negative spaces and hem. In close-up each layer terminates cleanly, buttons and chains stay seated and no unexpected skin flashes through folds. Repeat after changing the rest pose or weights.
+
+**If it fails:** Compare neutral first. A neutral failure points to construction or a stale base. A pose-only failure suggests weights, thickness or a missing corrective. A vertex-only clearance test can miss crossing faces; examine rendered edges and intermediate frames. Do not hide a wrong silhouette by deleting skin.
+
+<a name="avatar-springs"></a>
+## Keep long hair separate from a coat in motion
+
+**Action:** Turn springs off. Mark the outer width at shoulders, upper arms, elbows and tips on both sides, plus the depth in profile. For straight hair, vary the broad bend, depth and taper of groups, not just individual tips. Match the negative spaces. Check the front curtain against cheek, lash, ear and collar with actual clothing. If the shoulders and tips line up but the middle misses, alter the path, not the gloss.
+
+Play the same turn → stop → reverse with springs off, on, then in the receiver. Compare root, middle and tip positions and the rendered width after settling. For VRM 1.0, inspect the final tail node, collider group links and evaluation space. Draw joint hit radii and the actual spheres/capsules at rest and at peak turn. Neck protection attached only to a turning head can move away from the neck.
+
+**Pass:** Roots stay seated, tips settle without collapsing into a narrow strip, no clipping at cheeks or sleeves on slow or quick turns, nods or a raised arm. Check both joint distances and the skinned sheet between joints. Record worst frame, depth and area affected; repeat after reset at two frame rates.
+
+**If it fails:** Wrong with springs off → guide or weights. Only after settling → compare gravity against rest direction. Joints clear but mesh crosses → check lock width, interpolation and collider coverage. Only in player → compare transforms, step size and exported groups before retuning stiffness.
+
+<a name="avatar-revision"></a>
+## Keep a render tied to its exact inputs
+
+**Action:** Give each pass an empty output folder. Record base file hash, vertex order, rest transforms, pose, build script revision, maps, spring data and camera beside the output. Require every part to identify the same inputs it depends on. Use `blender -b --factory-startup --disable-autoexec --python-exit-code 3 -P build.py` for a trusted builder. Check its exit status before opening the result. Inspect `caps` if imports fail: a different Python earlier on PATH can break a distribution build even without a virtual environment variable.
+
+Check the assembled zero pose against the expected base, not against its own Basis. Compare stable vertex IDs and coordinates in one space. If topology matches, transfer only reviewed deltas relative to the correct source key, not the old rest mesh. Otherwise remap and verify or rebuild. Refit dependents after any base or comparison-pose change. Do not read live generator code while it is being rewritten.
+
+**Pass:** Reopen the exact saved candidate, check expected parts and dependencies, render it and decode a short video from that revision. Publish the complete versioned folder together. A failed build cannot expose an older frame as its result.
+
+**If it fails:** Stop on mismatched IDs, counterpart files, missing maps or missing expected modules. Isolate a partial build as a diagnostic, never a release. For unexpected identical renders compare the loaded file and material values before modifying lights again.
+
 <a name="avatar-build"></a>
 ## Build an avatar from drawings: fit the hidden skull first
 

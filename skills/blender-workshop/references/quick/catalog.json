@@ -243,10 +243,51 @@
     "symptoms": ["render finished but unproven", "skript fertig aber unbewiesen", "cannot judge my own render", "looks flat after many passes", "verbessert sich nicht"],
     "related": ["production-profiles", "build-spec", "chapter-cinema-and-delivery"]
   },
+  "avatar-production": {
+    "route": "model", "anchor": "avatar-production", "diagnostic": true,
+    "symptoms": ["vtuber from reference", "vtuber from drawings", "vtuber from art", "vtuber aus referenzbildern", "vtuber nach vorlage", "vtuber aus bildern", "vtuber avatar erstellen", "create vtuber avatar", "build vrm avatar"],
+    "terms": ["vtuber", "v tuber", "vrm avatar", "avatar production", "streaming avatar", "3d vtuber", "rigged avatar", "character from reference", "charakter aus referenzbildern"],
+    "related": ["avatar-fit", "avatar-build", "avatar-revision", "avatar-acting"]
+  },
+  "avatar-fit": {
+    "route": "model", "anchor": "avatar-fit", "diagnostic": true,
+    "terms": ["reference proportions", "match reference", "silhouette overlay", "reference overlay", "referenzvergleich", "proportionen messen", "pixel to mm", "pixel in mm", "landmark alignment", "likeness", "gesichtsform", "head proportions", "body proportions"],
+    "symptoms": ["gesicht passt nicht vorlage", "gesicht sieht anders aus", "avatar nicht ähnlich", "head looks wrong", "face too wide", "gesicht breit", "wrong proportions", "proportionen stimmen nicht"],
+    "related": ["avatar-build", "avatar-tailoring", "avatar-eye"]
+  },
+  "avatar-keys": {
+    "route": "rigging", "anchor": "avatar-keys", "diagnostic": true,
+    "terms": ["arkit", "blendshapes", "blendshape", "blend shapes", "facial rig", "facial rigging", "shape keys", "shapekeys", "visemes", "viseme", "gesichtsrig", "mimik testen", "lip sync", "lippensynchronisation"],
+    "symptoms": ["blendshapes change rest pose", "empty shape keys", "leere shape keys"],
+    "related": ["avatar-eye", "avatar-turn", "avatar-acting", "avatar-revision"]
+  },
+  "avatar-eye": {
+    "route": "anime", "anchor": "avatar-eye", "diagnostic": true,
+    "terms": ["anime eyes", "anime augen", "eyelid clipping", "blink", "blinzeln", "iris travel", "lid follow", "gaze tracking", "eye tracking", "eyeball radius", "augenlider", "augenöffnung", "augapfel", "blickrichtung"],
+    "symptoms": ["augen blinzeln", "lid auge", "eyelids intersect", "eye pops out", "eyes bulge", "eye blink clipping", "iris disappears"],
+    "related": ["avatar-fit", "avatar-keys", "avatar-turn"]
+  },
+  "avatar-springs": {
+    "route": "animation", "anchor": "avatar-springs", "diagnostic": true,
+    "terms": ["spring bone", "spring bones", "springbone", "springbones", "hair physics", "hair collision", "long hair", "lange haare", "haarphysik", "haarkollision", "haare clippen", "loose hair", "hair curtain", "anime hair strands"],
+    "symptoms": ["hair cape", "hair shoulder", "hair cheek", "haare schulter", "haare gesicht", "haare umhang", "haare mantel", "hair clips", "vrm springs"],
+    "related": ["avatar-hair", "avatar-tailoring", "avatar-acting", "soft-vrm"]
+  },
+  "avatar-tailoring": {
+    "route": "model", "anchor": "avatar-tailoring", "diagnostic": true,
+    "terms": ["tailoring", "clothes clipping", "clothing fit", "garment fit", "coat sleeves", "clipping clothes", "kleidung anpassen", "kleidung clippt", "mantelärmel", "manschetten", "ärmel", "taillierung"],
+    "symptoms": ["kleidung breit", "haut durch kleidung", "ärmel breit", "waist coat", "sleeves wide", "skin through clothes", "clothing intersects"],
+    "related": ["avatar-fit", "avatar-revision", "avatar-springs"]
+  },
+  "avatar-revision": {
+    "route": "model", "anchor": "avatar-revision", "diagnostic": true,
+    "terms": ["stale render", "stale sidecar", "stale build", "basis mismatch", "falsche basis", "avatar assembly", "avatar zusammenbau", "render veraltet", "altes rendering", "mismatched base", "python exit code"],
+    "related": ["avatar-production", "avatar-keys", "critic-loop"]
+  },
   "avatar-build": {
     "route": "model", "anchor": "avatar-build",
     "terms": ["avatar", "avatar erstellen", "avatar modellieren", "avatar bauen", "avatar erstellen aus zeichnungen", "create an avatar", "create an anime avatar", "avatar from drawings", "kopf aus referenzen", "head cross sections"],
-    "related": ["avatar-turn", "avatar-hair", "avatar-acting"]
+    "related": ["avatar-fit", "avatar-production", "avatar-turn", "avatar-hair", "avatar-acting"]
   },
   "avatar-turn": {
     "route": "anime", "anchor": "avatar-turn",
@@ -258,7 +299,7 @@
     "route": "model", "anchor": "avatar-hair",
     "terms": ["avatar hair", "avatar haare", "ponytail", "twin tails", "zopf", "haarsträhne", "hair lock"],
     "symptoms": ["ponytail twists", "zopf verdreht"],
-    "related": ["avatar-acting", "avatar-build"]
+    "related": ["avatar-acting", "avatar-build", "avatar-springs"]
   },
   "avatar-acting": {
     "route": "animation", "anchor": "avatar-acting",

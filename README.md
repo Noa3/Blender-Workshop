@@ -39,6 +39,13 @@ python3 scripts/workshop.py spec part.json  # check an asset spec before modelli
 
 `style NAME` gives the look's key decisions and one acceptance check. `--profile` sets a delivery budget, not a visual style. The first answer above tells you how to rule out two touching but open halves. The combined brief adds a target-camera test; the last query diagnoses a specific failure without reopening the export guide. Without Python, open the [short atlas](skills/blender-workshop/references/production-atlas.md). `caps` probes the installed build (engine ids, compositor, modifier-input API, nodes) because 4.5 LTS and 5.x differ under several recipes; `spec` validates a build spec with per-part provenance. `step`, `card`, `subject` and `check` are retained. See [the benchmark and migration guide](docs/retrieval-benchmark.md) to reproduce the before/after and isolated install.
 
+### Working from character drawings
+
+Start with `python3 scripts/workshop.py section avatar-production` in the skill folder. The [avatar workflow](skills/blender-workshop/references/figure-workflows.md#avatar-production) separates the full figure from the face, then brings them back together in motion. For a specific failure try `python3 scripts/workshop.py find -- 'hair looks like a cape'`. To compare two builds or assistants, use the [blind review exercise](docs/avatar-review.md).
+
+- `python3 scripts/workshop.py fit fit.json` compares **manually marked** image points at a common scale. The [worked example](skills/blender-workshop/references/figure-workflows.md#avatar-fit) deliberately misses its fringe target by 6 mm. The command returns 1, not a false pass.
+- `python3 scripts/workshop.py keys take.blend Face --arkit` opens a **trusted local scene** in a separate Blender process with automatic script execution disabled. Replace `Face` with the visible mesh object's name. Blender with NumPy is required for this optional command. Use `--key jawOpen` instead of `--arkit` to inspect one channel, and `--json` for per-weight measurements. The process never saves the scene. [What this checks and what needs a render](skills/blender-workshop/references/figure-workflows.md#avatar-keys).
+
 ### What's included
 
 - A [workshop library](skills/blender-workshop/references/workshop-index.md) with workflows for modeling, texturing and UVs, Geometry Nodes, animation, rigging, rendering, and delivery.

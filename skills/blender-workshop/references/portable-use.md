@@ -4,7 +4,9 @@ Start with the [field cards](field-cards.md) or the [library](workshop-index.md)
 
 ## Offline commands
 
-Run these from the installed skill directory, or from `skills/blender-workshop/` in a checkout. The command uses Python 3.9+ and only the standard library. It reads its bundled index and does not open Blender, modify scenes, install anything, or contact a service.
+Run these from the installed skill directory, or from `skills/blender-workshop/` in a checkout. Lookup, `spec` and `fit` use Python 3.9+ and only the standard library. They do not open Blender, modify scenes, install anything or contact a service. `caps` and `keys` explicitly start a local Blender process. Use a trusted executable and scene. Neither command saves the scene. The subprocess receives a limited runtime environment, not an activated Python environment. If your distribution depends on additional paths, compare `caps` with a clean terminal before concluding a renderer is missing.
+
+For a character use [the production sequence](figure-workflows.md#avatar-production). `python3 scripts/workshop.py fit fit.json` checks a [landmark table](figure-workflows.md#avatar-fit). `python3 scripts/workshop.py keys scene.blend Face --key jawOpen --json` checks [isolated movement](figure-workflows.md#avatar-keys) with the NumPy supplied by Blender. These are local checks, not approval of the model.
 
 ```sh
 python3 scripts/workshop.py find -- 'Schatten springt beim Kopfdrehen'

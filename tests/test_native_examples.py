@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
@@ -9,13 +10,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BLENDER = os.environ.get('BLENDER') or shutil.which('blender') or ''
+blender_env = runpy.run_path(str(ROOT / 'skills/blender-workshop/scripts/workshop.py'))['blender_env']
 
 
 def run_blender(script, *args):
     return subprocess.run([BLENDER, '--background', '--factory-startup', '--disable-autoexec',
                            '--threads', '2', '--python-exit-code', '1', '--python', str(ROOT / script),
                            *(['--', *args] if args else [])],
-                          capture_output=True, text=True, timeout=60, cwd=ROOT)
+                          capture_output=True, text=True, timeout=60, cwd=ROOT, env=blender_env(BLENDER))
 
 
 @unittest.skipUnless(BLENDER, 'Blender is not installed; set BLENDER to run native fixtures')

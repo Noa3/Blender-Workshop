@@ -1,7 +1,7 @@
 ---
 name: blender-workshop
 description: Use for Blender scene work. Model, shade, animate, verify.
-version: 2.6.0
+version: 2.7.0
 author: Noa3
 license: MIT
 metadata:
@@ -12,6 +12,8 @@ metadata:
 # Blender Workshop
 
 ## A normal Blender task
+
+**Rigged avatar or VTuber?** Start with `python3 scripts/workshop.py section avatar-production` or the [avatar sequence](references/figure-workflows.md#avatar-production). Compare the whole figure and head separately (`fit`), test movement (`keys`), then judge the assembled clip, not just parts.
 
 Choose **what must pass** in the delivery camera or target engine: shape, contact, shadow, timing, import or another observable check. Identify the style separately from the destination. Use the stated Blender version and renderer; before running Blender scripts, `python3 scripts/workshop.py caps` reports what the installed build offers. Ask one question only if the missing detail changes the approach.
 
