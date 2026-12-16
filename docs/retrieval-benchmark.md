@@ -96,3 +96,7 @@ The install check replaces only GitHub tree/blob transport with bytes from the w
 ## 2.5.0 — material entries
 
 The 2.5.0 pass added no files (the bundle remains at 50) and added six catalog entries with section anchors in `references/materials.md`. The full replay is `docs/evidence/retrieval-2.5.0.json`; entry body is 684 tokens and the full `skill_view` entry 1,257 tokens (path-dependent by a few tokens; prior file 1,254). Measured CLI stdout (`o200k_base`): `find -- 'Welche Holzarten gibt es?'` 681 tokens, `'Holz Boden Dielen'` 632, `'Filz Material'` 489, `'Wolltextur Pullover stricken'` 456, `'Stoffarten Leinen und Denim'` 460, `'Prozedurale Textur in Blender generieren'` 577. `section wood-species` is 711 tokens and `section felt-fleece` 496. Those counts are deterministic stdout, not model billing or cache data.
+
+## 2.6.0 — game texture map entries
+
+Five catalog entries point to new anchors in `references/materials.md`; no skill files were added (still 50 files / 50 catalog entries). Full replay: `docs/evidence/retrieval-2.6.0.json` (entry 684 body / 1,255 full tokens, path-dependent by a few tokens). Deterministic CLI stdout (`o200k_base`): `find -- 'Welche Textur Maps nutzt ein Spiel?'` 751, `'PBR Maps und Channel Packing'` 751, `'Normal Map backen'` 696, `'Specular Map aus Roughness'` 696, `'Dirt Map erzeugen'` 703, `'Kantenabnutzung an bemaltem Metall'` 703, `'Parallax Shader im Spiel'` 616, `'Beispiel PBR Textur'` 577. `section` outputs are 611–785 tokens. Not model billing or cache data.

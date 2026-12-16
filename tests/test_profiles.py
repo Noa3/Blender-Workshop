@@ -59,6 +59,33 @@ class ProfilesTest(unittest.TestCase):
             with self.subTest(subject=query):
                 self.assertIn(f'Read: references/{chapter}', self.cli('subject', query))
 
+    def test_game_texture_maps_route_and_examples(self):
+        cases = (
+            ('Welche Textur Maps nutzt ein Spiel?', 'game-texture-maps'),
+            ('PBR Maps und Channel Packing', 'game-texture-maps'),
+            ('Normal Map backen', 'normal-and-specular-maps'),
+            ('Specular Map aus Roughness', 'normal-and-specular-maps'),
+            ('Wie generiere ich eine Normal Map?', 'normal-and-specular-maps'),
+            ('Dirt Map erzeugen', 'dirt-wear-game-masks'),
+            ('Kantenabnutzung an bemaltem Metall', 'dirt-wear-game-masks'),
+            ('Parallax Shader im Spiel', 'parallax-game-delivery'),
+            ('Beispiel PBR Textur', 'game-texture-examples'),
+        )
+        for query, target in cases:
+            with self.subTest(query=query):
+                text = self.cli('find', '--', query)
+                self.assertTrue(text.startswith(f'Section: {target} | Route: material'), text[:120])
+                self.assertIn('**Pass:**', text)
+                self.assertIn('**If it fails:**', text)
+                self.assertLess(len(text), 3700)
+        for query, chapter in (('texture-maps', 'materials.md#game-texture-maps'),
+                               ('normal-map', 'materials.md#normal-and-specular-maps'),
+                               ('dirt', 'materials.md#dirt-wear-game-masks'),
+                               ('parallax', 'materials.md#parallax-game-delivery'),
+                               ('texture-examples', 'materials.md#game-texture-examples')):
+            with self.subTest(subject=query):
+                self.assertIn(f'Read: references/{chapter}', self.cli('subject', query))
+
     def test_find_delivery_profile_and_read_its_acceptance_checks(self):
         text = self.cli('find', '--profile', 'cinematic', '--', 'delivery budget')
         self.assertTrue(text.startswith('Section: production-profiles |'), text)

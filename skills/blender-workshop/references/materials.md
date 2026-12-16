@@ -14,6 +14,11 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Wool knit: columns, loops and stretch](#wool-knit)
 - [Woven cloth: warp, weft and slubs](#woven-cloth)
 - [Material textures: generate once, inspect everywhere](#material-textures)
+- [Game texture maps: what each map is for](#game-texture-maps)
+- [Normal and specular maps: build and verify](#normal-and-specular-maps)
+- [Dirt and wear maps: author rules, then bake](#dirt-wear-game-masks)
+- [Parallax in games: height, POM and fallbacks](#parallax-game-delivery)
+- [Game texture examples: three asset recipes](#game-texture-examples)
 
 <a name="chapter-materials-light"></a>
 
@@ -343,3 +348,85 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 **Bake and portability:** Select an Image Texture node as the bake target and bake in Cycles: Base Color to an sRGB image; Roughness, Metallic, Height and Normal to Non-Color images. Emission bake captures procedural masks; tangent-space normal maps need matching UVs. Check image padding, pack the files and test a 3×3 repeat of each map. glTF carries image PBR maps, not arbitrary Blender procedural nodes; rebuild or bake sheen/anisotropy where the target supports it. `scripts/workshop.py caps` reports what the installed Blender offers; `docs/evidence/materials-2.5.0.json` records the node check for this pass.
 
 **Pass:** Each new swatch (wood, floor, felt, wool, woven) holds at close-up, delivery distance and far view: no visible tiling seam, no moiré on a moving camera, grain and threads follow the part, and a grazing light reveals the intended bump or sheen. A baked copy matches the procedural look in the target viewer. **If it fails:** visible repeat → randomize mapping or make tiles seamless; shimmer → reduce micro-contrast or resolution, or filter the bake; flat → check roughness and bump scale before adding more noise; wrong behavior in the engine → rebuild from baked maps, do not expect procedural nodes to transfer; missing sockets → check Blender version and node names with `caps`.
+
+<a name="game-texture-maps"></a>
+## Game texture maps: what each map is for
+
+**Action:** Start from the receiver's material model and list which maps it reads. Exporting a map the shader ignores costs memory and changes nothing. Read the [physical distinctions](materials.md#chapter-optical-surfaces) and [bake steps](materials.md#chapter-texturing-workflow) first; this table is the game-delivery inventory. Color maps are sRGB; Normal, Roughness, Metallic, Specular, AO, Height and masks are linear data (Non-Color) unless the receiver documents another convention.
+
+| Map | Stores | How games use it | Common failure |
+|---|---|---|---|
+| **Base Color / Albedo** | unlit surface color | multiplied by light; bake unlit color to an sRGB image | painted highlights or cast shadows |
+| **Normal** | tangent-space surface tilt (XYZ) | shades detail without changing silhouette; Non-Color → Normal Map | sRGB or wrong green convention |
+| **Roughness** | microsurface; white = rough | controls highlight spread; scalar in a mask map | copying gloss into it |
+| **Metallic** | 0 dielectric / 1 bare metal | selects metal reflection; mask only where bare metal shows | using it as "more shiny" |
+| **Specular / Gloss** | legacy reflectance strength/tint, or inverse roughness | Specular/Gloss targets; not interchangeable with Roughness | mixing both conventions |
+| **Ambient Occlusion** | modeled contact occlusion | darkens crevices in material/shader; optional R channel | using it as real shadow lighting |
+| **Height / Displacement** | scalar elevation, white = high (record the sign) | Bump, height-to-normal, parallax/POM; true displacement changes silhouette | expecting a normal map to change outline |
+| **Emissive** | emitted color/strength | lit signs, lamps, UI; keep separate from diffuse | compensating for a missing light |
+| **Opacity / Alpha** | cutout or blend coverage | foliage/decals; test sorting and edge filtering | using alpha as glass |
+| **Dirt / Wear / Masks** | grayscale rule maps | drive blends for Base Color, Roughness, Metallic and Bump | shipping unused masks or raw noise |
+
+**Packing examples:** glTF 2.0 core uses a metallic–roughness image (**G = roughness, B = metallic**, linear), base color sRGB, tangent normal, occlusion (R) and emissive. An ORM mask commonly stores AO/Roughness/Metallic in R/G/B, but channel order is a project convention; other engines put roughness in alpha or use a separate specular map. Write the channel map into the asset notes, inspect the imported material in the target engine on a flat plane, and keep textures as PNG/EXR at the resolution the delivery profile allows. A packed mask is data; do not set it to sRGB.
+
+**Pass:** For each map, a named receiver input or export slot consumes it; a flat plane in the target engine shows base color, normal, roughness/metallic and masks at the right strengths; packed channels match the documented layout and sRGB flags. **If it fails:** a map changes nothing → check that the receiver reads it and the channel order; colors look washed out → check sRGB vs Non-Color; metal looks flat → fix the Metallic mask; normal lighting looks wrong → check tangent and green convention.
+
+<a name="normal-and-specular-maps"></a>
+## Normal and specular maps: build and verify
+
+**Action:** Choose the target workflow before the first bake: metallic–roughness uses Normal + Roughness + Metallic; a legacy specular/gloss target uses Specular + Gloss. A normal map changes shading, not geometry; Bump and Normal are not interchangeable files. The [high-to-low setup](materials.md#chapter-texturing-workflow) covers receiver, cage and tangent details.
+
+**Generate a tangent normal in Blender:** (1) For sculpted detail, keep a clean low mesh with final UVs and a matching high-detail copy; select the low mesh **last/active** and bake **Normal → Tangent → Selected to Active**. (2) For procedural materials, build a grayscale height (Noise/Wave/Voronoi → ColorRamp; white = high), rebuild it on a subdivided copy and bake, or convert the height with a height-to-normal tool; a Bump node output is not a file. (3) For hand-painted height, paint a Non-Color height map, then convert or displace a subdivided copy. Save a linear height master too if parallax may be needed.
+
+**Wire and check it:** Image Texture (data only) → Non-Color → **Normal Map** (`Tangent`, matching UV map) → Principled Normal. On a flat test plane the raised feature must point toward the light in the same direction as the height; if it inverts, check the receiver's green convention (OpenGL +Y vs DirectX −Y) and flip green only if that target requires it. Inspect a UV seam on a curved part, one shallow and one deep feature, and the lowest mip; noisy or faceted normals usually mean too little bake resolution, a bad cage or ray distance, or aggressive compression.
+
+**Specular in practice:**
+- **Metallic–roughness:** leave dielectric Specular at the material default (Principled `Specular IOR Level` / `Specular Tint`); use Metallic only for bare metal. Add a specular value where the target exposes one for strong dielectrics (wet, varnish, coated glass), not for every surface.
+- **Specular/Gloss target:** a specular map stores broadband reflectance and tint, not roughness; gloss is `1 − roughness` only after verifying the receiver's convention. Paint broad regions and derive from the same Principled source; bake via Emission into a Non-Color image. Never cast a roughness image into a Specular slot without conversion. If the engine asks for a smoothness channel, invert roughness once at export, not in the creative source.
+
+**Pass:** Relief moves with the light without changing the silhouette; a bevel and a recess show no seam on the normal map; specular regions change highlight width/intensity like the reference instead of carrying a painted highlight; converting a test patch from metallic–roughness to specular/gloss preserves its look. **If it fails:** dents read as bumps → check green/tangent convention; black patches → bake margin or target UV; washed-out detail → check normal strength and color space; flat-looking metal → check the Metallic mask rather than adding Specular; roughness/gloss inverted → verify conversion before editing textures.
+
+<a name="dirt-wear-game-masks"></a>
+## Dirt and wear maps: author rules, then bake
+
+**Action:** Build dirt from location rules, not one global noise. Pick two or three that match the asset's story: cavity grime, top dust, edge wear, drips or hand polish. The [optical chapter](materials.md#chapter-optical-surfaces) explains why AO is not dirt; this is the game-authoring recipe.
+
+**Blender sources:** Cycles `Ambient Occlusion` node or **Bake → AO** for crevice contact; Geometry → `Pointiness` (Cycles) or a curvature/cavity map for convex edges and concave corners; Object/Generated Z or normals for upward-facing dust; stretched Noise along world Z for drips; Texture Paint on a named Non-Color image for masks that only the story knows (clean label, polished handle). Use a ColorRamp to narrow each rule before multiplying it by a hand-painted exclusion mask. Preview each mask through Emission on the model; do not stack Noise over Noise without a clear location.
+
+**Four worked masks:**
+1. **Cavity grime:** inverted AO × small Noise → ColorRamp → mix desaturated dark brown into Base Color and raise Roughness; optionally add a very small Bump for crust. Keep the albedo shift modest; grime often reads mostly through roughness and reduced contrast.
+2. **Chipped paint / edge wear:** curvature mask → narrow ColorRamp → sparse Noise breakup → mask chooses two material states: intact paint (dielectric, painted color) vs exposed substrate (Metallic 1 where metal, different Roughness). Exclude clean handles with the painted mask; not every edge is worn equally.
+3. **Ground dust:** world-Z gradient near the floor × upward-facing normal → desaturate and lighten Base Color, raise Roughness. Fade before the handle; test a duplicate shelf where dust must not appear on the underside.
+4. **Drips / streaks:** stretched Noise along the vertical axis × a painted path from seam or lip → darken Base Color and alter Roughness along the streak. The source must sit above the streak; stop at ledges.
+
+**Bake and deliver:** Combine the chosen masks in the node tree, then bake each scalar (Roughness, Metallic, AO if requested) through Emission to Non-Color images and Base Color to sRGB (see [bake workflow](materials.md#chapter-texturing-workflow)). Keep the same UV layout, padding and 3×3/low-mip check. A dirt map is not a shadow or lightmap; never bake scene illumination into it. For engine-side mask blends, export the mask as a separate grayscale channel only if the material actually samples it.
+
+**Pass:** At delivery distance grime sits in recesses and contact areas, wear follows the handled edges, dust lies on top surfaces, and drips run from a real source; moving the highlight leaves dirt fixed to the geometry; the mask survives a lower mip. **If it fails:** everything is equally dirty → multiply by a painted exclusion mask and lower Noise contrast; dirt vanishes at distance → increase rule contrast/feature size or resolution; edge wear floats mid-face → check curvature source scale; rust on plastic → fix material/state masks; banding → use 16-bit masks or smoother ramps before baking.
+
+<a name="parallax-game-delivery"></a>
+## Parallax in games: height, POM and fallbacks
+
+**Action:** Decide what the player must see: relief shading, view-dependent depth, or a real silhouette. Bump/Normal gives shading relief; parallax gives view-dependent depth on a flat or low surface; true geometry changes the outline and casts shadows. The [parallax definition](materials.md#chapter-optical-surfaces) explains the math; this is the game-delivery checklist.
+
+**Height map first.** Author a grayscale height (white = high; write the convention in the asset notes): Brick joints, Wave rings or Noise pores → ColorRamp, sculpted high-poly, or measured displacement. Height and normal can share the same source. Do not try to reconstruct accurate height from a normal map. Store height as a linear texture or in a packed channel your target supports, and test tile seams in the height map itself.
+
+| Delivery level | What it adds | How to deliver |
+|---|---|---|
+| **Normal/Bump** | shading relief only; cheapest | Normal Map → Principled Normal; confirm under grazing light and at lower mips |
+| **Parallax / POM** | view-dependent depth; outline stays flat | set up the target engine's parallax material function; feed height, tangent-space view and step count; sample Base Color/Roughness at the displaced UV; keep a normal-map fallback |
+| **True displacement / geometry** | silhouette, self-shadow and collision | model or subdivide the recess; test memory and frame time; use real geometry for thresholds and openings |
+
+**Blender and export:** Blender Bump/Normal nodes do not provide portable POM. A single UV offset is not parallax occlusion mapping. Offline, subdivide and displace real geometry for true depth. For a real-time target, supply the height map and build/test POM inside that engine's shader or material function; core glTF has no standard parallax shader or POM slot. Parallax depth is a view effect, not a physical recess: shadows and collisions still need geometry. Keep high layer counts for hero close-ups only and fade to normal mapping at distance.
+
+**Pass:** From face-on, 45° and grazing angles, depth inside joints shifts consistently with the camera and never pulls texture through a wall; the silhouette stays stable; the normal fallback remains acceptable; there is no shimmer, UV swimming or seam bleeding; a quality toggle reduces layers without a brightness jump. **If it fails:** depth reverses when the camera moves → check height sign (white high/low) and tangent-space view direction; warped or stretched depth at edges → pad UV islands and clamp offsets; stair-step bands → increase steps or fade to normal earlier; dark halos → reduce offset or depth; missing shadow → accept the limitation or use real geometry; too slow on target → fewer layers, lower resolution or normal fallback.
+
+<a name="game-texture-examples"></a>
+## Game texture examples: three asset recipes
+
+**Manual variations, not measured results.** Keep a flat test plane and a small version of the asset beside one reference object at the delivery camera.
+
+1. **Chipped painted steel panel (Normal + Specular/Metallic + Dirt).** Model a beveled plate and a high-poly version with dents and bolt heads; unwrap the low plate, bake Tangent Normal and AO. Make a curvature/pointiness edge mask → narrow ramp → Noise breakup, then combine with hand-painted excludes. Base Color = paint colour mixed to bare steel through the mask (Metallic 1 only on exposed metal); Roughness = paint vs steel; add cavity grime from inverted AO in crevices and dust near the floor. Pack channel maps for the target. **Check:** a moving strip light travels across paint and steel differently, chips stay at handled edges, and the panel silhouette never changes when the normal map is muted.
+2. **Brick wall with parallax option (Height + Normal + AO + Albedo).** Brick Texture + Noise gives joints and chips; turn the grayscale height into a normal by baking a subdivided copy (or a height-to-normal tool) and bake AO for mortar. Vary brick color and roughness per cell and keep mortar matte. In the engine, feed the same height into its POM material and compare at 45° and grazing angles against the normal-only fallback. **Check:** mortar looks recessed as the camera moves, tiles repeat without seams, and disabling POM leaves a clean normal-mapped wall.
+3. **Worn wooden floor (Normal + Roughness + Dirt/AO).** Build the staggered board layout as geometry (see [floors](#floor-layouts)); run grain along each board, add pores through small Bump or Normal only where close-up light shows them, and bake AO for board gaps. Use a world-space footpath mask to lower roughness and dry or desaturate traffic lanes; add dust to corners with inverted AO × Noise. **Check:** a single low grazing light breaks at each bevel, board grain turns per board, wear follows the walked path without changing the albedo everywhere, and a 3×3 tiled test shows no seam at the lowest mip.
+
+**Pass:** Each recipe holds at the delivery camera and one grazing-light view; muting a map changes only its intended property; a 3×3 tile or lowest mip has no seam. **If it fails:** muting the normal changes the silhouette or does nothing → check tangent and wiring; dirt looks painted-on → rebuild from AO, curvature and painted masks; POM swims → reduce the offset or fall back to the normal map.

@@ -1,0 +1,160 @@
+{
+  "bake": {
+    "normal_space_enum": [
+      "OBJECT",
+      "TANGENT"
+    ],
+    "properties_present": [
+      "cage_extrusion",
+      "margin",
+      "max_ray_distance",
+      "normal_b",
+      "normal_g",
+      "normal_r",
+      "normal_r",
+      "normal_space",
+      "target",
+      "type",
+      "use_clear",
+      "use_selected_to_active"
+    ]
+  },
+  "bake_run": false,
+  "blender": "5.3.1",
+  "colorspaces_checked": [
+    "Non-Color",
+    "sRGB"
+  ],
+  "nodes": {
+    "ambient_occlusion": {
+      "inputs": [
+        "Color",
+        "Distance",
+        "Normal"
+      ],
+      "kind": "ShaderNodeAmbientOcclusion",
+      "outputs": [
+        "Color",
+        "AO"
+      ]
+    },
+    "bump": {
+      "inputs": [
+        "Strength",
+        "Distance",
+        "Filter Width",
+        "Height",
+        "Normal"
+      ],
+      "kind": "ShaderNodeBump",
+      "outputs": [
+        "Normal"
+      ],
+      "properties": [
+        "height"
+      ]
+    },
+    "displacement": {
+      "inputs": [
+        "Height",
+        "Midlevel",
+        "Scale",
+        "Normal"
+      ],
+      "kind": "ShaderNodeDisplacement",
+      "outputs": [
+        "Displacement"
+      ],
+      "properties": [
+        "height",
+        "space"
+      ]
+    },
+    "geometry": {
+      "inputs": [],
+      "kind": "ShaderNodeNewGeometry",
+      "outputs": [
+        "Position",
+        "Normal",
+        "Tangent",
+        "True Normal",
+        "Incoming",
+        "Parametric",
+        "Backfacing",
+        "Pointiness",
+        "Random Per Island"
+      ]
+    },
+    "image_texture": {
+      "inputs": [
+        "Vector"
+      ],
+      "kind": "ShaderNodeTexImage",
+      "outputs": [
+        "Color",
+        "Alpha"
+      ]
+    },
+    "normal_map": {
+      "has_uv_map": true,
+      "inputs": [
+        "Strength",
+        "Color"
+      ],
+      "kind": "ShaderNodeNormalMap",
+      "outputs": [
+        "Normal"
+      ],
+      "space_enum": [
+        "TANGENT",
+        "OBJECT",
+        "WORLD",
+        "BLENDER_OBJECT",
+        "BLENDER_WORLD"
+      ]
+    },
+    "principled": {
+      "inputs": [
+        "Base Color",
+        "Metallic",
+        "Roughness",
+        "IOR",
+        "Alpha",
+        "Thin Wall",
+        "Normal",
+        "Weight",
+        "Diffuse Roughness",
+        "Subsurface Weight",
+        "Subsurface Radius",
+        "Subsurface Scale",
+        "Subsurface IOR",
+        "Subsurface Anisotropy",
+        "Specular IOR Level",
+        "Specular Tint",
+        "Anisotropic",
+        "Anisotropic Rotation",
+        "Tangent",
+        "Transmission Weight",
+        "Transmission Dispersion Scale",
+        "Transmission Dispersion Abbe Number",
+        "Coat Weight",
+        "Coat Roughness",
+        "Coat IOR",
+        "Coat Tint",
+        "Coat Normal",
+        "Sheen Weight",
+        "Sheen Roughness",
+        "Sheen Tint",
+        "Emission Color",
+        "Emission Strength",
+        "Thin Film Thickness",
+        "Thin Film IOR"
+      ],
+      "kind": "ShaderNodeBsdfPrincipled",
+      "outputs": [
+        "BSDF"
+      ]
+    }
+  },
+  "rendered": false
+}

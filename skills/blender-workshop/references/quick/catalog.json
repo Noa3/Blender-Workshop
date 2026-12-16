@@ -306,6 +306,36 @@
     "terms": ["procedural texture", "procedural material", "procedural material textures", "prozedurale textur", "prozedurales material", "texture nodes", "shader nodes", "material texture", "material textur", "material textures", "texture generation", "textur generieren", "texture bake", "texture baking", "texturen backen", "textur backen", "bake texture", "bake material", "blender texture", "blender textur", "generate texture", "wood texture node", "fabric texture node"],
     "symptoms": ["procedural texture does not export", "prozedurale textur exportiert nicht", "texture tiles visibly", "textur kachelt sichtbar"],
     "related": ["wood-species", "felt-fleece", "chapter-texturing-workflow"]
+  },
+
+  "game-texture-maps": {
+    "route": "material", "anchor": "game-texture-maps",
+    "terms": ["texture maps", "texture map", "textur maps", "game textures", "game texture", "game texture maps", "pbr maps", "pbr map", "pbr texture", "albedo map", "base color map", "metallic map", "orm map", "ao map", "ambient occlusion map", "emissive map", "opacity map", "game material maps", "texture channels", "textur kanaele", "map packing", "channel packing"],
+    "symptoms": ["texture map in wrong channel", "textur kanal falsch", "orm map channels", "packed texture looks wrong"],
+    "related": ["normal-and-specular-maps", "dirt-wear-game-masks", "parallax-game-delivery", "game-texture-examples", "chapter-texturing-workflow"]
+  },
+  "normal-and-specular-maps": {
+    "route": "material", "anchor": "normal-and-specular-maps",
+    "terms": ["normal map", "normal maps", "normalmap", "normalen map", "normalenkarte", "specular map", "specular maps", "specular", "gloss map", "glossiness", "metal roughness", "metal roughness workflow", "normal bake", "normal backen", "normalen backen", "tangent normal"],
+    "symptoms": ["normal map looks inverted", "normal map green channel", "specular map wrong", "normal map is srgb", "normalen karte falsch"],
+    "related": ["game-texture-maps", "dirt-wear-game-masks", "chapter-texturing-workflow"]
+  },
+  "dirt-wear-game-masks": {
+    "route": "material", "anchor": "dirt-wear-game-masks",
+    "terms": ["dirt map", "dirt maps", "dirt mask", "schmutz map", "schmutzmaske", "wear map", "wear mask", "edge wear", "kantenabnutzung", "grime", "weathering", "dirt", "schmutz"],
+    "symptoms": ["dirt everywhere", "schmutz überall", "edge wear floats", "kantenabnutzung falsch", "kantenabnutzung metall"],
+    "related": ["game-texture-maps", "normal-and-specular-maps", "parallax-game-delivery"]
+  },
+  "parallax-game-delivery": {
+    "route": "material", "anchor": "parallax-game-delivery",
+    "terms": ["parallax", "parallax map", "parallax mapping", "parallax occlusion", "pom", "steep parallax", "interior mapping", "height map parallax", "displacement map", "parallax shader"],
+    "symptoms": ["parallax looks flat", "parallax stretches edges", "parallax depth reverses"],
+    "related": ["game-texture-maps", "normal-and-specular-maps"]
+  },
+  "game-texture-examples": {
+    "route": "material", "anchor": "game-texture-examples",
+    "terms": ["texture example", "texture examples", "textur beispiel", "textur beispiele", "pbr example", "pbr beispiel", "pbr textur", "texture recipe", "texture recipes", "game texture example"],
+    "related": ["game-texture-maps", "normal-and-specular-maps", "floor-layouts"]
   }
 
 }

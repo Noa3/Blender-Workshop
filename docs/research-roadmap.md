@@ -59,3 +59,7 @@ Drawing registration, cross sections, profile correction, swept hair and reactio
 ### 2.5.0 — Wood, floors and cloth (partial)
 
 Wood species, floor layouts and textile families (felt/fleece, wool knit, woven cloth) and the Blender node/bake workflow are searchable; a Blender 5.3.1 node-graph probe passed for their shader graphs, with appearance not rendered or measured. See `docs/workshop-v2-status.md`.
+
+### 2.6.0 — Game texture maps (partial)
+
+Game map inventory and channel packing (base color, normal, roughness, metallic, specular/gloss, AO, height, emissive, opacity, masks), normal/specular generation, dirt/wear rules, parallax/POM delivery limits and three manual asset recipes are searchable. A Blender 5.3.1 node/bake-option probe passed without a bake or render; no measured look or target-engine POM test exists. See `docs/workshop-v2-status.md`.
