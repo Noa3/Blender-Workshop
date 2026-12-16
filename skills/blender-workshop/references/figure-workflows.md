@@ -2,6 +2,7 @@
 
 Original workshop writing by Noa3. Earlier lab measurements describe the stated fixture, not the reader’s scene.
 
+- Avatar from drawings: [head](#avatar-build) · [mouth turn](#avatar-turn) · [hair](#avatar-hair) · [acting](#avatar-acting)
 - [Functional anatomy: build the adult figure from the support up](#chapter-human-anatomy)
 - [Characters: build the person before the costume](#chapter-character-contact)
 - [Adult figure studies: stage contact, then add the effects](#chapter-adult-figure-staging)
@@ -245,3 +246,53 @@ Start the independent [adult figure and contact study](figure-workflows.md#chapt
 [349] https://docs.blender.org/manual/en/4.5/render/shader_nodes/shader/volume_scatter.html — Volume Scatter - Blender 4.5 LTS Manual
 [351] https://www.youtube.com/watch?v=TLOXzVKV_4M — condensation with geometry nodes
 [352] https://www.youtube.com/watch?v=qLfrrtJNWP8 — Plask.ai: AI mocap from Video (+ Blender workflow)
+
+<a name="avatar-build"></a>
+## Build an avatar from drawings: fit the hidden skull first
+
+**Action:** Put front and side drawings on perpendicular image empties. Align chin and eye line at the same scale. Use the back for volume and ties; reserve a three-quarter view as a blind check. Never stretch a three-quarter drawing into a profile. Mark the hair-free crown as an estimate. Block the body, then the bare head, before fitting accessories.
+
+In Blender, start with a low-count mesh circle in the horizontal plane. Extrude successive rings through chin, jaw, mouth, eyes, temples and crown. For each height record **front width, profile front limit and profile back limit**. Scale the ring across the face to the width; in depth, place its center halfway between the limits and use half their separation as radius. A narrower chin can also move forward. Keep corresponding vertices aligned; shape cheeks in the oblique view. This is a volume guide, not eyelid or mouth topology.
+
+**Pass:** Hide hair, turn to the withheld view and compare chin projection, cheek break and back of skull. Restore hair and check that the head still fits inside it. Save matching views after face, hair, costume and first smile.
+
+**If it fails:** Right width but recessed chin? Slide only the lower rings in depth. If both views miss the eyes, recheck registration before adding rings.
+
+**Visible study (00:05–01:13):** Six drawings, two rotations sampled at 24 views each, Python-defined sections and a diagram of 23 sections interpolated to 229 levels. These are example counts, not a mesh budget. Workshop check (Blender 5.3.1): four synthetic 16-point rings matched their specified widths and depth limits. The full likeness and rig remain untested.
+
+<a name="avatar-turn"></a>
+## Keep the mouth readable through a turn
+
+**Action:** Finish a neutral face with hair hidden. Compare the iris palette to the drawing without highlights, then restore one highlight layer. Lock camera distance, light and expression. Capture front, 45°, 75° and profile on both sides. Compare the visible mouth span against the cheek silhouette, not the full frontal mouth width.
+
+If the line collapses early, try a corrective shape key on a copy. Move the visible corner along the cheek, preserving the lip seal and center. Key the influence by hand for the test turn; fade it toward the front. Compare off/on at the same angle and inspect the intervening frames. Keep the effect shot-specific unless the receiver can reproduce the view dependence.
+
+**Pass:** One mouth line stays on the face without popping or exposing the far corner. Repeat with a blink and a vowel. Lashes and mouth marks should not acquire a second outline.
+
+**If it fails:** Disable outlines first. If the line returns, fix line overlap rather than widening the mouth. If the jaw silhouette is wrong even without ink, return to the head sections. Do not force a hidden corner through the profile.
+
+**Visible study (01:24–01:44, 02:52):** Iris colors, a same-angle 75° mouth comparison and restrained eye/mouth outlines. Shape keys are a workshop option, not an observed implementation.
+
+<a name="avatar-hair"></a>
+## Sweep one lock before layering the hairstyle
+
+**Action:** Pin a tie behind the ear. Shape one guide curve in front and side views; place the widest bend before drawing flyaways. Sweep a flattened bevel profile along it. Adjust point radius for the tied root, fuller middle and tapered tip; adjust tilt separately. Follow a stripe down one edge to reveal unwanted roll. Duplicate only after the silhouette works. Offset the inner lock in depth, not merely in color.
+
+Fit jacket body, hood, sleeves and collar separately. Check the collar lining from the side with the arm raised. Give hair a broad highlight and the fastener a small glint; test the silhouette with both disabled.
+
+**Pass:** At three-quarter view the lock clears the ear and raised collar. The stripe stays on the same edge through the bend; the tie stays seated when the head turns.
+
+**If it fails:** A flip in the still calls for checking curve direction and tilt. A flip only in motion calls for checking chain roll and weights. Fix clearance in the guide before adding delayed motion.
+
+**Visible study (01:56–02:26, 02:44):** A 14-point guide, varying ring width and orientation, layered locks, a separate collar and distinct highlight shapes. The bevel and stripe tests are workshop adaptations.
+
+<a name="avatar-acting"></a>
+## Test a rig with a short recognition beat
+
+**Action:** Test a head turn and stop with secondary chains muted. Check blink, gaze, brows and vowel shapes individually, then blend blink plus speech and smile plus speech. Stage a small ear cue (if present), gaze shift, head turn, hand greeting and smile in that order. Add the hair root to the head motion first, then offset successive controls toward the tip. Give a tail its own rhythm.
+
+**Pass:** In a silent preview the gaze finds the target before the hand rises. After the head settles the tip finishes, but the tie never slides. Scrub the collar crossing and both eyelid extremes. Check again at playback speed in the destination.
+
+**If it fails:** If everything moves together, separate gaze and head starts. If hair swims, remove delay at the root and shorten downstream offsets. If a vowel opens a blink, isolate shared shape-key vertices before changing timing.
+
+**Visible study (03:00–03:24, 03:56):** The slides report seven bones per ponytail, about 0.062 s between neighbors and 32 tail bones. The reaction chart labels ear 0.12 s, gaze 0.25 s, face 0.73 s, hand 1.35 s, smile 2.10 s. Use the order, not a fixed frame count. The diagram does not establish a physics solver, rig format or export support.

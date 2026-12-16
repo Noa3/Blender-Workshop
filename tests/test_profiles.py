@@ -20,6 +20,19 @@ class ProfilesTest(unittest.TestCase):
         self.assertEqual(run.returncode, code, run.stderr.decode())
         return (run.stderr if code else run.stdout).decode()
 
+    def test_avatar_build_and_turn_diagnostics(self):
+        for query, target in (('Wie kann ich einen Avatar erstellen?', 'avatar-build'),
+                              ('create an anime avatar', 'avatar-build'),
+                              ('Mund verschwindet im Profil', 'avatar-turn'),
+                              ('ponytail twists at the tip', 'avatar-hair'),
+                              ('avatar shading', 'soft-vrm')):
+            with self.subTest(query=query):
+                self.assertTrue(self.cli('find', '--', query).startswith(f'Section: {target} |'))
+        for entry in ('avatar-build', 'avatar-turn', 'avatar-hair', 'avatar-acting'):
+            section = self.cli('section', entry)
+            self.assertIn('**Pass:**', section)
+            self.assertIn('**If it fails:**', section)
+
     def test_find_delivery_profile_and_read_its_acceptance_checks(self):
         text = self.cli('find', '--profile', 'cinematic', '--', 'delivery budget')
         self.assertTrue(text.startswith('Section: production-profiles |'), text)

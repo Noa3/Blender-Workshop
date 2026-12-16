@@ -47,3 +47,9 @@ Version research: `workshop.py caps` probed the official 4.5.17 LTS and 5.2.5 LT
 
 Gates: 67 tests; citations 133/133 strict; bundle safe, 50 files, zip `sha256:a8dde8e5b00a8b84810f69214e4a01d92445d53581102a417751f0ceddb6159d` reproduced by two builds; entry reply 1,257 tokens. Still open: an independent reviewer pass on 2.2/2.3 once the delegation route works. No publication.
 
+## 2026-12-15 — 2.4.0 local avatar study
+
+Visible source: supplied Japanese explainer 金髪と波のしっぽ (SHA-256 `104c2879c851903de4d190cf4b475737ab329cbcb6736ff1375755ea1437af20`), sampled frames and on-screen text, not a source project or a verified Blender recording. No source media included. Reference set 00:05/00:26; Python and depth 00:36–01:13; iris and mouth 01:24–01:44; hair and clothes 01:56–02:34; highlights and lines 02:44–02:52; rig and vowel slides 03:00–03:24; timing chart 03:56. See `avatar-build`, `avatar-turn`, `avatar-hair`, `avatar-acting` in figure-workflows.md.
+
+Reproduced: `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P docs/evidence/avatar_sections.py` on 5.3.1: four synthetic sections, 48 quads, width/depth checks passed. Untested: complete model, shape keys, hair, playback and export. 68 tests passed in the system Python environment. Isolated install safe, 50 files, ZIP SHA-256 `aed4f1d46a62850ab4c678bd09ce71286b9b200c4785d7b007ddcc3aa190ac63`. No publication.
+

@@ -6,6 +6,8 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 ## Chapters
 
+**Avatar from drawings:** [Fit the skull](figure-workflows.md#avatar-build) · [Check the mouth in profile](figure-workflows.md#avatar-turn) · [Build a lock of hair](figure-workflows.md#avatar-hair) · [Stage a reaction](figure-workflows.md#avatar-acting)
+
 **[Modeling and made objects](modeling.md):** [Choose a modeling tool by the failure it solves](modeling.md#chapter-tool-and-style-decisions) · [Form, topology, UVs and baking](modeling.md#chapter-modeling) · [Build and check a functional mesh](modeling.md#chapter-modeling-checks) · [Manufactured objects, miniatures and soft goods](modeling.md#chapter-made-objects) · [A quality brief you can test](modeling.md#chapter-quality-brief)
 
 **[Architecture and Geometry Nodes](spaces.md):** [Plan the shot before finishing the building](spaces.md#chapter-scene-and-architecture) · [Procedural environments that remain art-directable](spaces.md#chapter-environment-generators) · [Geometry Nodes: from one element to a system](spaces.md#chapter-geometry-nodes) · [Curves, instances and space that must stay empty](spaces.md#chapter-spacing-field-study) · [Build the walk before the skyline](spaces.md#chapter-city-and-nextgen)

@@ -243,6 +243,28 @@
     "symptoms": ["render finished but unproven", "skript fertig aber unbewiesen", "cannot judge my own render", "looks flat after many passes", "verbessert sich nicht"],
     "related": ["production-profiles", "build-spec", "chapter-cinema-and-delivery"]
   },
+  "avatar-build": {
+    "route": "model", "anchor": "avatar-build",
+    "terms": ["avatar", "avatar erstellen", "avatar modellieren", "avatar bauen", "avatar erstellen aus zeichnungen", "create an avatar", "create an anime avatar", "avatar from drawings", "kopf aus referenzen", "head cross sections"],
+    "related": ["avatar-turn", "avatar-hair", "avatar-acting"]
+  },
+  "avatar-turn": {
+    "route": "anime", "anchor": "avatar-turn",
+    "terms": ["avatar mouth", "mund im profil", "mouth foreshortening", "profile mouth"],
+    "symptoms": ["mund verschwindet profil", "mouth disappears profile"],
+    "related": ["avatar-build", "face-shadow", "avatar-acting"]
+  },
+  "avatar-hair": {
+    "route": "model", "anchor": "avatar-hair",
+    "terms": ["avatar hair", "avatar haare", "ponytail", "twin tails", "zopf", "haarsträhne", "hair lock"],
+    "symptoms": ["ponytail twists", "zopf verdreht"],
+    "related": ["avatar-acting", "avatar-build"]
+  },
+  "avatar-acting": {
+    "route": "animation", "anchor": "avatar-acting",
+    "terms": ["avatar animation", "avatar animieren", "avatar rig", "avatar mimik", "ponytail delay", "recognition beat", "zopf nachlauf"],
+    "related": ["avatar-hair", "avatar-turn"]
+  },
   "version-compat": {
     "route": "render", "anchor": "version-compat", "diagnostic": true,
     "terms": ["blender version", "which blender version", "welche blender version", "version compatibility", "versionskompatibilitaet", "lts", "capabilities", "eevee next", "blender eevee next", "composite node", "compositing node group", "node tree", "use auto smooth", "thin wall", "random walk legacy", "skript nach update kaputt", "script broke after update", "mixrgb"],
