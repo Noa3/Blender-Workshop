@@ -53,3 +53,8 @@ Visible source: supplied Japanese explainer 金髪と波のしっぽ (SHA-256 `1
 
 Reproduced: `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P docs/evidence/avatar_sections.py` on 5.3.1: four synthetic sections, 48 quads, width/depth checks passed. Untested: complete model, shape keys, hair, playback and export. 68 tests passed in the system Python environment. Isolated install safe, 50 files, ZIP SHA-256 `aed4f1d46a62850ab4c678bd09ce71286b9b200c4785d7b007ddcc3aa190ac63`. No publication.
 
+## 2026-12-16 — 2.5.0 wood, floor and cloth materials
+
+Workshop-authored material guidance, not a cited research dossier: six focused materials.md sections (`wood-species`, `floor-layouts`, `felt-fleece`, `wool-knit`, `woven-cloth`, `material-textures`), six catalog entries and five subject rows. Each section has Action, Pass and If-it-fails text; the text distinguishes design guidance from measured data.
+
+Node probe: `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P docs/evidence/materials_probe.py` on Blender 5.3.1 built the five shader graphs (Principled inputs Sheen Weight/Roughness/Tint and Wave directions present) without saving a .blend; output in `docs/evidence/materials-2.5.0.json`. No render or measured look was produced: appearance checks remain on the reader's build. 69 tests passed in the system Python environment; citations 133/133 strict; isolated install safe, 50 files, ZIP SHA-256 `1ff4faba58de325fdea5c541dadbe8076f67bca6467b9b97581b4e7cb2ebd2f7`. Retrieval replay in `docs/evidence/retrieval-2.5.0.json`: entry 684 body / 1,257 full tokens (staging path changes counts by a few tokens); new `find` stdout ranges 456–681 tokens. No publication.

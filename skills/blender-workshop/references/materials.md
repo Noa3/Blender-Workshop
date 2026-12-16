@@ -8,6 +8,12 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Relief, surface history, glass and transmitted light](#chapter-optical-surfaces)
 - [Worn surfaces, secondary motion and the final composite](#chapter-wear-and-finishing)
 - [Skin looks like plastic: read the ear first](#skin-plastic)
+- [Wood species: grain, pores and finish](#wood-species)
+- [Floors: layout, joints and wear decide the read](#floor-layouts)
+- [Felt and fleece: matted fibers, not a weave](#felt-fleece)
+- [Wool knit: columns, loops and stretch](#wool-knit)
+- [Woven cloth: warp, weft and slubs](#woven-cloth)
+- [Material textures: generate once, inspect everywhere](#material-textures)
 
 <a name="chapter-materials-light"></a>
 
@@ -262,3 +268,78 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 **Pass:** In the workshop's 5.3.0 fixture (median ear chord 2.5 mm), backlit Weight 0→1 raised the ear interior from 66.5 to 165.3 display luma while the forehead glint held its width; with scattering off, a white rim line still appears — a rim is not through-light. A front-lit ear may legitimately stay dark. Shortening Scale 10→3 mm rewarmed the ear (R−G 15.6→64.4 codes) while cooling the cheek.
 
 **If it fails:** Ear a flat disc or cheek plane missing in clay → fix form before shading. Ear pale and cheek flooding red → shorten travel distance. Glint too tight → change exactly one: the roughness floor widened it 13.8→19.8 px, doubling the light 19.8→30.3 px (workshop 5.3.0 fixture). Thin Wall (5.2 and later; absent in 4.5) assumes zero thickness and ignores Method/Radius/Scale. The Scale readings above come from 5.3, after 5.2 changed Random Walk radius scaling; re-render before porting them to 4.5 or to a file converted to Random Walk (Legacy). glTF core carries no skin-scattering field: bake unlit pigment, roughness and tangent normal, and rebuild the transport in the receiver (full readings: `docs/research/realistic-skin.md` in the workshop repo).
+
+<a name="wood-species"></a>
+## Wood species: grain, pores and finish
+
+**Action:** Identify timber on the actual board or furniture part by **grain direction, ring spacing, pore and ray visibility, figure and finish**, not by a generic brown color. Lock camera and exposure, add a grazing strip light, and keep one object as the control. In Blender, give each species its own swatch; do not stretch one "wood" material across oak, walnut and pine.
+
+| Species | What reads at arm's length | Grain and pores | Start finish (test your render) |
+|---|---|---|---|
+| **Oak** | warm mid-brown; bold cathedral grain and pale ray flecks on quarter-sawn faces | ring-porous, large open pores; strong figure | oiled or waxed: satin, pores visible under grazing light |
+| **Walnut** | dark chocolate to grey-brown; calmer, sometimes wavy figure | semi-ring-porous, medium pores; tight grain | satin oil or lacquer; broad highlight |
+| **Pine / spruce** | pale yellow to amber; knots and resin streaks | softwood; wide light/dark growth bands; dents easily | matte oil or wax, or thin lacquer; show softness |
+| **Maple / birch** | cream to pale honey; subtle curl | diffuse-porous, tiny pores; fine close grain | satin clear finish; restrained stripe contrast |
+| **Cherry** | warm red-brown that darkens with light | diffuse-porous, small pores; smooth grain | oil or satin; gentle sheen |
+| **Teak** | golden to dark brown streaks; slightly oily | medium open grain, alternating bands | oiled semi-matte; water beads |
+
+**Build it in Blender:** Texture Coordinate (UV for a mapped board, Object for a repeated swatch) → Mapping. Run the long grain along the board's local Y (or UV V). Stretched Noise with low scale along the grain gives long fibers; a low-distortion Wave band across it supplies growth lines; a second coarse Noise per board shifts color and tint. Use separate ColorRamp ranges for heartwood/sapwood and finish, roughening the surface with a low-contrast Roughness ramp. Pores: small-scale Noise/Voronoi → low Strength Bump; keep knots sparse and shape them from a separate mask. End grain needs a different projection: a long-grain material wrapped around a cut end reads as painted stripes. Image scans need tileable albedo, roughness and normal/height maps; align grain on each board and hide the repeat at joints.
+
+**Pass:** At arm's length and at delivery distance, two adjacent boards look like one species without being copies; grain follows length; pores and ray flecks show in grazing light; finish is judged from highlight width and roughness, not just a darker color. **If it fails:** uniform stripes → add distortion and vary the cut per board; marble look → reduce distortion and large color contrast; plastic → raise roughness and remove coat; grain across the ends → remap coordinates or use an end-grain material; wrong species → compare ring spacing and pore/ray shape with a photo of that species.
+
+<a name="floor-layouts"></a>
+## Floors: layout, joints and wear decide the read
+
+**Action:** Fix scale before texture. Measure one foot, door frame or known tile from the reference and set plank width, tile module, joint width and room axes. A floor is geometry plus material; a flat quadrilateral with a brick texture is not enough for a foreground floor. Check the floor from standing eye height and in the final camera.
+
+| Floor type | Layout and geometry | Material and wear check |
+|---|---|---|
+| **Plank floor** (boards, laminate) | parallel boards, staggered end joints; start around 12–20 cm wide and 1.2–2.4 m long; small chamfer or 1–3 mm gap | grain runs along each board; each board varies slightly in color and roughness; wear at doors and the walked path |
+| **Parquet / herringbone** | small blocks laid at 90° in herringbone or basket pattern; bevel every block; grain turns with each block | per-block grain direction and end joints; pattern scale relative to foot; joints break reflection |
+| **Tile / stone slab** | grid aligned to the walls; real grout recess (not only bump); slightly varied tile height and edge chips | per-tile color and roughness; grout is matte and recessed; terrazzo aggregates read as embedded chips |
+| **Carpet / felt-like mat** | thick soft plane with rolled edge; no hard grid; compressed footpath | matte, high roughness, sheen or nap; see [felt and fleece](#felt-fleece) |
+
+**Build it in Blender:** For a hero floor, model one board or tile with a beveled edge and instance it in a staggered array (Geometry Nodes or array modifiers); vary UV offset, rotation and roughness with per-instance random. Brick Texture can draw a mortar or plank mask on a distant flat floor, but it cannot give a beveled silhouette or break a grazing reflection; keep it for background or pair it with real joint geometry. Rotate the Mapping vector with the floor plane (do not map a floor onto a wall). For tile, vary per-tile color and roughness; for terrazzo, mask aggregate cells inside the slab. Always inspect a floor corner, threshold and edge against a reference object.
+
+**Pass:** Under one fixed grazing light, joint edges catch a highlight and break reflections; every plank or block has its own grain direction; the module reads correctly at a foot and door; no obvious repeated tile; a threshold or edge shows real depth. **If it fails:** wallpaper look → add bevels, joint recess and per-board variation; swimming pattern in a camera move → use stable UV or object coordinates; wrong size → check against the reference foot or door; herringbone grain runs straight → rotate grain with each block; too clean → add roughness variation, edge chips and walked-path wear; parallax at a joint → model the recess instead of bump only.
+
+<a name="felt-fleece"></a>
+## Felt and fleece: matted fibers, not a weave
+
+**Action:** Choose felt or fleece when the reference shows a dense nonwoven mat: no warp/weft grid, soft thick folds and fuzzy cut edges. Lock the camera; light with a grazing strip plus a low rim light to expose the nap. First give the object real thickness (Solidify or a modeled shell) and rounded edges; then shade.
+
+- **Felt:** pressed matted fibers, an even matte surface. Cut edges stay crisp but show a fine halo; folds are thick and rounded.
+- **Fleece:** loftier and softer, with irregular tufts, slight pilling and a brighter grazing halo.
+
+**Build it in Blender:** Principled BSDF with a dyed base color; add low-contrast large Noise for mottling. Keep the surface matte (start at high roughness) and use **Sheen Weight**, **Sheen Roughness** and a slightly lighter **Sheen Tint** for the soft grazing response (check the socket names on your Blender build). Layer two Noise scales into Bump: larger soft clumps and very fine fiber micro-bump; keep bump distance small. For a close hero edge, add sparse short hair curves or a modeled fuzz ring only where the silhouette needs fibers; do not cover the whole form in fur. Do not use Brick/Wave weave grids, a hard coat or alpha fading. A scanned felt albedo/normal pair is fine if it tiles; align its scale to the object and hide seams.
+
+**Pass:** In the delivery camera, grazing light gives a soft bright halo and visible fuzz on the silhouette; moving the light shifts the sheen instead of producing a hard plastic highlight; the edge has thickness and the fold is soft; at thumbnail size the form is a simple muted mass, not sparkling noise. **If it fails:** reads as velvet → remove directional anisotropy and reduce sheen contrast; reads as woven cloth → delete the repeat grid and lower pattern contrast; looks plastic → raise roughness, lower coat, add sheen; no fuzz visible → add thickness and a sparse curve/edge halo; noisy speckle → reduce micro-bump and color contrast; shimmer in motion → lower bump contrast or bake/filter at distance.
+
+<a name="wool-knit"></a>
+## Wool knit: columns, loops and stretch
+
+**Action:** Recognise the construction before adding fuzz: stockinette is columns of V-shaped loops; ribbing has alternating raised and recessed columns; cables are crossing braids. Count stitches or estimate pitch from a known body width and match stitch size to the camera. Knit columns run along the garment's length and must follow its panels, not a world-space projection. Decide where the garment stretches (elbow, knee, shoulder) before calling the pattern done.
+
+**Build it in Blender:** Unwrap the garment panel with the stitch columns along V. Texture Coordinate (UV) → Mapping; a Wave band or Brick offset at stitch pitch gives columns/ribs; a skewed second Wave or low-detail Noise can suggest loop heads and yarn irregularity. Use a low-contrast ColorRamp, shallow Bump and high roughness; add a modest Principled **Sheen Weight/Roughness** for the wool halo. On chunky knits, model a repeatable stitch or column with curves or beveled geometry and instance it, or sculpt the main ribs; silhouette loops matter more than shader micro-detail. Add sparse short fuzz curves where close-up light catches the sleeve, and vary yarn thickness slightly to avoid a printed grid. Keep cables and ribs in the UV/geometry, not only in Bump.
+
+**Pass:** At delivery distance the columns run continuously down the garment and remain legible over a bent elbow; a moving light shows a soft yarn halo, not a plastic glint; stitch size matches the zipper, button or body width; seams keep column direction; fuzz is visible only on close silhouettes. **If it fails:** pattern stretches at a bend → fix UV layout or model the yarn; pattern swims while the body moves → repack UVs or bind to the garment; too regular → vary stitch spacing, yarn thickness and Bump; too shiny → raise roughness and use sheen, not coat; looks like corduroy → restore V-loop direction and soft halo; pattern disappears at distance → increase stitch contrast or scale slightly, or add a modeled rib silhouette.
+
+<a name="woven-cloth"></a>
+## Woven cloth: warp, weft and slubs
+
+**Action:** Identify the weave and thread pitch. Plain weave (canvas, muslin) crosses warp and weft over-under; twill (denim) makes diagonal wales; linen shows irregular thick/thin slubs and creases; satin has long floats and directional gloss. Warp runs along the garment length; rotate the panel, not the shader, when the grain must change. Judge the weave at the closest camera distance and its color and folds at delivery distance.
+
+**Build it in Blender:** UV or Object coordinates → Mapping; feed two Wave bands rotated 90° to each other (warp and weft), multiply them for color variation and Bump, and add stretched Noise along the threads for slubs. Keep thread pitch matched to real scale: the close-up should show individual crossings, while the wide shot should read as cloth, not a checkerboard. Use high roughness and only gentle Sheen for cotton/linen; use Anisotropic/Tangent controls only for satin-like gloss, not as a default cloth highlight. Model folds, hems, seams, loose threads and thickness in geometry; normals do not give an edge. Tiled scans need a 3×3 seam check on albedo, roughness and normal; bake tileable maps for an engine that cannot sample Blender's procedural nodes.
+
+**Pass:** In close-up the crossed threads read with slight irregularity and the correct warp direction; at delivery distance the pattern settles into folds and color; grazing light shows weave without moiré; seams align and the edge has thickness; cloth hangs from gravity, not a solid shell. **If it fails:** moiré or shimmer in motion → lower micro-contrast or bake/filter at distance; flat paper look → add thickness and folds; checkerboard too regular → uneven thread pitch and stretched-noise slubs; denim reads as canvas → add diagonal twill and worn indigo on high points; linen too noisy → separate coarse slubs from fine threads; pattern floats over folds → fix UVs or use a triplanar/object mapping only where appropriate.
+
+<a name="material-textures"></a>
+## Material textures: generate once, inspect everywhere
+
+**Action:** Separate authoring from delivery. Live procedural materials are for Blender renders; bake a material before it goes to a game engine or shared asset. First fix world scale and orientation, then choose UV (garments, unique props) or Object/Generated coordinates (boards, repeated swatches). A texture is not a synonym for bump: base color, roughness, height and normal answer different questions.
+
+**Node toolkit (verified on 5.3.1; confirm sockets on your build):** Texture Coordinate → Mapping sets orientation and anisotropic scale. Noise Texture gives irregular color, pores, slubs and mottling. Wave Texture (Bands or Rings, with Distortion) makes growth rings, ribs and thread bands. Voronoi Texture (Distance, Color, Distance to Edge) makes cells, aggregate or pores. Brick Texture draws a plank/tile/mortar mask, not geometry. ColorRamp, Mix/Multiply and Bump connect them; Normal Map converts image normals; Principled BSDF **Sheen Weight/Roughness/Tint**, **Coat**, **Anisotropic** and **Roughness** carry the finish. Keep base color, roughness and height on separate chains; never drive all three from the same mask at equal strength.
+
+**Bake and portability:** Select an Image Texture node as the bake target and bake in Cycles: Base Color to an sRGB image; Roughness, Metallic, Height and Normal to Non-Color images. Emission bake captures procedural masks; tangent-space normal maps need matching UVs. Check image padding, pack the files and test a 3×3 repeat of each map. glTF carries image PBR maps, not arbitrary Blender procedural nodes; rebuild or bake sheen/anisotropy where the target supports it. `scripts/workshop.py caps` reports what the installed Blender offers; `docs/evidence/materials-2.5.0.json` records the node check for this pass.
+
+**Pass:** Each new swatch (wood, floor, felt, wool, woven) holds at close-up, delivery distance and far view: no visible tiling seam, no moiré on a moving camera, grain and threads follow the part, and a grazing light reveals the intended bump or sheen. A baked copy matches the procedural look in the target viewer. **If it fails:** visible repeat → randomize mapping or make tiles seamless; shimmer → reduce micro-contrast or resolution, or filter the bake; flat → check roughness and bump scale before adding more noise; wrong behavior in the engine → rebuild from baked maps, do not expect procedural nodes to transfer; missing sockets → check Blender version and node names with `caps`.

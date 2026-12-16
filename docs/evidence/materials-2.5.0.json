@@ -1,0 +1,142 @@
+{
+  "blender": "5.3.1",
+  "materials": {
+    "felt-fleece": {
+      "links": 7,
+      "material": "Probe_Felt",
+      "missing_principled_inputs": [],
+      "node_types": [
+        "ShaderNodeBsdfPrincipled",
+        "ShaderNodeBump",
+        "ShaderNodeOutputMaterial",
+        "ShaderNodeTexCoord",
+        "ShaderNodeTexNoise",
+        "ShaderNodeTexNoise",
+        "ShaderNodeValToRGB"
+      ],
+      "sheen": {
+        "Sheen Roughness": 0.5,
+        "Sheen Weight": 0.5
+      }
+    },
+    "floor-layouts": {
+      "links": 8,
+      "material": "Probe_Floor_Brick",
+      "missing_principled_inputs": [],
+      "node_types": [
+        "ShaderNodeBsdfPrincipled",
+        "ShaderNodeBump",
+        "ShaderNodeMath",
+        "ShaderNodeOutputMaterial",
+        "ShaderNodeTexBrick",
+        "ShaderNodeTexCoord",
+        "ShaderNodeTexNoise"
+      ],
+      "sheen": {
+        "Sheen Roughness": 0.5,
+        "Sheen Weight": 0.0
+      }
+    },
+    "wood-species": {
+      "links": 10,
+      "material": "Probe_Wood_Oak",
+      "missing_principled_inputs": [],
+      "node_types": [
+        "ShaderNodeBsdfPrincipled",
+        "ShaderNodeBump",
+        "ShaderNodeMapping",
+        "ShaderNodeMath",
+        "ShaderNodeOutputMaterial",
+        "ShaderNodeTexCoord",
+        "ShaderNodeTexNoise",
+        "ShaderNodeTexWave",
+        "ShaderNodeValToRGB"
+      ],
+      "sheen": {
+        "Sheen Roughness": 0.5,
+        "Sheen Weight": 0.0
+      }
+    },
+    "wool-knit": {
+      "links": 8,
+      "material": "Probe_Wool_Knit",
+      "missing_principled_inputs": [],
+      "node_types": [
+        "ShaderNodeBsdfPrincipled",
+        "ShaderNodeBump",
+        "ShaderNodeMapping",
+        "ShaderNodeOutputMaterial",
+        "ShaderNodeTexCoord",
+        "ShaderNodeTexNoise",
+        "ShaderNodeTexWave",
+        "ShaderNodeValToRGB"
+      ],
+      "sheen": {
+        "Sheen Roughness": 0.55,
+        "Sheen Weight": 0.45
+      }
+    },
+    "woven-cloth": {
+      "links": 9,
+      "material": "Probe_Woven_Cloth",
+      "missing_principled_inputs": [],
+      "node_types": [
+        "ShaderNodeBsdfPrincipled",
+        "ShaderNodeBump",
+        "ShaderNodeMath",
+        "ShaderNodeOutputMaterial",
+        "ShaderNodeTexCoord",
+        "ShaderNodeTexWave",
+        "ShaderNodeTexWave",
+        "ShaderNodeValToRGB"
+      ],
+      "sheen": {
+        "Sheen Roughness": 0.5,
+        "Sheen Weight": 0.25
+      }
+    }
+  },
+  "principled_inputs": [
+    "Alpha",
+    "Anisotropic",
+    "Anisotropic Rotation",
+    "Base Color",
+    "Coat IOR",
+    "Coat Normal",
+    "Coat Roughness",
+    "Coat Tint",
+    "Coat Weight",
+    "Diffuse Roughness",
+    "Emission Color",
+    "Emission Strength",
+    "IOR",
+    "Metallic",
+    "Normal",
+    "Roughness",
+    "Sheen Roughness",
+    "Sheen Tint",
+    "Sheen Weight",
+    "Specular IOR Level",
+    "Specular Tint",
+    "Subsurface Anisotropy",
+    "Subsurface IOR",
+    "Subsurface Radius",
+    "Subsurface Scale",
+    "Subsurface Weight",
+    "Tangent",
+    "Thin Film IOR",
+    "Thin Film Thickness",
+    "Thin Wall",
+    "Transmission Dispersion Abbe Number",
+    "Transmission Dispersion Scale",
+    "Transmission Weight",
+    "Weight"
+  ],
+  "rendered": false,
+  "wave_properties": [
+    "wave_type",
+    "bands_direction",
+    "rings_direction",
+    "wave_profile"
+  ]
+}

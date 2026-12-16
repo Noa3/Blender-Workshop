@@ -92,3 +92,7 @@ The install check replaces only GitHub tree/blob transport with bytes from the w
 ## 2.4.0 — avatar entries
 
 `docs/evidence/retrieval-2.4.0.json` compares the 1.1.0 legacy route to the local 2.4.0 scoped route. Full entry 1938 → 1254 tokens; face task including entry 11799 → 1499. Separate CLI stdout only (`o200k_base`): `find -- 'Avatar erstellen'` 393 tokens; `find -- 'Mund verschwindet im Profil'` 312. Neither query requires the whole figure chapter.
+
+## 2.5.0 — material entries
+
+The 2.5.0 pass added no files (the bundle remains at 50) and added six catalog entries with section anchors in `references/materials.md`. The full replay is `docs/evidence/retrieval-2.5.0.json`; entry body is 684 tokens and the full `skill_view` entry 1,257 tokens (path-dependent by a few tokens; prior file 1,254). Measured CLI stdout (`o200k_base`): `find -- 'Welche Holzarten gibt es?'` 681 tokens, `'Holz Boden Dielen'` 632, `'Filz Material'` 489, `'Wolltextur Pullover stricken'` 456, `'Stoffarten Leinen und Denim'` 460, `'Prozedurale Textur in Blender generieren'` 577. `section wood-species` is 711 tokens and `section felt-fleece` 496. Those counts are deterministic stdout, not model billing or cache data.

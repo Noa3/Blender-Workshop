@@ -33,6 +33,32 @@ class ProfilesTest(unittest.TestCase):
             self.assertIn('**Pass:**', section)
             self.assertIn('**If it fails:**', section)
 
+    def test_material_routes_cover_wood_floor_and_fabrics(self):
+        cases = (
+            ('Welche Holzarten gibt es?', 'wood-species'),
+            ('Eiche Maserung Textur', 'wood-species'),
+            ('Holz Boden Dielen', 'floor-layouts'),
+            ('Parkett oder Fischgräte', 'floor-layouts'),
+            ('Filz Material', 'felt-fleece'),
+            ('Wolltextur Pullover stricken', 'wool-knit'),
+            ('Stoffarten Leinen und Denim', 'woven-cloth'),
+            ('Prozedurale Textur in Blender generieren', 'material-textures'),
+        )
+        for query, target in cases:
+            with self.subTest(query=query):
+                text = self.cli('find', '--', query)
+                self.assertTrue(text.startswith(f'Section: {target} | Route: material'), text[:120])
+                self.assertIn('**Pass:**', text)
+                self.assertIn('**If it fails:**', text)
+                self.assertLess(len(text), 3200)
+        for query, chapter in (('wood', 'materials.md#wood-species'),
+                               ('floor', 'materials.md#floor-layouts'),
+                               ('felt', 'materials.md#felt-fleece'),
+                               ('knit', 'materials.md#wool-knit'),
+                               ('woven', 'materials.md#woven-cloth')):
+            with self.subTest(subject=query):
+                self.assertIn(f'Read: references/{chapter}', self.cli('subject', query))
+
     def test_find_delivery_profile_and_read_its_acceptance_checks(self):
         text = self.cli('find', '--profile', 'cinematic', '--', 'delivery budget')
         self.assertTrue(text.startswith('Section: production-profiles |'), text)

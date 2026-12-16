@@ -27,7 +27,7 @@ Baseline: `main` at `e3b8010` (reviewed tree `203c10f8dda714ec41b39bbb3861aec987
 | Simulation (cloth/fluid/fire/rigid), temporal-stability tests | partial (tide-register, deformation) | P1 |
 | Lighting/render depth: volumetrics, HDRI, light groups, Cryptomatte, OpenEXR, comp/grade | partial (colour management in metal lab) | P1 |
 | AI-assisted asset creation, photogrammetry, splats, cleanup/retopo evaluation | missing | P1 |
-| Western cartoon, painterly/watercolor, claymation, felt/plush, cyberpunk/steampunk, horror, abstract | missing | P2 |
+| Western cartoon, painterly/watercolor, claymation, plush, cyberpunk/steampunk, horror, abstract | partial (wood/floor/cloth guide added 2.5.0; plush and other styles missing) | P2 |
 | Runtime capability detection for installed Blender/extensions | missing | P2 |
 | 14-task visual benchmark suite with fixed cameras/seeds | 4 tasks exist (mirror, face, metal, Godot outline) | P1, list below |
 
@@ -55,3 +55,7 @@ Baseline: `main` at `e3b8010` (reviewed tree `203c10f8dda714ec41b39bbb3861aec987
 ### 2.4.0 — Avatar construction (partial)
 
 Drawing registration, cross sections, profile correction, swept hair and reaction timing are searchable. Synthetic ring construction passed; the next check is a posed turn with lips, hair and collar visible together. See `docs/workshop-v2-status.md`.
+
+### 2.5.0 — Wood, floors and cloth (partial)
+
+Wood species, floor layouts and textile families (felt/fleece, wool knit, woven cloth) and the Blender node/bake workflow are searchable; a Blender 5.3.1 node-graph probe passed for their shader graphs, with appearance not rendered or measured. See `docs/workshop-v2-status.md`.

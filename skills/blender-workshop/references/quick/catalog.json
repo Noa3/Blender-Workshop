@@ -270,5 +270,42 @@
     "terms": ["blender version", "which blender version", "welche blender version", "version compatibility", "versionskompatibilitaet", "lts", "capabilities", "eevee next", "blender eevee next", "composite node", "compositing node group", "node tree", "use auto smooth", "thin wall", "random walk legacy", "skript nach update kaputt", "script broke after update", "mixrgb"],
     "symptoms": ["enum not found", "has no attribute node tree", "id properties not supported", "welche version kann was", "script fails on new blender", "skript laeuft nicht mehr", "composite node missing"],
     "related": ["manga-ink", "skin-plastic", "engine-matrix"]
+  },
+  "wood-species": {
+    "route": "material", "anchor": "wood-species",
+    "terms": ["wood", "holz", "holzart", "holzarten", "holzsorte", "wood grain", "wood texture", "holz textur", "holztextur", "eiche", "oak", "walnuss", "walnut", "kiefer", "pine", "fichte", "spruce", "ahorn", "maple", "birke", "birch", "kirsche", "cherry", "teak", "timber"],
+    "symptoms": ["wood grain looks like marble", "holz sieht wie marmor aus", "wood grain wrong direction", "maserung falsche richtung"],
+    "related": ["floor-layouts", "material-textures", "chapter-texturing-workflow"]
+  },
+  "floor-layouts": {
+    "route": "material", "anchor": "floor-layouts",
+    "terms": ["floor", "flooring", "boden", "bodenbelag", "boden arten", "bodenarten", "wood floor", "holz boden", "holzboden", "plank floor", "planks", "dielen", "dielenboden", "parkett", "parquet", "herringbone", "fischgraete", "fischgräte", "fliesen", "floor tiles", "tiles", "terrazzo", "teppich", "carpet", "rug"],
+    "symptoms": ["floor pattern swims", "boden muster schwimmt", "floor looks flat", "boden wirkt flach"],
+    "related": ["wood-species", "felt-fleece", "material-textures"]
+  },
+  "felt-fleece": {
+    "route": "material", "anchor": "felt-fleece",
+    "terms": ["felt", "filz", "fils", "fleece", "filz material", "filz textur", "filztextur", "felt texture", "felt material", "nonwoven", "non woven", "matted fibers"],
+    "symptoms": ["felt looks woven", "filz sieht aus wie stoff", "felt looks like plastic", "filz glänzt wie plastik"],
+    "related": ["wool-knit", "woven-cloth", "floor-layouts", "material-textures"]
+  },
+  "wool-knit": {
+    "route": "material", "anchor": "wool-knit",
+    "terms": ["wool", "wolle", "wolltextur", "wool texture", "knit", "knitted", "knitting", "stricken", "strick", "strickmuster", "pullover", "sweater", "rib knit", "rippstrick", "stockinette", "zopfmuster", "cable knit"],
+    "symptoms": ["knit pattern stretches", "strickmuster verzieht sich", "wool looks plastic", "wolle glänzt wie plastik"],
+    "related": ["felt-fleece", "woven-cloth", "material-textures"]
+  },
+  "woven-cloth": {
+    "route": "material", "anchor": "woven-cloth",
+    "terms": ["woven", "woven cloth", "weave", "weave pattern", "webstoff", "gewebe", "gewebe textur", "stoff", "stoffart", "stoffarten", "stoff arten", "fabric", "fabric types", "cloth texture", "cloth material", "textil", "textile", "leinen", "linen", "canvas", "baumwolle", "cotton", "denim", "twill", "koeper", "satin"],
+    "symptoms": ["cloth looks like paper", "stoff sieht aus wie papier", "weave shimmers", "webmuster flimmert"],
+    "related": ["felt-fleece", "wool-knit", "material-textures"]
+  },
+  "material-textures": {
+    "route": "material", "anchor": "material-textures",
+    "terms": ["procedural texture", "procedural material", "procedural material textures", "prozedurale textur", "prozedurales material", "texture nodes", "shader nodes", "material texture", "material textur", "material textures", "texture generation", "textur generieren", "texture bake", "texture baking", "texturen backen", "textur backen", "bake texture", "bake material", "blender texture", "blender textur", "generate texture", "wood texture node", "fabric texture node"],
+    "symptoms": ["procedural texture does not export", "prozedurale textur exportiert nicht", "texture tiles visibly", "textur kachelt sichtbar"],
+    "related": ["wood-species", "felt-fleece", "chapter-texturing-workflow"]
   }
+
 }
