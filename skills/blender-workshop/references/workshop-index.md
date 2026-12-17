@@ -6,6 +6,16 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 ## Chapters
 
+**Body and face:** [Human production](figure-workflows.md#human-production) · [Proportions](figure-workflows.md#human-proportions) · [Reference fit](figure-workflows.md#human-reference-fit) · [Anatomy](figure-workflows.md#human-anatomy) · [Variation](figure-workflows.md#human-variation) · [Face realism](figure-workflows.md#human-face-realism) · [Eyes](figure-workflows.md#human-eyes) · [Mouth](figure-workflows.md#human-mouth) · [Skin](figure-workflows.md#human-skin) · [Hands feet](figure-workflows.md#human-hands-feet)
+
+**Hair and headwear:** [Guides](figure-workflows.md#hair-guides) · [Cards](figure-workflows.md#hair-cards) · [Headwear](figure-workflows.md#hair-headwear)
+
+**Clothing:** [Patterns](figure-workflows.md#garment-patterns) · [Seams](figure-workflows.md#garment-seams) · [Drape](figure-workflows.md#garment-drape) · [Layers](figure-workflows.md#garment-layers) · [Materials](figure-workflows.md#garment-materials) · [Details](figure-workflows.md#garment-details)
+
+**Fit and wardrobe:** [Footwear](figure-workflows.md#garment-footwear) · [Accessories](figure-workflows.md#garment-accessories) · [Motion check](figure-workflows.md#garment-motion-check) · [Cache](figure-workflows.md#garment-cache) · [Clothing](figure-workflows.md#historical-clothing)
+
+**Motion and delivery:** [Retarget](figure-workflows.md#human-retarget) · [Speech](figure-workflows.md#human-speech) · [Game export](figure-workflows.md#character-game-export) · [Package](figure-workflows.md#character-package) · [Review](figure-workflows.md#character-review)
+
 **Character turnaround:** [Choose evidence](figure-workflows.md#avatar-sources) · [Camera-only test](figure-workflows.md#avatar-orbit) · [Review the weakest angle](figure-workflows.md#avatar-review) · [Cheek depth](figure-workflows.md#avatar-cheek) · [Hair and face lines](figure-workflows.md#avatar-ink) · [Costume design](figure-workflows.md#avatar-costume)
 
 **Rigged avatar:** [First playable pass](figure-workflows.md#avatar-production) · [Compare landmarks](figure-workflows.md#avatar-fit) · [Eyes](figure-workflows.md#avatar-eye) · [Check facial keys](figure-workflows.md#avatar-keys) · [Costume fit](figure-workflows.md#avatar-tailoring) · [Hair in motion](figure-workflows.md#avatar-springs) · [Build integrity](figure-workflows.md#avatar-revision)
@@ -14,7 +24,7 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **[Modeling and made objects](modeling.md):** [Choose a modeling tool by the failure it solves](modeling.md#chapter-tool-and-style-decisions) · [Form, topology, UVs and baking](modeling.md#chapter-modeling) · [Build and check a functional mesh](modeling.md#chapter-modeling-checks) · [Manufactured objects, miniatures and soft goods](modeling.md#chapter-made-objects) · [A quality brief you can test](modeling.md#chapter-quality-brief)
 
-**[Architecture and Geometry Nodes](spaces.md):** [Plan the shot before finishing the building](spaces.md#chapter-scene-and-architecture) · [Procedural environments that remain art-directable](spaces.md#chapter-environment-generators) · [Geometry Nodes: from one element to a system](spaces.md#chapter-geometry-nodes) · [Curves, instances and space that must stay empty](spaces.md#chapter-spacing-field-study) · [Build the walk before the skyline](spaces.md#chapter-city-and-nextgen)
+**[Architecture and Geometry Nodes](spaces.md):** [Central Switzerland around 1500](spaces.md#central-swiss-1500) · [Village craft](spaces.md#village-craft) · [Plan the shot before finishing the building](spaces.md#chapter-scene-and-architecture) · [Procedural environments that remain art-directable](spaces.md#chapter-environment-generators) · [Geometry Nodes: from one element to a system](spaces.md#chapter-geometry-nodes) · [Curves, instances and space that must stay empty](spaces.md#chapter-spacing-field-study) · [Build the walk before the skyline](spaces.md#chapter-city-and-nextgen)
 
 **[Materials, UVs and optical surfaces](materials.md):** [Materials, light and camera](materials.md#chapter-materials-light) · [Texturing: from a seam to two usable maps](materials.md#chapter-texturing-workflow) · [Materials by optical behavior and physical scale](materials.md#chapter-surface-recipes) · [Relief, surface history, glass and transmitted light](materials.md#chapter-optical-surfaces) · [Worn surfaces, secondary motion and the final composite](materials.md#chapter-wear-and-finishing)
 

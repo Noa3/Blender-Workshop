@@ -1,4 +1,846 @@
 {
+  "human-production": {
+    "route": "model",
+    "anchor": "human-production",
+    "terms": [
+      "realistic human",
+      "realistic humans",
+      "realistic person",
+      "human character",
+      "human creation",
+      "humanoit",
+      "realistischer mensch",
+      "realistische menschen",
+      "menschen modellieren",
+      "realistische figur",
+      "mensch erstellen",
+      "realistischen menschen",
+      "menschen erstellen",
+      "realistic character",
+      "realistic people",
+      "realistic characters",
+      "create a human",
+      "human modeling",
+      "realistischen mensch",
+      "realistischen charakter",
+      "realistische charaktere",
+      "realistische personen",
+      "realistische menschen erstellen",
+      "menschen machen",
+      "menschen bauen",
+      "menschen",
+      "human",
+      "humans"
+    ],
+    "related": [
+      "human-proportions",
+      "human-reference-fit",
+      "garment-patterns",
+      "character-review"
+    ]
+  },
+  "human-proportions": {
+    "route": "model",
+    "anchor": "human-proportions",
+    "terms": [
+      "human body proportions",
+      "human proportions",
+      "körperproportionen",
+      "körpermaße",
+      "körpermasse einstellen",
+      "body measurements",
+      "stature",
+      "körpergröße"
+    ],
+    "related": [
+      "human-reference-fit",
+      "human-anatomy",
+      "human-variation"
+    ]
+  },
+  "human-reference-fit": {
+    "route": "model",
+    "anchor": "human-reference-fit",
+    "terms": [
+      "fit body",
+      "body reference",
+      "reference fitting",
+      "fit photos",
+      "körper an fotos",
+      "körper an referenz",
+      "referenzabgleich",
+      "fotoabgleich",
+      "körper aus fotos",
+      "mensch aus fotos",
+      "silhouette fit",
+      "fit body to photos",
+      "photo reference fit",
+      "body from photos",
+      "körper aus bildern"
+    ],
+    "related": [
+      "human-proportions",
+      "human-face-realism",
+      "character-review"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "body matches front wrong side",
+      "profil stimmt nicht körper"
+    ]
+  },
+  "human-anatomy": {
+    "route": "model",
+    "anchor": "human-anatomy",
+    "terms": [
+      "human anatomy",
+      "menschliche anatomie",
+      "anatomie mensch",
+      "schultergürtel",
+      "joint anatomy",
+      "rib cage",
+      "brustkorb",
+      "körper anatomie",
+      "anatomical landmarks"
+    ],
+    "related": [
+      "human-hands-feet",
+      "joint-contact",
+      "human-retarget"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "elbow collapses",
+      "knie knickt ein"
+    ]
+  },
+  "human-variation": {
+    "route": "model",
+    "anchor": "human-variation",
+    "terms": [
+      "body shape variants",
+      "body variants",
+      "body morphs",
+      "körpervarianten",
+      "körperformen",
+      "character variations",
+      "körperform ändern",
+      "shape variation",
+      "body type",
+      "body slider",
+      "körperform variieren",
+      "character variants"
+    ],
+    "related": [
+      "human-proportions",
+      "garment-layers",
+      "garment-cache"
+    ]
+  },
+  "human-face-realism": {
+    "route": "model",
+    "anchor": "human-face-realism",
+    "terms": [
+      "realistic face",
+      "face likeness",
+      "facial likeness",
+      "realistisches gesicht",
+      "gesicht modellieren",
+      "gesichtsproportionen",
+      "gesicht aus fotos",
+      "face sculpt",
+      "gesicht nach foto",
+      "human likeness",
+      "realistic human likeness",
+      "gesichtsähnlichkeit"
+    ],
+    "related": [
+      "human-eyes",
+      "human-mouth",
+      "human-skin"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "face likeness lost",
+      "gesicht profil falsch"
+    ]
+  },
+  "human-eyes": {
+    "route": "rigging",
+    "anchor": "human-eyes",
+    "terms": [
+      "eyelids",
+      "eyelid closure",
+      "realistic eyes",
+      "realistische augen",
+      "augenlider",
+      "lidverschluss",
+      "eye gaze",
+      "blickrichtung",
+      "pupil dilation",
+      "eyes won’t close",
+      "eyes do not close",
+      "augen schließen nicht"
+    ],
+    "related": [
+      "human-face-realism",
+      "avatar-keys",
+      "human-skin"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "augenlider schließen nicht",
+      "eyes won't close",
+      "blink gap",
+      "lid klafft"
+    ]
+  },
+  "human-mouth": {
+    "route": "rigging",
+    "anchor": "human-mouth",
+    "terms": [
+      "teeth rig",
+      "jaw hinge",
+      "dental arch",
+      "kiefergelenk",
+      "zähne riggen",
+      "kiefer rig",
+      "zahnreihe",
+      "mouth interior",
+      "mundinnenraum",
+      "floating teeth",
+      "teeth floating",
+      "zähne schweben beim sprechen"
+    ],
+    "related": [
+      "human-speech",
+      "avatar-keys",
+      "human-face-realism"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "zähne schweben",
+      "floating teeth",
+      "teeth drift",
+      "zähne bewegen falsch"
+    ]
+  },
+  "human-skin": {
+    "route": "material",
+    "anchor": "human-skin",
+    "terms": [
+      "skin pores",
+      "skin maps",
+      "realistic skin",
+      "freckles",
+      "hautporen",
+      "sommersprossen",
+      "realistische haut",
+      "skin texture",
+      "hauttextur",
+      "makeup maps"
+    ],
+    "related": [
+      "skin-plastic",
+      "human-face-realism",
+      "human-eyes"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "skin texture slides",
+      "hauttextur verrutscht"
+    ]
+  },
+  "human-hands-feet": {
+    "route": "model",
+    "anchor": "human-hands-feet",
+    "terms": [
+      "hands and feet",
+      "hände und füße",
+      "hände modellieren",
+      "füße modellieren",
+      "hand anatomy",
+      "foot anatomy",
+      "fingernägel",
+      "toenails",
+      "finger joints",
+      "fußgewölbe",
+      "hand modellieren",
+      "realistic hands",
+      "realistic feet",
+      "hand modeling",
+      "füße",
+      "hände",
+      "finger modellieren"
+    ],
+    "related": [
+      "human-anatomy",
+      "garment-footwear",
+      "joint-contact"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "nails float",
+      "nägel schweben",
+      "toes collapse"
+    ]
+  },
+  "hair-guides": {
+    "route": "model",
+    "anchor": "hair-guides",
+    "terms": [
+      "hair guides",
+      "hairline",
+      "hair groom",
+      "hair parting",
+      "haaransatz",
+      "haarscheitel",
+      "haarsträhnen",
+      "haare kämmen",
+      "frisur modellieren",
+      "curly hair",
+      "locken modellieren",
+      "haare modellieren",
+      "hair grooming",
+      "realistic hair",
+      "realistische haare"
+    ],
+    "related": [
+      "hair-cards",
+      "hair-headwear",
+      "avatar-springs"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "hair roots slide",
+      "haaransatz rutscht"
+    ]
+  },
+  "hair-cards": {
+    "route": "game",
+    "anchor": "hair-cards",
+    "terms": [
+      "hair cards",
+      "hair atlas",
+      "haarkarten",
+      "haartextur atlas",
+      "hair strips",
+      "hair lod",
+      "haar cards"
+    ],
+    "related": [
+      "hair-guides",
+      "game-texture-maps",
+      "character-game-export"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "hair cards disappear",
+      "haarkarten verschwinden"
+    ]
+  },
+  "hair-headwear": {
+    "route": "model",
+    "anchor": "hair-headwear",
+    "terms": [
+      "hair under hat",
+      "hat hair",
+      "hair under helmet",
+      "headwear",
+      "haare unter mütze",
+      "haare unter hut",
+      "haare unter helm",
+      "hut frisur"
+    ],
+    "related": [
+      "hair-guides",
+      "avatar-springs",
+      "garment-accessories"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "hair clips hat",
+      "haare durch helm"
+    ]
+  },
+  "garment-patterns": {
+    "route": "model",
+    "anchor": "garment-patterns",
+    "terms": [
+      "garment patterns",
+      "pattern drafting",
+      "sewing pattern",
+      "pattern pieces",
+      "schnittmuster",
+      "schnittteile",
+      "kleidung erstellen",
+      "kleidung modellieren",
+      "create clothing",
+      "make clothes",
+      "garment construction",
+      "clothing design",
+      "kleidung nähen",
+      "hoodie nähen",
+      "kleidung",
+      "kleider",
+      "clothing",
+      "clothes",
+      "garments",
+      "kleid nähen",
+      "outfit erstellen",
+      "kleidung machen",
+      "garment design",
+      "blender clothing",
+      "sewing clothes"
+    ],
+    "related": [
+      "garment-seams",
+      "garment-drape",
+      "garment-layers"
+    ]
+  },
+  "garment-seams": {
+    "route": "model",
+    "anchor": "garment-seams",
+    "terms": [
+      "garment seams",
+      "sewing seams",
+      "panel seam",
+      "seam split",
+      "seams split",
+      "seam uv",
+      "stoffnaht",
+      "naht geht auf",
+      "schnittteile verbinden",
+      "stoff nähen",
+      "nähen in blender",
+      "naht uv",
+      "seams open",
+      "naht öffnet sich"
+    ],
+    "related": [
+      "garment-patterns",
+      "garment-drape",
+      "garment-details"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "seams split",
+      "naht geht auf",
+      "naht reißt",
+      "seam opens"
+    ]
+  },
+  "garment-drape": {
+    "route": "animation",
+    "anchor": "garment-drape",
+    "terms": [
+      "cloth drape",
+      "cloth simulation",
+      "stoffsimulation",
+      "stoff fällt",
+      "faltenwurf",
+      "cloth folds",
+      "drape cloth",
+      "stoff simulieren",
+      "drapieren",
+      "stoffphysik",
+      "cloth physics",
+      "stoff fällt nicht",
+      "cloth sim",
+      "cloth sculpt",
+      "stoffsimulation blender"
+    ],
+    "related": [
+      "garment-cache",
+      "garment-motion-check",
+      "garment-patterns"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "stoff fällt steif",
+      "cloth too stiff",
+      "cloth explodes",
+      "stoff explodiert"
+    ]
+  },
+  "garment-layers": {
+    "route": "model",
+    "anchor": "garment-layers",
+    "terms": [
+      "layered clothing",
+      "jacket over shirt",
+      "garment layers",
+      "kleidung schichten",
+      "kleidung übereinander",
+      "jacke über hemd",
+      "kleidung in schichten",
+      "outfit wechseln",
+      "layered outfit",
+      "clothing layers",
+      "layer clothes",
+      "zwiebellook"
+    ],
+    "related": [
+      "garment-motion-check",
+      "garment-cache",
+      "garment-accessories"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "jacket clips shirt",
+      "hemd durch jacke"
+    ]
+  },
+  "garment-materials": {
+    "route": "material",
+    "anchor": "garment-materials",
+    "terms": [
+      "fabric swatch",
+      "cloth swatch",
+      "fabric scale",
+      "garment materials",
+      "kleiderstoff",
+      "stoffprobe",
+      "stoffmaßstab",
+      "stoff kalibrieren",
+      "stoffstruktur"
+    ],
+    "related": [
+      "woven-cloth",
+      "wool-knit",
+      "felt-fleece"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "weave swims",
+      "stoffmuster rutscht"
+    ]
+  },
+  "garment-details": {
+    "route": "model",
+    "anchor": "garment-details",
+    "terms": [
+      "rolled hem",
+      "rolled cuff",
+      "topstitching",
+      "zipper teeth",
+      "knopfleiste",
+      "saum umschlagen",
+      "rollsaum",
+      "reißverschluss",
+      "ziernaht",
+      "knöpfe annähen"
+    ],
+    "related": [
+      "garment-seams",
+      "garment-materials",
+      "garment-accessories"
+    ]
+  },
+  "garment-footwear": {
+    "route": "model",
+    "anchor": "garment-footwear",
+    "terms": [
+      "model shoes",
+      "shoe fit",
+      "footwear",
+      "boots modeling",
+      "schuhe modellieren",
+      "stiefel modellieren",
+      "schuhleisten",
+      "schuhe anpassen"
+    ],
+    "related": [
+      "human-hands-feet",
+      "human-retarget",
+      "garment-motion-check"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "foot through boot",
+      "zehen durch schuh"
+    ]
+  },
+  "garment-accessories": {
+    "route": "rigging",
+    "anchor": "garment-accessories",
+    "terms": [
+      "accessory attachment",
+      "glasses slide",
+      "glasses fit",
+      "brille verrutscht",
+      "brille anpassen",
+      "gürtelschnalle",
+      "accessoires befestigen",
+      "attach buckle",
+      "attach bag",
+      "brille befestigen",
+      "clothing accessories",
+      "accessories rig"
+    ],
+    "related": [
+      "garment-layers",
+      "hair-headwear",
+      "human-retarget"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "brille verrutscht",
+      "glasses slide",
+      "buckle floats"
+    ]
+  },
+  "garment-motion-check": {
+    "route": "animation",
+    "anchor": "garment-motion-check",
+    "terms": [
+      "clothing motion",
+      "garment motion",
+      "sitting pose clothing",
+      "hose clippt",
+      "kleidung in bewegung",
+      "kleidung beim sitzen",
+      "cloth collision",
+      "trousers clip",
+      "rock beim sitzen",
+      "kleidung clippt beim sitzen",
+      "clothing clips when sitting",
+      "rock clippt beim sitzen",
+      "hose beim sitzen",
+      "jeans beim sitzen",
+      "jeans when sitting",
+      "pants clip when sitting"
+    ],
+    "related": [
+      "garment-layers",
+      "garment-cache",
+      "human-retarget"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "hose clippt sitzen",
+      "trousers clip sitting",
+      "cloth clips sitting",
+      "rock durch stuhl"
+    ]
+  },
+  "garment-cache": {
+    "route": "animation",
+    "anchor": "garment-cache",
+    "terms": [
+      "cloth cache",
+      "stale cloth cache",
+      "cloth bake",
+      "stoffsimulation aktualisiert nicht",
+      "stoffcache",
+      "simulation neu backen",
+      "cloth reset",
+      "rest fit"
+    ],
+    "related": [
+      "garment-drape",
+      "garment-layers",
+      "garment-motion-check"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "stale cloth cache",
+      "stoffsimulation aktualisiert nicht",
+      "cloth cache outdated"
+    ]
+  },
+  "historical-clothing": {
+    "route": "model",
+    "anchor": "historical-clothing",
+    "terms": [
+      "historical clothing",
+      "period dress",
+      "historical costume",
+      "historische kleidung",
+      "historisches gewand",
+      "historische tracht",
+      "historisches kostüm"
+    ],
+    "related": [
+      "garment-patterns",
+      "garment-layers",
+      "garment-materials"
+    ]
+  },
+  "human-retarget": {
+    "route": "animation",
+    "anchor": "human-retarget",
+    "terms": [
+      "retarget motion",
+      "motion retargeting",
+      "retargeting",
+      "bewegung übertragen",
+      "animation übertragen",
+      "mocap retarget",
+      "foot sliding",
+      "füße rutschen",
+      "motion capture",
+      "mocap",
+      "mocap übertragen"
+    ],
+    "related": [
+      "garment-motion-check",
+      "human-speech",
+      "joint-contact"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "foot sliding",
+      "füße rutschen",
+      "feet slide"
+    ]
+  },
+  "human-speech": {
+    "route": "animation",
+    "anchor": "human-speech",
+    "terms": [
+      "lip sync",
+      "lipsync",
+      "visemes",
+      "viseme",
+      "lippensynchronisation",
+      "lippensynchron",
+      "sprache animieren",
+      "lippen synchronisieren",
+      "sprechbewegung",
+      "lip-sync animation",
+      "visem",
+      "lippenbewegung"
+    ],
+    "related": [
+      "human-mouth",
+      "avatar-keys",
+      "character-review"
+    ],
+    "diagnostic": true,
+    "symptoms": [
+      "audio drift lips",
+      "lippen asynchron"
+    ]
+  },
+  "character-game-export": {
+    "route": "game",
+    "anchor": "character-game-export",
+    "terms": [
+      "export game character",
+      "game character export",
+      "character glb",
+      "export rigged character",
+      "spielfigur exportieren",
+      "charakter exportieren",
+      "figur ins spiel",
+      "clothing export",
+      "game ready character",
+      "game ready human",
+      "character to godot",
+      "charakter für godot"
+    ],
+    "related": [
+      "godot-export",
+      "unity-export",
+      "character-package"
+    ]
+  },
+  "character-package": {
+    "route": "game",
+    "anchor": "character-package",
+    "terms": [
+      "package outfit",
+      "outfit speichern",
+      "outfit paket",
+      "character package",
+      "character handoff",
+      "garment library",
+      "kleiderbibliothek",
+      "outfit wiederverwenden"
+    ],
+    "related": [
+      "character-game-export",
+      "garment-cache",
+      "character-review"
+    ]
+  },
+  "character-review": {
+    "route": "render",
+    "anchor": "character-review",
+    "terms": [
+      "review garment fidelity",
+      "clothing review",
+      "outfit review",
+      "kleidung mit vorlage",
+      "outfit prüfen",
+      "garment fidelity",
+      "character review",
+      "charakter prüfen"
+    ],
+    "related": [
+      "human-reference-fit",
+      "garment-motion-check",
+      "character-game-export"
+    ]
+  },
+  "central-swiss-1500": {
+    "route": "architecture",
+    "anchor": "central-swiss-1500",
+    "terms": [
+      "kriens",
+      "kriens 1506",
+      "luzern 1506",
+      "central swiss farmhouse",
+      "central switzerland",
+      "swiss farmhouse",
+      "zentralschweiz",
+      "bauernhaus 1506",
+      "haus bethlehem",
+      "historische zentralschweiz",
+      "schweizer bauernhaus",
+      "historical village",
+      "historisches dorf",
+      "swiss village",
+      "dorf 1506",
+      "central swiss architecture"
+    ],
+    "related": [
+      "village-craft",
+      "wood-species",
+      "chapter-scene-and-architecture"
+    ]
+  },
+  "village-craft": {
+    "route": "model",
+    "anchor": "village-craft",
+    "terms": [
+      "holztrog",
+      "laufbrunnen",
+      "dorfbrunnen",
+      "holzbrunnen",
+      "wooden trough",
+      "log trough",
+      "coopered barrel",
+      "wooden cask",
+      "wine cask",
+      "holzfass",
+      "daubenfass",
+      "dokumententruhe",
+      "holztruhe",
+      "document chest",
+      "iron bound chest",
+      "village props",
+      "historische requisiten",
+      "village craft"
+    ],
+    "related": [
+      "central-swiss-1500",
+      "wood-species",
+      "godot-export"
+    ]
+  },
   "mirror-seam": {
     "route": "model",
     "terms": ["mirror seam", "mirror naht", "spiegelnaht", "spiegel naht", "deckungsgleiche kanten", "coincident edges", "verschweißt", "mirror"],

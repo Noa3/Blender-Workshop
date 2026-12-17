@@ -39,6 +39,20 @@ python3 scripts/workshop.py spec part.json  # check an asset spec before modelli
 
 `style NAME` gives the look's key decisions and one acceptance check. `--profile` sets a delivery budget, not a visual style. The first answer above tells you how to rule out two touching but open halves. The combined brief adds a target-camera test; the last query diagnoses a specific failure without reopening the export guide. Without Python, open the [short atlas](skills/blender-workshop/references/production-atlas.md). `caps` probes the installed build (engine ids, compositor, modifier-input API, nodes) because 4.5 LTS and 5.x differ under several recipes; `spec` validates a build spec with per-part provenance. `step`, `card`, `subject` and `check` are retained. See [the benchmark and migration guide](docs/retrieval-benchmark.md) to reproduce the before/after and isolated install.
 
+### People and clothing
+
+From `skills/blender-workshop`, choose **one** starting point. These are English instructions, not a generator or a model download. There is no default era or region.
+
+```sh
+python3 scripts/workshop.py section human-production
+python3 scripts/workshop.py find -- 'fit body to photos'
+python3 scripts/workshop.py find -- 'Jacke über Hemd'
+python3 scripts/workshop.py find -- 'trousers clip when sitting'
+python3 scripts/workshop.py find --seen garment-motion-check -- 'trousers clip when sitting'
+```
+
+The last command returns pointers instead of repeating the check. See the [workflow, sources and Blender checks](docs/human-workflow.md) or [browse by task](skills/blender-workshop/references/workshop-index.md).
+
 ### Working from character drawings
 
 Start with `python3 scripts/workshop.py section avatar-production` in the skill folder. The [avatar workflow](skills/blender-workshop/references/figure-workflows.md#avatar-production) separates the full figure from the face, then brings them back together in motion. For a specific failure try `python3 scripts/workshop.py find -- 'hair looks like a cape'`. To compare two builds or assistants, use the [blind review exercise](docs/avatar-review.md).

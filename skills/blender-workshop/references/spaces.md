@@ -8,6 +8,35 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Curves, instances and space that must stay empty](#chapter-spacing-field-study)
 - [Build the walk before the skyline](#chapter-city-and-nextgen)
 
+<a name="central-swiss-1500"></a>
+
+## Central Switzerland around 1500: date the part, not the house
+
+**Action:** Write one shot brief before modelling: valley and elevation, year and season, owner and use, camera height, interaction and receiving engine. In a reference sheet mark each visible feature **documented here**, **analogous reconstruction** or **gameplay choice**. Record source, location, date of this part, later repairs and what to omit. Use three different views: a local setting, a dated construction detail and a comparable working object. Never transfer the date of a building's oldest timber to its windows, roof or furnishings.
+
+Worked brief: Kriens near Lucerne, June 1506, rural approach at eye level. Treat Schwyz as a regional comparison, not the same settlement. Haus Bethlehem has a spruce log core dated to 1287. The house was raised over a cellar in 1540; the windows changed size over time. The pull shutters date to around 1700. Do not infer a precise date for every opening. The present appearance is not a 1506 elevation. Check Forum of Swiss History Schwyz, *History Run Schwyz*, teacher notes p. 13, and GSK, *Haus Bethlehem*, KGS 09750. This was a substantial house, not a default for a labourer.
+
+- Block out the route between doorstep, water point and inn before decoration. Use a modest hewn log shell, staggered notched corners, tight openings and a shallow roof of overlapping split shingles as a **candidate**, not a regional law. Keep masonry at wet supports or foundations where justified. Keep shutters optional until separately dated. Test the roof thickness at the verge. Start the barn from its work opening; the mill from water, axle and clearance; the forge from a safe hearth and tool path. Research a church or chapel separately by construction phase.
+- Do not transplant a stone-roofed southern village, modern chalet balcony, billboard, full-height glazing or later church silhouette without evidence. A later survey suggests gradients and routes, not individual medieval footprints. Distinguish June growth, cut and uncut strips, trampled approaches and damp ground; do not scatter flowers through gates or use autumn props by default.
+
+**Pass:** At player height, explain why the silhouette, entrance and one construction joint fit the place, phase and household. Show the uncertain choices beside a simpler alternative. Test the busiest route at delivery distance.
+
+**If it fails:** Remove unsupported additions before adding grime. If only the date of the core is known, keep later features as disabled variants. A plausible game asset is not a measured reconstruction.
+
+<a name="village-craft"></a>
+
+## Village craft: water, cooperage and secure storage
+
+**Action:** Start with use and material direction. Model the load-bearing pieces first. Dimensions below are playing-scale starting points in metres, not archaeological measurements. Keep the ground pivot between supports; compare a human-height view and a close raking light.
+
+- **Running trough:** hollow a long trunk (~2.4 m) with solid ends, longitudinal grain, lighter cuts, darker wet rim and transverse sleepers. Lead a bored wooden spout from a post into the basin. Check from the side that the stream leaves the bore and ends under the water; centre ripples on impact. A static opaque surface can read at distance; it is not a flow simulation. Lucerne's municipal account of the old fountain network documents wooden conduits from the Kriens valley, not this trough or site. See *Erhaltung historischer Verkehrswege*, p. 106, Nünalp, Giswil, for a type comparison only.
+- **Cask:** shape separate tapered staves on a shared belly curve. Recess a board head inside the projecting rim. Fit split wooden hoops to the changing radius, bind the joint and offset successive ties. Keep wood grain along each stave, across the head and along each hoop. Compare *Die Arbeit des Küfers*, Swiss fruit and wine journal 1/1998, p. 12 (craft, not dating). Rotate copies around the vertical axis; verify the bung also moves.
+- **Chest:** use a flat boarded lid, proud ends, strap iron, pin heads, escutcheon and carrying rings sized to a hand. Attach moving hardware to a single rear hinge pivot; test closed, partly raised and open. The Met 13.205.2 is a Westphalian ironwork comparison; 07.217.4 is Swiss or French with restored lid and sides. Do not claim either as a local inventory.
+
+**Pass:** Reopen the exported file. Measure the union of body, handles and closed lid, not the box alone. Check each level of detail separately, its ground plane and matching visibility centres. Confirm the imported node paths, hinge direction, collider and interaction reach inside the actual game. Render the imported mesh with one detail level visible; label a staged set as such.
+
+**If it fails:** Fix pierced hoops against the stave profile, leaking light at plank joints or a floating stream before changing the shader. If the lid swings around the centre, move its origin to the hinge and preserve its world geometry. If both levels draw, check nested scene roots, range cutoffs and bounds before blaming normals.
+
 <a name="chapter-scene-and-architecture"></a>
 
 ## Plan the shot before finishing the building

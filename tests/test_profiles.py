@@ -20,6 +20,18 @@ class ProfilesTest(unittest.TestCase):
         self.assertEqual(run.returncode, code, run.stderr.decode())
         return (run.stderr if code else run.stdout).decode()
 
+    def test_historical_place_and_craft(self):
+        for query, topic in (('Kriens 1506', 'central-swiss-1500'),
+                             ('Central Swiss farmhouse', 'central-swiss-1500'),
+                             ('Holztrog', 'village-craft'), ('coopered barrel', 'village-craft'),
+                             ('Dokumententruhe', 'village-craft'), ('wood grain', 'wood-species')):
+            with self.subTest(query=query):
+                answer = self.cli('find', '--', query)
+                self.assertTrue(answer.startswith(f'Section: {topic} |'), answer[:110])
+                for label in ('**Action:**', '**Pass:**', '**If it fails:**'):
+                    self.assertIn(label, answer)
+                self.assertLess(len(answer), 3300)
+
     def test_avatar_build_and_turn_diagnostics(self):
         for query, target in (('Wie kann ich einen Avatar erstellen?', 'avatar-build'),
                               ('create an anime avatar', 'avatar-build'),

@@ -2,11 +2,273 @@
 
 Original workshop writing by Noa3. Earlier lab measurements describe the stated fixture, not the reader’s scene.
 
+- People and clothing: [start here](#human-production) · [fit](#human-reference-fit) · [patterns](#garment-patterns) · [review](#character-review)
 - Avatar from drawings: [head](#avatar-build) · [mouth turn](#avatar-turn) · [hair](#avatar-hair) · [acting](#avatar-acting)
 - [Functional anatomy: build the adult figure from the support up](#chapter-human-anatomy)
 - [Characters: build the person before the costume](#chapter-character-contact)
 - [Adult figure studies: stage contact, then add the effects](#chapter-adult-figure-staging)
 - [Figure studies: blocking, retargeting, condensation and light](#chapter-figure-source-map)
+
+<a name="human-production"></a>
+## Build a person for a shot, not a preset
+
+**Action:** Record use, style, units, closest framing and one decisive pose. Without a reference, choose stature, build, stance and garment fit explicitly. Block a neutral body; approve front and side before face, hands and hair. Rig a bend before dressing. Work inside out; review the moving silhouette before pores. For a specific fault, retrieve only that step.
+
+**Pass:** A clay turn and a dressed action identify the same person at delivery size. Keep a short handoff: locked measurements / last passing pose / largest remaining mismatch / next ID.
+
+**If it fails:** Remove clothes and lighting tricks. Fix the first failing stage; do not change every downstream detail or assume a period, region or body preset.
+
+<a name="human-proportions"></a>
+## Block the body from measurements
+
+**Action:** Set units and floor; mark sole, knee, hip pivot, waist, shoulder, chin and crown without shoes or hair. Record known lengths separately from estimated ratios. At each torso level use front width and profile depth around its own center to loft rings; bridge pelvis and rib cage with a flexible waist. Measure circumference along a closed section, not across a photo.
+
+**Pass:** Recheck locked lengths in the same neutral pose. The side view retains chest, back and seat depth while both soles meet the floor.
+
+**If it fails:** If a width fix flattens the profile, edit ring depth and center independently. Never force a fixed head count onto a measured body.
+
+<a name="human-reference-fit"></a>
+## Fit multiple views without sculpting the lens
+
+**Action:** Use one body and one camera per image. Set floor, perspective, crop and stance before proportions; account for pose differences on the rig. Mask occlusion and loose cloth. Lock measured dimensions. Record signed projected errors (model minus reference in pixels) at visible landmarks per view. Compare mask intersection / union only on the valid region. Reserve an oblique view if available.
+
+**Pass:** One change reduces the intended error without sacrificing another view or support. Report missing views as uncertain, not reconstructed fact.
+
+**If it fails:** Uniform drift suggests camera alignment; a localized mismatch across views suggests shape. A projected gap is not a tape measurement.
+
+<a name="human-anatomy"></a>
+## Give joints room to bend
+
+**Action:** Place rib cage and pelvic bowl on the spine curve. Connect the sternum to each shoulder through the clavicle; let the shoulder blade travel with overhead reach. Place elbow and knee pivots inside the masses. Run supporting loops across the compression side and along the outer stretch. Test a grasp, reach and squat on coarse weights.
+
+**Pass:** Bony landmarks survive; tissue compresses on the inside and the outside keeps volume without a rubber hinge.
+
+**If it fails:** Isolate bone motion, then weights, then topology. Add a pose corrective only for the residual deformation, and verify it fades at rest.
+
+<a name="human-variation"></a>
+## Separate identity from pose and wardrobe
+
+**Action:** Keep a neutral Basis and stable vertex order. Separate length, breadth, soft tissue and local asymmetry from pose correctives. Try each shape key at zero, midpoint and maximum, then likely pairs. Reposition joints and contact targets for changed limb lengths; refit garments on the evaluated body. Save named presets, not destructive edits.
+
+**Pass:** Reset restores the base. Two different builds keep foot contact, elbow placement and the intended garment ease in the same action.
+
+**If it fails:** If combinations collapse, inspect additive overlap. Use a bounded combination corrective or separate rig variant; never assume body dimensions from demographic labels.
+
+<a name="human-face-realism"></a>
+## Fit a face in depth before adding expression
+
+**Action:** Start with neutral skull, jaw hinge and dental arch. Fit brow, socket, cheekbone, nose base, lip projection, chin and ear root in front and profile. Turn through three-quarter under broad light. Add supported asymmetry only after aligning head rotation. Keep expression keys separate from identity; measure brow travel relative to the rigid skull.
+
+**Pass:** Untextured planes retain likeness through the turn; returning from a smile restores neutral landmarks.
+
+**If it fails:** If only one camera works, revisit focal length and depth before sculpting. If the brow rides the head, subtract rigid motion before judging expression.
+
+<a name="human-eyes"></a>
+## Fit lids around a moving globe
+
+**Action:** Position globes and rotation centers from both views. Wrap a thick lid margin over each sphere with fixed corners. Drive upper and lower lid arcs separately; correct the midpoint, not just closure. Aim both eyes at a shared target; vary pupil aperture without scaling the globe, iris boundary or sclera. Let lighting create the corneal glint.
+
+**Pass:** Check half and full blinks while looking up, sideways and down. No white slit at full closure, globe penetration, detached lashes or doubled highlight.
+
+**If it fails:** Solo one eye without lashes or glare. Correct pivot and lid path first; then combine blink and gaze with a local corrective.
+
+<a name="human-mouth"></a>
+## Keep teeth seated while speaking
+
+**Action:** Model curved dental arches, gums, tongue and a dark inner cavity. Bind the upper row to the skull, lower row to the jaw. Start rotation near the ear, add forward travel for wider opening if supported. Shape lip roll and corner compression separately from jaw travel. Keep tongue clearance behind the teeth.
+
+**Pass:** In side view the lower teeth follow the jaw exactly once. Closed lips, an open vowel and an F sound do not expose a gap through the head.
+
+**If it fails:** Disable lip keys, check parenting plus armature for double transforms, then restore one driver at a time.
+
+<a name="human-skin"></a>
+## Register skin detail across expressions
+
+**Action:** Use one aligned UV set for pigment, roughness, fine normals and feature masks. Keep lighting out of base color; sample color as color, masks and normals as data. Vary oil response locally before adding scale-matched pores. Anchor freckles and makeup to skin. Blend expression wrinkles only in compressed regions; check scattering at actual scene scale.
+
+**Pass:** A moving key light moves highlights, not freckles. A smile stretches detail with the cheek; neutral removes the compression signal. Check neck seams and distant shimmer.
+
+**If it fails:** Disable scattering, detail normals and cosmetics in turn. Fix UV, tangent or color-space mismatch before changing skin tone.
+
+<a name="human-hands-feet"></a>
+## Make grasps and steps hold up close
+
+**Action:** Block a cupped palm, staggered knuckle arc, opposing thumb and tapered digits. Seat curved nails partly inside the last segment; fold creases on the compression side. Shape a heel pad, raised medial arch and toe fan. Place the ball pivot under the forefoot, not at the toe tips. Test a cylinder grasp and heel lift.
+
+**Pass:** Pads meet the prop before fingertips tunnel. Nails stay seated, the arch survives loading and toes roll off last.
+
+**If it fails:** Inspect side silhouettes and bone centers without polish. Correct segment length and pivot before adding crease keys.
+
+<a name="hair-guides"></a>
+## Build a groom from rooted guides
+
+**Action:** Mark hairline, temples, crown and intentional part openings on a scalp cap. Attach curve roots to the deforming scalp. Comb a few guide families from roots through mid-length to tapered tips. Block volume from front and side before interpolation; add curl around each guide with varied phase. Keep density, width and clump radius separate.
+
+**Pass:** Turn the head under rim light. Roots follow, part lines stay open and the back has depth without an inflated shell.
+
+**If it fails:** Hide children and flyaways. Repair guide direction and missed scalp patches locally; increasing density cannot fix floating roots.
+
+<a name="hair-cards"></a>
+## Convert locks to readable cards
+
+**Action:** Trace curved strips along approved clumps. Align root-to-tip UVs with a padded strand atlas. Narrow the mesh to the opaque footprint; use a second angled strip only where the first disappears edge-on. Keep direction masks linear and follow the target shader axes. Test alpha cutoff, backfaces and mip levels on bright and dark backgrounds.
+
+**Pass:** The silhouette survives a turn at the intended distance. Roots stay covered, tips taper and the lower LOD keeps the part.
+
+**If it fails:** Inspect alpha alone. Fix padding or cutoff for halos, strip angle for gaps, then remove redundant overlap before adding cards.
+
+<a name="hair-headwear"></a>
+## Fit hats without damaging the base groom
+
+**Action:** Duplicate the groom state or use a reversible compression control. Mark the inner brim and the visible exit line. Flatten covered lengths along the skull, preserving attached roots; deflect escaping locks around the rim. Mask only fully hidden strands and fit motion colliders to the worn state.
+
+**Pass:** Nod and turn, then remove the hat. No protruding crown, missing sideburns or changed bare hairstyle.
+
+**If it fails:** If hair snaps at the rim, widen the blend band. Rebuild secondary motion from the hat pose rather than deleting the base guides.
+
+<a name="garment-patterns"></a>
+## Draft panels with deliberate ease
+
+**Action:** Choose close stretch, fitted woven or loose drape. Measure the dressed layer beneath. At each section: finished girth = body girth + chosen ease. Example: 96 cm chest + 8 cm ease gives 104 cm, or 26 cm per symmetric quarter before seam allowances. Split front and back to match depth; mark grain, darts, openings and notches on flat panels. Preserve an unmodified pattern.
+
+**Pass:** Walk the stitch lines between notches, excluding allowances. The opening permits dressing or has a closure. Verify reach on a coarse mock-up.
+
+**If it fails:** For drag lines toward the armhole, check sleeve pitch and missing ease before relaxing the solver. Negative ease requires a tested stretch direction.
+
+<a name="garment-seams"></a>
+## Join fabric while preserving the cut in UV space
+
+**Action:** Label paired stitch lines by endpoints and intermediate notches. Reverse one traversal if needed; compare arc length per span. Distribute intentional gathers locally. For a continuous mesh, match sample counts and weld corresponding vertices only; keep separate UVs per face corner. For Cloth sewing, connect separate edges with loose sewing edges first, not an accidental weld.
+
+**Pass:** Bend the joined mesh at several weights. Shared endpoints stay closed, both UV islands retain their direction and hems remain open. Inspect the whole seam, not just its ends.
+
+**If it fails:** A twist suggests reversed pairing. A gap after deformation suggests duplicate vertices or mismatched weights. Do not merge the entire garment by distance.
+
+<a name="garment-drape"></a>
+## Choose stretch or gravity before tuning folds
+
+**Action:** Use skinned fit and correctives for snug stretch; preserve excess length and simulate free spans for loose cloth. Check applied scale and even mesh density. Start with a horizontal grid pinned on one edge; advance sequentially. On the garment enable body collision, leave initial clearance, pin supports only and settle before motion. Add render thickness after Cloth.
+
+**Pass:** Pinned points follow support; unpinned fabric falls. Tension lines lead to anchors, compression bunches at contacts and the resting hem stops drifting.
+
+**If it fails:** Check pins and gravity first. Isolate self-contact from body collision. Tune bending on the swatch, not by increasing stretch everywhere. Rebuild the cache after each physical change.
+
+<a name="garment-layers"></a>
+## Fit the stack in wear order
+
+**Action:** Declare layer order per region, including tuck boundaries. Fit the base, settle the shirt, then fit the jacket against the evaluated inner surface. For a one-way solve, freeze or bake the inner motion as a collider. Budget collision gaps and final visible thickness separately. Keep coverage masks reversible per outfit.
+
+**Pass:** Reach, sit, swap the shirt and switch back. Neck, cuff and waistband stay ordered; removing the jacket reveals intact fabric. Loading the same outfit in another order gives the same result.
+
+**If it fails:** Solo each adjacent pair. Correct the first crossing and refit all layers above it; never permanently erase hidden body geometry.
+
+<a name="garment-materials"></a>
+## Calibrate fabric against a measured swatch
+
+**Action:** Compare a lit and backlit sample. Count visible repeats across a known distance: 25 ribs across 5 cm means 2 mm pitch. Set UVs in the flat cut, align grain by panel and preserve stretch in motion. Separate yarn color, roughness, fiber sheen and small relief. Use actual openings or a tested opacity path for mesh fabric, not a glossy dark color.
+
+**Pass:** A cuff and torso share plausible yarn scale; knit columns stretch with the elbow, not the camera. Compare front, grazing and distant views.
+
+**If it fails:** If weave swims, check rest UVs. If it sparkles, reduce high-frequency normal contrast or filter detail before raising texture resolution.
+
+<a name="garment-details"></a>
+## Build hems, fasteners and stitching at the right scale
+
+**Action:** Use a folded edge profile where the silhouette shows a return; keep it out of the simulation cage. Space stitches by distance along the seam, not vertex count. Use curves for close shots and bake small relief for distance. Place buttons on the supporting placket, align holes opposite and leave real overlap. Pair zipper tracks before adding teeth.
+
+**Pass:** Inspect an open cuff and a bent elbow. No paper edge, floating stitches or hardware stretching with the knit.
+
+**If it fails:** If trim drifts, attach to the evaluated seam, then inspect modifier order. If folds double in thickness, remove redundant shells.
+
+<a name="garment-footwear"></a>
+## Fit shoes around a loaded foot
+
+**Action:** Build a last around the weighted foot with toe room and sock allowance. Trace heel seat, ball line and rocker profile; separate outsole, upper and tongue. Raise the heel by changing the foot pose and support plane, not stretching the shin. Weight the toe box around the ball for flexible soles; keep rigid soles coherent.
+
+**Pass:** During stance, heel and intended tread touch the floor. At toe-off, the upper creases without revealing toes or folding a hard heel.
+
+**If it fails:** Check sole thickness and ankle offset before adjusting the whole root. For rigid boots constrain the motion to the boot, not the reverse.
+
+<a name="garment-accessories"></a>
+## Keep rigid accessories rigid
+
+**Action:** Choose a bone for rigid following or a stable triangle on the deformed surface for local contact. Store triangle indices, barycentric weights and offset; rebuild orientation from a consistent edge and normal. In Blender a three-vertex parent can supply a local frame. Seat glasses at bridge and ears. Deform straps separately from the rigid buckle.
+
+**Pass:** Nod, bend and swap outfits. Frames do not shear, bridge contact persists and hidden straps leave no orphaned hardware.
+
+**If it fails:** Check for double parenting, flipped or collapsed triangles and topology edits. Rebind invalid anchors; do not reuse vertex indices across remeshing.
+
+<a name="garment-motion-check"></a>
+## Find the first crossing in motion
+
+**Action:** Run rest → reach → stride → sit on a real seat proxy → stand → rest. Compare body against inner cloth, neighboring layers against each other and outer fabric against props. Inspect crotch, knees, elbows, cuffs and hem from back and side. Record the first failing frame, layer pair and direction. Check intervening samples on fast motion where the solver supports them.
+
+**Pass:** Replay from rest and inspect the final thick mesh. No pop, penetration, hovering seat or stretched texture at contact and release.
+
+**If it fails:** If already wrong at rest, fix cut and clearance. If wrong only in motion, check collider timing and increase simulation steps before adding a corrective.
+
+<a name="garment-cache"></a>
+## Invalidate only the cloth states that changed
+
+**Action:** Record mesh order, cut and scale, rest shape, pins, body and lower-layer revisions, collision settings, physics, action, frame range and frame rate. Distinguish fitted rest geometry from a motion bake. Keep the last accepted cache; use a new version for changed inputs. A shader tint alone need not invalidate physics unless it drives geometry.
+
+**Pass:** A cold sequential replay matches the approved contact frames. A changed hem or body requires a fresh fit and dependent outer solves; changing only color leaves positions unchanged.
+
+**If it fails:** If scrubbing shows stale geometry, verify cache path, object, take and frame range. Recompute from the first changed dependency, not just the visible frame.
+
+<a name="historical-clothing"></a>
+## Derive dress from context, not a universal costume
+
+**Action:** Specify place, date range, wearer, occupation, season and activity. Compare dated local depictions with surviving cuts or textile records. Separate observed silhouette and closures from inferred hidden layers. Record plausible fiber, loom width, grain, repairs, footwear and tool access. Draft underlayers first. For fictional work label invented substitutions.
+
+**Pass:** The wearer can perform the task; the back and underside are plausible. Each conspicuous choice has evidence or an explicit reconstruction note.
+
+**If it fails:** If sources conflict, keep alternatives separate. Do not import a later national costume, modern zipper or a single region by default.
+
+<a name="human-retarget"></a>
+## Retarget the action, not raw bone angles
+
+**Action:** Align neutral poses, axes, units and frame rates. Map semantic chains and rest offsets. Transfer local rotation deltas in target rest axes, not raw Euler channels. Scale root travel to stride, choose one root-motion owner and mark support intervals. Use IK to plant feet and hands; adjust pelvis reach and pole vectors before baking.
+
+**Pass:** Compare the same contacts on two builds. The planted point stays fixed in world space, knees track and a seated pelvis meets the prop. Replay the baked clip without source constraints.
+
+**If it fails:** Check root travel twice applied, then rest offsets and limb length. Do not freeze the ankle across a toe roll.
+
+<a name="human-speech"></a>
+## Time speech independently of emotion
+
+**Action:** Record audio start, duration and output frame rate. Map timestamps with start frame + seconds × effective fps. Bind named visemes explicitly; flag missing targets. Block M/B/P closure, F/V lip-to-teeth contact and vowel openings. Blend transitions through adjacent sounds, keep jaw ownership singular and layer emotion separately.
+
+**Pass:** Play with sound at speed, then inspect closure, widest vowel and silence in profile. Final timing matches audio; reset returns to neutral with no held vowel.
+
+**If it fails:** A constant offset suggests start time; increasing drift suggests time base. Mute emotion and jaw tracks separately before reshaping lips.
+
+<a name="character-game-export"></a>
+## Preserve the dressed character in the receiver
+
+**Action:** List supported bones, influence count, morphs, cloth, hair, materials and clip names for the target. Export a copy. Normalize weights, preserve bind transforms and convert unsupported controls to supported animation. Use cards or meshes for unsupported strands and skinned cloth or supported caches for drape. Do not assume a GLB plays a Blender simulation.
+
+**Pass:** Import in a clean target scene. Check scale, axes, rest pose, blink, hair alpha, wardrobe, planted step and sit at gameplay distance. Record losses and actual runtime cost.
+
+**If it fails:** Compare the first divergent stage: evaluated Blender mesh, reimport, receiver. If cloth freezes, inspect what was exported before retuning physics.
+
+<a name="character-package"></a>
+## Reopen an editable outfit outside the authoring scene
+
+**Action:** Separate editable patterns, body and rig compatibility, materials, attachments and optional variants from the baked delivery copy. Record units, IDs, dependencies, rights and preview pose. Use relative paths or pack allowed resources only. Do not include private photos, restricted models or unrelated caches.
+
+**Pass:** Open a relocated copy without the source directory, load a fresh compatible wearer, change one color and remove then reapply the outfit. Verify masks, layer order, attachments and action playback.
+
+**If it fails:** Identify missing maps or incompatible topology explicitly. Restore stable references or rebind; a thumbnail is not a reusable outfit.
+
+<a name="character-review"></a>
+## Judge the weakest view of the assembled outfit
+
+**Action:** List three defining traits, e.g. cropped length, rib spacing and rolled cuff depth. Lock pose, camera, exposure and crop; compare equal-size full figures, then the least convincing detail. Check empty space at armpits, hem and ankle, follow overlaps, count repeats and compare light response under a second light. For text briefs use stated criteria, not invented photographic accuracy.
+
+**Pass:** Keep before and after for the largest mismatch. Recheck the opposite angle and adjacent frames at delivery size. State what was measured, rendered, visually inspected or not tested.
+
+**If it fails:** Correct silhouette before seams, fabric before wear. If improvement only holds under one light or angle, reject that fix; stop when criteria pass or report the unresolved gap.
 
 <a name="chapter-human-anatomy"></a>
 

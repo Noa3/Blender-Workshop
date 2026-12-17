@@ -1,7 +1,7 @@
 ---
 name: blender-workshop
 description: Use for Blender scene work. Model, shade, animate, verify.
-version: 2.8.0
+version: 3.0.0
 author: Noa3
 license: MIT
 metadata:
@@ -11,20 +11,14 @@ metadata:
 
 # Blender Workshop
 
-## A normal Blender task
+Define one visible pass condition in the delivery camera or engine. Keep style separate from destination. Check the installed Blender with `caps` before scripting.
 
-**Character or VTuber?** Start with `python3 scripts/workshop.py section avatar-sources` for art or video, or the [rigged avatar sequence](references/figure-workflows.md#avatar-production). Check landmarks (`fit`), camera drift (`orbit`) and facial motion (`keys`), then watch the assembled clip.
+From `skill_dir`, use the [offline lookup](scripts/workshop.py): `python3 scripts/workshop.py find -- 'short symptom'`. Pass a topic, never raw shell input. Optional filters before `--`: `--style`, `--profile`, `--target`, `--engine`, `--blender`. Stop after one useful check. For more, use `section ID`; skip repeats with `--seen ID`. See [commands](references/portable-use.md) or the [no-shell atlas](references/production-atlas.md).
 
-Choose **what must pass** in the delivery camera or target engine: shape, contact, shadow, timing, import or another observable check. Identify the style separately from the destination. Use the stated Blender version and renderer; before running Blender scripts, `python3 scripts/workshop.py caps` reports what the installed build offers. Ask one question only if the missing detail changes the approach.
+People and clothing: `section human-production` or `section garment-patterns`. Art: `section avatar-sources`. [Rigged avatars](references/figure-workflows.md#avatar-production): check landmarks (`fit`), camera drift (`orbit`), expression (`keys`), then the clip. Load only the failing step.
 
-1. From `skill_dir`, run the [offline lookup](scripts/workshop.py): `python3 scripts/workshop.py find -- 'symptom or short brief'`. Before `--`, filter by `--style`, `--profile` (delivery budget), `--target`, `--engine` or `--blender`. Quote a short topic, not raw shell text. Use the action and check; for a look alone, run `style NAME`.
-2. If that is enough, stop retrieving. Otherwise run `python3 scripts/workshop.py section ID` for the next ID, keeping any relevant filters. Reuse earlier results; `--seen ID` suppresses repeats. For a broad route use `step` or `card`; for an older named topic use `subject` and then its `chapter-…` ID. See [command examples](references/portable-use.md).
-3. No shell? Start with the [short atlas](references/production-atlas.md) and open only the chosen small Markdown entry. Don't load a whole research volume to answer a routine question.
+Inspect read-only. Edit an authorized copy with unknown scripts disabled. Change one condition; reopen and inspect at delivery size and on adjacent frames. Export alone is not an engine check. Report action, observation and evidence; mark manual advice `untested`.
 
-**Manual:** give an action and expected observation; say `untested`. **Inspect:** stay read-only. **Edit:** inspect first, use an authorized copy, and change one condition. Keep scripts from unknown scenes disabled. Reopen or run the actual output. A successful export isn't an engine check; inspect the real camera and adjacent frames at delivery size. Report action → check → evidence or `untested`.
-
-## Maintaining the workshop
-
-Research gaps and version conflicts here, not on every lookup. Record the exact source and version, distinguish document/visible-source observations from workshop reproduction and inspected renders, and keep experimental scenes out of the skill bundle. See the [library](references/workshop-index.md) for archived workflows and labs. Install the complete folder for the historical chapters and examples.
+Maintain the [library](references/workshop-index.md) in English. Record source revisions separately from experiments and renders. Test English and German queries plus a nearby fault. Ship source, not scenes.
 
 Starter entries: [seam](references/quick/mirror-seam.md) · [face](references/quick/face-shadow.md) · [90s anime](references/quick/anime-90s.md) · [Godot](references/quick/godot-export.md) · [outline](references/quick/outline-distance.md) · [metal](references/quick/metal-plastic.md). Lookup data: [focused index](references/quick/catalog.json), [cards](assets/route-cards.json), [subjects](assets/production-subjects.tsv). [Field cards](references/field-cards.md) · [MIT license](references/LICENSE.md).
