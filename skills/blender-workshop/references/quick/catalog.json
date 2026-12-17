@@ -243,11 +243,45 @@
     "symptoms": ["render finished but unproven", "skript fertig aber unbewiesen", "cannot judge my own render", "looks flat after many passes", "verbessert sich nicht"],
     "related": ["production-profiles", "build-spec", "chapter-cinema-and-delivery"]
   },
+  "avatar-sources": {
+    "route": "model", "anchor": "avatar-sources", "diagnostic": true,
+    "terms": ["anime character studio", "anime character from reference", "anime character from one image", "single reference image", "turnaround video", "six view sheet", "character sheet", "anime figur aus einem bild", "anime charakter aus einem bild", "drehvideo", "referenzvideo", "kopf aus drehvideo", "mehransichten"],
+    "related": ["avatar-fit", "avatar-build", "avatar-review", "avatar-production"]
+  },
+  "avatar-orbit": {
+    "route": "model", "anchor": "avatar-orbit", "diagnostic": true,
+    "terms": ["orbit test", "camera orbit", "camera dependent geometry", "camera drift", "kameraorbit", "kamerafahrt prüfen", "kameraabhängige geometrie"],
+    "symptoms": ["face follows camera", "camera face deform", "kopf folgt kamera", "gesicht verformt kamera"],
+    "related": ["avatar-review", "avatar-keys", "avatar-turn"]
+  },
+  "avatar-review": {
+    "route": "anime", "anchor": "avatar-review", "diagnostic": true,
+    "terms": ["anime character turnaround", "character turnaround", "turntable review", "turntable loop seam", "zwischenwinkel", "drehung prüfen", "figur rundum prüfen", "gesicht kippt", "turnaround prüfen"],
+    "symptoms": ["identity drifts turn", "gesicht kippt zwischenwinkel"],
+    "related": ["avatar-orbit", "avatar-cheek", "avatar-eye", "avatar-ink"]
+  },
+  "avatar-cheek": {
+    "route": "model", "anchor": "avatar-cheek", "diagnostic": true,
+    "terms": ["far eye touches silhouette", "far eye clipping", "three quarter face", "cheek contour", "wangenkontur", "dreiviertelansicht gesicht"],
+    "symptoms": ["front side match three quarter wrong", "gesicht dreiviertelansicht breit", "auge gesichtsrand", "far eye cheek"],
+    "related": ["avatar-fit", "avatar-build", "avatar-eye", "avatar-review"]
+  },
+  "avatar-ink": {
+    "route": "anime", "anchor": "avatar-ink", "diagnostic": true,
+    "terms": ["hair ribbons", "anime bangs", "floating face lines", "schwebende gesichtslinien", "haarsträhnen modellieren", "anime pony", "anime fringe"],
+    "symptoms": ["haare wie helm", "anime bangs flat", "eyebrow floats"],
+    "related": ["avatar-hair", "face-eye-hair", "outline-distance", "avatar-review"]
+  },
+  "avatar-costume": {
+    "route": "model", "anchor": "avatar-costume", "diagnostic": true,
+    "terms": ["costume design", "anime costume", "floating trim", "garment piping", "anime kostüm", "kostüm entwerfen", "zierstreifen", "paspel nähen"],
+    "related": ["avatar-tailoring", "avatar-review", "avatar-production"]
+  },
   "avatar-production": {
     "route": "model", "anchor": "avatar-production", "diagnostic": true,
     "symptoms": ["vtuber from reference", "vtuber from drawings", "vtuber from art", "vtuber aus referenzbildern", "vtuber nach vorlage", "vtuber aus bildern", "vtuber avatar erstellen", "create vtuber avatar", "build vrm avatar"],
     "terms": ["vtuber", "v tuber", "vrm avatar", "avatar production", "streaming avatar", "3d vtuber", "rigged avatar", "character from reference", "charakter aus referenzbildern"],
-    "related": ["avatar-fit", "avatar-build", "avatar-revision", "avatar-acting"]
+    "related": ["avatar-sources", "avatar-fit", "avatar-build", "avatar-revision", "avatar-acting", "avatar-review"]
   },
   "avatar-fit": {
     "route": "model", "anchor": "avatar-fit", "diagnostic": true,

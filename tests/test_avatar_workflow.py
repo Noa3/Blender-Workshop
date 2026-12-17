@@ -142,6 +142,55 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
             self.assertEqual(scene.read_bytes(), before)
 
 
+@unittest.skipUnless(shutil.which('blender'), 'Blender needed for camera orbit')
+class OrbitTest(unittest.TestCase):
+    def test_fixed_frame_responds_to_camera_in_world_and_local_space(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'turn study.blend'
+            env = runpy.run_path(str(SKILL / 'scripts/workshop.py'))['blender_env']('blender')
+            build = '''
+import bpy, sys
+cam = bpy.context.scene.camera
+cam.location = (0, -4, 0)
+cam.rotation_euler = (1.57079632679, 0, 0)
+base = bpy.context.active_object
+for name in ('Follower', 'Morph'):
+    obj = base.copy()
+    obj.data = base.data.copy()
+    obj.name = name
+    bpy.context.collection.objects.link(obj)
+    if name == 'Follower':
+        obj.constraints.new('COPY_LOCATION').target = cam
+    else:
+        obj.shape_key_add(name='Basis')
+        key = obj.shape_key_add(name='Cheek')
+        key.data[0].co.x += 0.5
+        driver = key.driver_add('value').driver
+        var = driver.variables.new()
+        var.type = 'TRANSFORMS'
+        var.targets[0].id = cam
+        var.targets[0].transform_type = 'LOC_X'
+        driver.expression = var.name + ' / 4'
+bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
+'''
+            subprocess.run(['blender', '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
+                            '--python-expr', build, '--', str(path)], env=env, check=True,
+                           capture_output=True, timeout=30)
+            before = path.read_bytes()
+            good = invoke('orbit', str(path), 'Cube', '--json')
+            self.assertEqual(good.returncode, 0, good.stderr)
+            data = json.loads(good.stdout)
+            self.assertEqual([row['degrees'] for row in data['samples']], list(range(0, 361, 30)))
+            self.assertEqual(data['max_delta'], 0)
+            for mesh, expected in [('Follower', 8), ('Morph', 0.5)]:
+                bad = invoke('orbit', str(path), mesh, '--pivot', '0', '0', '0', '--json')
+                self.assertEqual(bad.returncode, 1, bad.stderr)
+                self.assertAlmostEqual(json.loads(bad.stdout)['max_delta'], expected, places=5)
+            for extra in [('--pivot', '0', '-4', '1'), ('--tolerance', 'nan'), ('--tolerance', '-1')]:
+                self.assertEqual(invoke('orbit', str(path), 'Cube', *extra).returncode, 2)
+            self.assertEqual(before, path.read_bytes())
+
+
 class AvatarRouteTest(unittest.TestCase):
     def test_brief_and_diagnostic_are_different_requests(self):
         for text, section in (
@@ -159,6 +208,18 @@ class AvatarRouteTest(unittest.TestCase):
         cases = {
             'avatar-production': ['VTuber aus Referenzbildern erstellen', 'rigged 3D VTuber from concept art',
                                   'build a production ready VRM avatar'],
+            'avatar-sources': ['anime character from one image', 'Anime Figur aus einem Bild',
+                               'Kopf aus Drehvideo', 'turnaround video reference', 'six view sheet'],
+            'avatar-orbit': ['camera dependent geometry', 'Kopf folgt der Kamera', 'orbit test',
+                             'camera makes face deform'],
+            'avatar-review': ['anime character turnaround', 'Gesicht kippt im Zwischenwinkel',
+                              'identity drifts during turn', 'turntable loop seam'],
+            'avatar-cheek': ['far eye touches silhouette', 'Gesicht in Dreiviertelansicht zu breit',
+                             'front and side match but three quarter looks wrong'],
+            'avatar-ink': ['hair ribbons', 'anime bangs look flat', 'Anime Haare wie ein Helm',
+                           'floating face lines', 'schwebende Gesichtslinien'],
+            'avatar-costume': ['anime costume design', 'Anime Kostüm entwerfen', 'floating trim',
+                               'Zierstreifen schweben'],
             'avatar-fit': ['match reference proportions', 'Gesicht passt nicht zur Vorlage', 'silhouette overlay'],
             'avatar-keys': ['arkit blendshapes facial rig shape keys', 'leere Shape Keys prüfen',
                             'blendshapes change rest pose'],

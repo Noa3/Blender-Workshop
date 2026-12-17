@@ -1,6 +1,6 @@
 """Look up a Blender field card or production subject. Standard library only; never writes files.
 
-`fit` compares image landmarks; `keys` and `caps` run Blender in disposable processes without saving."""
+`fit` compares image landmarks; `orbit`, `keys` and `caps` run Blender in disposable processes without saving."""
 import argparse
 import csv
 from dataclasses import dataclass
@@ -965,17 +965,90 @@ print('WORKSHOP_KEYS ' + json.dumps(dict(object=name, weights=weights, vertices=
 '''
 
 
-def keys_report(args):
+# The evaluated object transform matters: camera-parented geometry may not move in local space.
+ORBIT_PROBE = r'''
+import bpy, json, sys
+import numpy as np
+from math import radians
+from mathutils import Matrix, Vector
+
+name, *coords = sys.argv[sys.argv.index('--') + 1:]
+layer = bpy.context.view_layer
+camera = bpy.context.scene.camera
+obj = layer.objects.get(name)
+if obj is None or obj.type != 'MESH' or not obj.visible_get():
+    raise ValueError('Choose a visible mesh in the saved view layer: ' + name)
+if not camera or camera.type != 'CAMERA' or camera.name not in layer.objects:
+    raise ValueError('Set a scene camera in the active view layer')
+if camera.parent or camera.constraints or camera.animation_data:
+    raise ValueError('Use an unparented scene camera without constraints or animation')
+layer.update()
+graph = bpy.context.evaluated_depsgraph_get()
+start = camera.evaluated_get(graph).matrix_world.copy()
+pivot = Vector(tuple(map(float, coords))) if coords else obj.evaluated_get(graph).matrix_world.translation.copy()
+radius = (start.translation - pivot).xy.length
+if not np.isfinite(radius) or radius <= 1e-6:
+    raise ValueError('Orbit needs horizontal separation between camera and pivot')
+
+def points():
+    target = obj.evaluated_get(graph)
+    vertices = target.data.vertices
+    xyz = np.empty(len(vertices) * 3, dtype=np.float32)
+    vertices.foreach_get('co', xyz)
+    transform = np.asarray(target.matrix_world, dtype=np.float64)
+    world = xyz.reshape(-1, 3) @ transform[:3, :3].T + transform[:3, 3]
+    if not world.size or not np.isfinite(world).all():
+        raise ValueError('Empty or non-finite evaluated mesh')
+    return world
+
+base = points()
+samples = [dict(degrees=0, max_delta=0.0)]
+for degrees in range(30, 361, 30):
+    turn = Matrix.Rotation(radians(degrees), 4, 'Z')
+    pose = Matrix.Translation(pivot) @ turn @ Matrix.Translation(-pivot) @ start if degrees != 360 else start
+    camera.matrix_world = pose
+    layer.update()
+    actual = camera.evaluated_get(graph).matrix_world
+    if ((actual.translation - pose.translation).length > radius * 1e-5 or
+            not np.allclose(actual.to_3x3(), pose.to_3x3(), atol=1e-5, rtol=0)):
+        raise ValueError('Camera could not reach the requested pose')
+    world = points()
+    if world.shape != base.shape:
+        raise ValueError('Vertex count changed during the orbit; inspect modifiers')
+    delta = float(np.linalg.norm(world - base, axis=1).max())
+    samples.append(dict(degrees=degrees, max_delta=delta))
+print('WORKSHOP_ORBIT ' + json.dumps(dict(object=name, camera=camera.name, pivot=list(pivot),
+    frame=bpy.context.scene.frame_current, vertices=len(base), samples=samples)))
+'''
+
+
+def scene_probe(args, marker, script, values):
     exe = args.exe or shutil.which('blender')
     if not exe:
         raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
     scene = args.file.resolve(strict=True)
     if not scene.is_file() or scene.suffix.lower() != '.blend':
         raise ValueError('Expected a local .blend file')
+    return _probe(exe, marker, [str(scene), '--python-expr', script, '--', args.mesh, *values])
+
+
+def orbit_report(args):
+    if not math.isfinite(args.tolerance) or args.tolerance < 0:
+        raise ValueError('Expected a finite nonnegative tolerance in Blender units')
+    if not all(map(math.isfinite, args.pivot)):
+        raise ValueError('Expected finite world coordinates')
+    report = scene_probe(args, 'WORKSHOP_ORBIT ', ORBIT_PROBE, map(str, args.pivot))
+    worst = max(report['samples'], key=lambda row: row['max_delta'])
+    report.update(max_delta=worst['max_delta'], worst_degrees=worst['degrees'], tolerance=args.tolerance,
+                  scope='Sampled world displacement in Blender units, fixed frame. Not a visual check.')
+    return report
+
+
+def keys_report(args):
     names = ARKIT_KEYS if args.arkit else args.key
     if len(names) != len(set(names)) or not all(n.strip() for n in names):
         raise ValueError('Use distinct, nonempty channel names')
-    return _probe(exe, 'WORKSHOP_KEYS ', [str(scene), '--python-expr', KEY_PROBE, '--', args.mesh, *names])
+    return scene_probe(args, 'WORKSHOP_KEYS ', KEY_PROBE, names)
 
 
 def _probe(exe, marker, arguments):
@@ -1053,6 +1126,14 @@ def main():
     fit = actions.add_parser('fit', help='compare registered drawing and render coordinates (see section avatar-fit)')
     fit.add_argument('file', type=Path)
     fit.add_argument('--json', action='store_true', help='print all measured positions and residuals')
+    orbit = actions.add_parser('orbit', help='check mesh stability as the camera moves in a trusted local scene')
+    orbit.add_argument('file', type=Path)
+    orbit.add_argument('mesh', help='exact object name')
+    orbit.add_argument('--pivot', nargs=3, type=float, default=(), metavar=('X', 'Y', 'Z'),
+                       help='world pivot in Blender units (default: initial mesh object origin)')
+    orbit.add_argument('--tolerance', type=float, default=1e-5, help='maximum world delta in Blender units')
+    orbit.add_argument('--exe', help='Blender executable')
+    orbit.add_argument('--json', action='store_true', help='include each camera sample')
     keys = actions.add_parser('keys', help='test isolated relative keys on a trusted local Blender mesh, without saving')
     keys.add_argument('file', type=Path)
     keys.add_argument('mesh', help='exact object name')
@@ -1099,6 +1180,19 @@ def main():
             parser.exit(2, f'Invalid fit: {exc}\n')
         print(json.dumps(report, indent=2) if args.json else fit_text(report))
         raise SystemExit(int(any(r['status'] != 'within' for r in report['checks'])))
+    elif args.command == 'orbit':
+        try:
+            report = orbit_report(args)
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            parser.exit(2, f'{exc}\n')
+        changed = report['max_delta'] > report['tolerance']
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            print(f"{'DRIFT' if changed else 'STABLE'} {report['object']}: max {report['max_delta']:.6g} "
+                  f"at {report['worst_degrees']} degrees (limit {report['tolerance']:.6g})")
+            print(report['scope'])
+        raise SystemExit(int(changed))
     elif args.command == 'keys':
         try:
             report = keys_report(args)

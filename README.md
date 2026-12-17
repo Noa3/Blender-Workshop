@@ -45,6 +45,9 @@ Start with `python3 scripts/workshop.py section avatar-production` in the skill 
 
 - `python3 scripts/workshop.py fit fit.json` compares **manually marked** image points at a common scale. The [worked example](skills/blender-workshop/references/figure-workflows.md#avatar-fit) deliberately misses its fringe target by 6 mm. The command returns 1, not a false pass.
 - `python3 scripts/workshop.py keys take.blend Face --arkit` opens a **trusted local scene** in a separate Blender process with automatic script execution disabled. Replace `Face` with the visible mesh object's name. Blender with NumPy is required for this optional command. Use `--key jawOpen` instead of `--arkit` to inspect one channel, and `--json` for per-weight measurements. The process never saves the scene. [What this checks and what needs a render](skills/blender-workshop/references/figure-workflows.md#avatar-keys).
+- `python3 scripts/workshop.py orbit take.blend Face --json` checks whether the evaluated mesh moves when only the camera turns. Use a trusted local scene with a free camera and Blender with NumPy. [Setup and limits](skills/blender-workshop/references/figure-workflows.md#avatar-orbit).
+
+For a single drawing, a sheet or a turn video, start with [reference choices](skills/blender-workshop/references/figure-workflows.md#avatar-sources). Try `python3 scripts/workshop.py find -- 'anime character turnaround'` to [review the weakest angle](skills/blender-workshop/references/figure-workflows.md#avatar-review). A stable mesh can still look wrong in profile.
 
 ### What's included
 

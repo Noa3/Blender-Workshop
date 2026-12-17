@@ -1,6 +1,12 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 2.7.0 — avatar workflow and measured checks
+## Current checkpoint: 2.8.0 — character turnarounds
+
+[Anime Character Studio by ycwdjb599-hub](https://github.com/ycwdjb599-hub/anime-character-studio/tree/3aa91990d03097249467a0c4fd301e08d36badee/skills/anime-character-studio) prompted this study. We reviewed its entry and reference, craft, body and quality guides for the distinction between matching a drawing and holding identity through a turn. These are independently written workshop procedures and a new local diagnostic, not a bundled dependency, preset or port of its scripts. No third-party assets are included. A video is optional; start from approved stills when they suffice.
+
+The six new topics cover source conflicts, a camera-only orbit, in-between views, cheek cross sections, attached strokes and hair, and costume construction. The [review exercise](avatar-review.md) distinguishes sampled geometry from appearance. Blender 5.3.1 ran synthetic controls for a fixed mesh, a camera follower and a camera-driven shape key. No rendered likeness comparison or production character is claimed.
+
+## 2.7.0 — avatar workflow and measured checks
 
 Seven focused routes cover the first playable build, reference registration, eye geometry, isolated facial movement, costume fit, hair motion and stale assemblies. `fit` compares marked landmarks, not raw image files. `keys` measures evaluated geometry on a local relative-key mesh without saving. Both Blender probes use a restricted child environment: a Python installation earlier on PATH caused missing `math` and a false absence of Cycles in a Linux distribution build. Reproduced with Blender 5.3.1; the corrected probe found Cycles, CUDA and OptiX. Device enumeration does not establish rendering performance.
 

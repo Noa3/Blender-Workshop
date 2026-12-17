@@ -1,7 +1,7 @@
 ---
 name: blender-workshop
 description: Use for Blender scene work. Model, shade, animate, verify.
-version: 2.7.0
+version: 2.8.0
 author: Noa3
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 ## A normal Blender task
 
-**Rigged avatar or VTuber?** Start with `python3 scripts/workshop.py section avatar-production` or the [avatar sequence](references/figure-workflows.md#avatar-production). Compare the whole figure and head separately (`fit`), test movement (`keys`), then judge the assembled clip, not just parts.
+**Character or VTuber?** Start with `python3 scripts/workshop.py section avatar-sources` for art or video, or the [rigged avatar sequence](references/figure-workflows.md#avatar-production). Check landmarks (`fit`), camera drift (`orbit`) and facial motion (`keys`), then watch the assembled clip.
 
 Choose **what must pass** in the delivery camera or target engine: shape, contact, shadow, timing, import or another observable check. Identify the style separately from the destination. Use the stated Blender version and renderer; before running Blender scripts, `python3 scripts/workshop.py caps` reports what the installed build offers. Ask one question only if the missing detail changes the approach.
 
@@ -25,6 +25,6 @@ Choose **what must pass** in the delivery camera or target engine: shape, contac
 
 ## Maintaining the workshop
 
-Research widely here, not on each routine task. Look up new sources when a concrete gap, version conflict or unusual failure matters. Record the exact source and version, distinguish document/visible-source observations from workshop reproduction and inspected renders, and keep experimental scenes out of the skill bundle. See the [library](references/workshop-index.md) for archived workflows and labs. Install the complete folder for the historical chapters and examples.
+Research gaps and version conflicts here, not on every lookup. Record the exact source and version, distinguish document/visible-source observations from workshop reproduction and inspected renders, and keep experimental scenes out of the skill bundle. See the [library](references/workshop-index.md) for archived workflows and labs. Install the complete folder for the historical chapters and examples.
 
 Starter entries: [seam](references/quick/mirror-seam.md) · [face](references/quick/face-shadow.md) · [90s anime](references/quick/anime-90s.md) · [Godot](references/quick/godot-export.md) · [outline](references/quick/outline-distance.md) · [metal](references/quick/metal-plastic.md). Lookup data: [focused index](references/quick/catalog.json), [cards](assets/route-cards.json), [subjects](assets/production-subjects.tsv). [Field cards](references/field-cards.md) · [MIT license](references/LICENSE.md).

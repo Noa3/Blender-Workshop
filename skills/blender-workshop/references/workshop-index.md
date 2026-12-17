@@ -6,6 +6,8 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 ## Chapters
 
+**Character turnaround:** [Choose evidence](figure-workflows.md#avatar-sources) · [Camera-only test](figure-workflows.md#avatar-orbit) · [Review the weakest angle](figure-workflows.md#avatar-review) · [Cheek depth](figure-workflows.md#avatar-cheek) · [Hair and face lines](figure-workflows.md#avatar-ink) · [Costume design](figure-workflows.md#avatar-costume)
+
 **Rigged avatar:** [First playable pass](figure-workflows.md#avatar-production) · [Compare landmarks](figure-workflows.md#avatar-fit) · [Eyes](figure-workflows.md#avatar-eye) · [Check facial keys](figure-workflows.md#avatar-keys) · [Costume fit](figure-workflows.md#avatar-tailoring) · [Hair in motion](figure-workflows.md#avatar-springs) · [Build integrity](figure-workflows.md#avatar-revision)
 
 **Avatar from drawings:** [Fit the skull](figure-workflows.md#avatar-build) · [Check the mouth in profile](figure-workflows.md#avatar-turn) · [Build a lock of hair](figure-workflows.md#avatar-hair) · [Stage a reaction](figure-workflows.md#avatar-acting)

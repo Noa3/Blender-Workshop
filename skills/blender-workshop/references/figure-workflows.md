@@ -252,10 +252,10 @@ Start the independent [adult figure and contact study](figure-workflows.md#chapt
 
 **Action:** Save a first full figure and a 3–5 second playable clip before spending the budget on polish. Use one build owner. Work through these checkpoints in order, even if the brief lists every feature at once. At each step keep a known-good copy and write `revision | change | check | evidence | open`.
 
-1. Open every source and crop. Label view, priority, allowed traits and uncertainty. Mark asymmetric features as anatomical side → scene axis → image side; check front and rear. Use `avatar-fit` twice: whole figure in the drawn pose, then head. Block body, head, hair mass and outer costume together. Do not fit finished accessories to a changing body.
-2. Hide hair and ink. Inspect clay front, profile, both three-quarters and from below. Restore the real eyes, brows and hair. Check likeness again at stream size. Block a blink and a vowel now. A good bald head can still read as the wrong character.
+1. Open every source and crop (`avatar-sources`). Label view, priority, allowed traits and uncertainty. Mark asymmetric features as anatomical side → scene axis → image side; check front and rear. Use `avatar-fit` twice: whole figure in the drawn pose, then head. Block body, head, hair mass and outer costume together. Do not fit finished accessories to a changing body.
+2. Check the base under camera motion (`avatar-orbit`). Hide hair and ink. Inspect clay front, profile, both three-quarters and from below. Restore the real eyes, brows and hair. Check likeness again at stream size. Block a blink and a vowel now. A good bald head can still read as the wrong character.
 3. Pin the base, rest transforms and comparison pose (`avatar-revision`). After an edit refit clothes before hair and jewelry. Render the assembly with secondary motion off, then on. For a solo review, hold out an angle and compare anonymized A/B frames; mark this self-review, not independent approval.
-4. Reopen the saved scene and play the encoded turn, blink, smile and stop. Reimport the actual export, then repeat in the destination. Keep data checks, visual results, synthetic replay, device tracking and capture as separate results.
+4. Reopen the saved scene and play the encoded turn, blink, smile and stop (`avatar-review`). Reimport the actual export, then repeat in the destination. Keep data checks, visual results, synthetic replay, device tracking and capture as separate results.
 
 **Pass:** A reviewer can reproduce the full shot and the first failing frame from the same revision. A still, key count or generated script is not a motion test.
 
@@ -333,6 +333,76 @@ Check the assembled zero pose against the expected base, not against its own Bas
 **Pass:** Reopen the exact saved candidate, check expected parts and dependencies, render it and decode a short video from that revision. Publish the complete versioned folder together. A failed build cannot expose an older frame as its result.
 
 **If it fails:** Stop on mismatched IDs, counterpart files, missing maps or missing expected modules. Isolate a partial build as a diagnostic, never a release. For unexpected identical renders compare the loaded file and material values before modifying lights again.
+
+<a name="avatar-sources"></a>
+## Turn drawings and video into a build plan
+
+**Action:** For a likeness, open the approved art first. For a targeted edit, keep the accepted model as the baseline; do not restart intake. A head study needs no body rig. Record `feature | anatomical side | source and frame | measured, inferred or disputed | test view`. Separate character design from pose, lighting and lens distortion. If the request is to invent a character, label your design choices instead of treating them as measurements.
+
+- **One image:** mark eye corners, chin, parting and collar. Treat skull depth, the far ear and rear hairstyle as unknown. Block two plausible depths, render both at the same oblique angle and keep the simpler defensible choice. Ask for a side view only if the ambiguity changes the result materially.
+- **Sheet:** align levels and scale per panel. Keep the front for spacing and a clean profile for projection. Reserve one oblique for review. Trace one asymmetric feature across the panels before assuming which side is shown. A missing clip is not a reason to stop.
+- **Turn video:** scrub forward and back. Pick frames by visible pose, not equal time intervals. Log timestamps, near ear, expression and occlusions. Compare the first and returning front after registration. If a clip changes eye spacing, swaps a pin or invents a braid, discard that feature's measurement, not the whole view. Treat synthetic views as hypotheses; never silently replace approved art or upload it to generate new angles.
+
+**Pass:** Each important feature has an owner and a view that can contradict it. Example: the front fixes a clip's side, a clean turn shows its attachment, a blurred rear frame says nothing about its clasp.
+
+**If it fails:** Check mirroring, gaze and perspective before moving vertices. Keep conflicting evidence visible and name the assumption in the handoff. Never average two incompatible designs into a third.
+
+<a name="avatar-orbit"></a>
+## Does the mesh move when only the camera moves?
+
+**Action:** On a trusted local copy, save a neutral frame with a free, unparented, unanimated scene camera without constraints, aimed at the head. In the skill directory run `python3 scripts/workshop.py orbit take.blend Face --json`. Use the exact visible mesh object name. By default the pivot is its initial world origin; for a head above a root at the feet, supply the actual center, e.g. `--pivot 0 0 1.6` in Blender units. Keep the camera off the vertical pivot axis. Requires Blender with NumPy.
+
+The probe keeps time fixed, rotates the camera around world Z in 30° increments and restores its starting pose at 360°. It compares evaluated vertex positions by index in world space against the original sample. Use stable topology and ordering. `--tolerance` is an absolute distance in Blender units (default `0.00001`), not pixels or a percentage. Exit 0: within limit; 1: motion detected; 2: invalid or unmeasurable test. No render or scene save. Automatic script execution is disabled, so scripted dependencies may not run. This is not a sandbox.
+
+**Pass:** The base stays still at the sampled poses. Check eyes, attached ink and hair meshes independently. This cannot rule out motion between samples, a flat model, shader tricks, render-only modifiers or defects on another frame. Use `avatar-review` for actual images.
+
+**If it fails:** Inspect the largest displacement angle. Check parenting and constraints, then camera inputs to drivers and modifiers. Compare a copy with just the suspected influence muted. For deliberate gaze tracking or a shot correction, document the exception and test with it off and on. Do not loosen the limit to hide a sliding face.
+
+<a name="avatar-review"></a>
+## Find the first view where identity breaks
+
+**Action:** Lock the delivery camera settings, pivot, neutral pose, lights, exposure and crop. Render a named baseline. Make two small contact sheets: one without hair or ink in clay, one fully dressed in the intended renderer. Include both profiles, back, front, obliques on both sides and a view from above and below. Keep the camera distance fixed. Use actual rendered frames, not projected landmarks alone.
+
+Pick the weakest transition. Example: at 60° the far eye escapes the cheek. Inspect 45°, 52.5°, 60°, 67.5° and 75° side by side. With lashes hidden, a visible white outside the face suggests socket depth or missing occlusion; a floating dark line alone suggests a lash or outline problem. Change only that layer in a candidate. Recheck the same strip, the opposite side, the approved front and a view not used to fit it. Keep a row: `revision | angle | expected edge | observed failure | one change | regression check`.
+
+**Pass:** The character remains recognizable through the difficult interval without a new flaw in an accepted view. Play a full turn at delivery speed, then step across the loop boundary. For N equally spaced playback frames use angles `360*i/N` for `i=0..N-1`. Render the duplicate endpoint only for comparison; including it in playback can create a pause. Repeat a blink and vowel through the weak angle.
+
+**If it fails:** If the clay breaks, return to the skull and socket. If only the finished view breaks, toggle ink, hair and highlights separately. Roll back a regression. If two edits do not improve the failing interval, deliver the best verified state with the unresolved frame, not a likeness percentage.
+
+<a name="avatar-cheek"></a>
+## Front and profile agree, but the three-quarter face looks wrong
+
+**Action:** Lock the approved projection and expression. On the far side, measure the skin gap from the outer eye corner to the face outline at the same height. Hide hair, ink and lashes to identify which surface actually makes that edge. Compare just before and after the gap disappears. Do not move the eyes apart to correct a cheek contour.
+
+**Why a third view matters:** In top view, draw an eight-point ring with axis points `(±1, 0)`, `(0, ±1)` and the four corners `(±d, ±d)` in cyclic order. Compare `d=0.6` and `d=0.8`. With a level orthographic camera, scale 4 and a square 1000 px frame, both rings span 500 px from the front and side. At 45° their widths are about 424 and 566 px. These are projected vertex extents checked in Blender 5.3.1, not rendered faces or anatomy targets.
+
+On a copy, pin the center profile and widest points. In top view adjust only the arc between the outer socket and temple, protecting the rear skull. Blend the change into adjacent loops, less at the brow and jaw. Check the corresponding lid, lash, blink and smile shapes after the edit. On a rig, compare neutral and posed results before accepting a rest edit.
+
+**Pass:** The far corner becomes occluded at the intended stage without a cheek spike. Front spacing, profile, opposite turn and a slightly lower camera remain convincing. Repeat with hair and ink restored.
+
+**If it fails:** If all edges drift together, check lens and head angle. If the clay holds but a dark spur remains, isolate the lash or outline instead of sculpting a hollow. If a contact fails only during a blink, inspect lid motion in `avatar-eye`.
+
+<a name="avatar-ink"></a>
+## Keep face lines and hair ribbons attached
+
+**Action:** In a neutral render separate three kinds of mark: a boundary that changes silhouette, a stroke on a surface and a light response. Give the fringe a scalp-following mass first. Split it into a few tapered locks with different overlap lengths. On a guide curve use a flattened profile, set tilt at the bend and give the edge enough thickness to survive a grazing view. Inspect the root from above and the gap behind the ear from below before adding flyaways.
+
+For an eyebrow or lip stroke, draw the path on the intended surface. On a copy use a subdivided strip with a Shrinkwrap modifier targeting only that patch, not the whole assembled head. Limit projection distance and inspect which side it hits at the corner. Prefer a painted UV mark for a flush line if the receiver cannot preserve the attachment. For a fringe glint, mask a band in the lock's own UVs; do not paint a second silhouette. Compare flat color, ink only and the final highlight separately.
+
+**Pass:** At delivery size the fringe has depth without a helmet edge. Turn through both temples, lift the brow, blink and smile. No detached strokes, highlights crossing gaps, duplicate lashes or back-facing streaks. Check the exported pose if the attachment is baked.
+
+**If it fails:** A line jumping to the opposite lip needs a narrower target or different projection, not more offset. A ribbon disappearing edge-on needs a section or tilt change. If it vanishes only at distance, inspect line width and filtering before adding geometry.
+
+<a name="avatar-costume"></a>
+## Build a readable costume around the moving figure
+
+**Action:** Start with a flat three-value thumbnail. Identify the largest color break, the negative space that identifies the pose and one small accent. Example: a short pale jacket above a dark pleated skirt, an open elbow gap and one copper clasp. Fit the silhouette without the clasp. Use a separate inner facing for a visible turned cuff. Carry seam lines over the shoulder and around the back; mark inferred closures rather than repeating front trim on the rear.
+
+Build one trim sample across a bend before duplicating it. For flat piping, mark a narrow band in garment UV space. For raised piping, duplicate a strip from the fitted garment with its weights, offset along the garment normals and inspect the ends. Do not bind a moving sleeve stripe rigidly to the torso. Give a rigid clasp one stable attachment instead of stretching it with the seam. Check the transition from lining to shell from below.
+
+**Pass:** At thumbnail size the jacket length and elbow gap still read without decoration. At close range, lift the arms, bend the elbow halfway and fully, twist the torso and sit. The band follows the seam, the clasp stays seated and the lining does not flash through. Inspect the back as well as the portrait.
+
+**If it fails:** A gap already visible at rest points to the cut or offset. A gap appearing only in flexion calls for comparing weights and modifier order. For an export, check the evaluated result after reimport; a static mesh conversion does not prove a live attachment.
 
 <a name="avatar-build"></a>
 ## Build an avatar from drawings: fit the hidden skull first

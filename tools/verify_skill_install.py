@@ -79,7 +79,9 @@ def check_install(skill, output):
     if byte_map(installed) != source:
         raise RuntimeError('The installed bytes differ from the snapshot.')
     entry = load()
-    require('version: 2.7.0', entry['content'])
+    require('version: 2.8.0', entry['content'])
+    require('Section: avatar-review', call('find', '--', 'anime character turnaround'))
+    require('orbit take.blend', call('section', 'avatar-orbit'))
     require('Section: avatar-production', call('find', '--', 'VTuber aus Referenzbildern'))
     require('Section: avatar-springs', call('find', '--', 'VRM spring bones'))
     require('keys take.blend', call('section', 'avatar-keys'))
@@ -88,7 +90,7 @@ def check_install(skill, output):
     require('MIRROR_SEAM', call('section', 'mirror-seam-check'))
     require('hoof contact', call('subject', 'horse'))
     require('blender', load('references/library/creator-notes.md')['content'].casefold())
-    archive = output / 'Blender-Workshop-2.7.0-skill.zip'
+    archive = output / 'Blender-Workshop-2.8.0-skill.zip'
     with ZipFile(archive, mode='x', compression=ZIP_DEFLATED, compresslevel=9) as zipped:
         for rel, data in source.items():
             info = ZipInfo(f'{NAME}/{rel}', date_time=(1980, 1, 1, 0, 0, 0))
@@ -121,6 +123,7 @@ def check_install(skill, output):
     require('head-local', call('section', 'face-shadow'))
     require('Section: avatar-production', call('find', 'VTuber'))
     require('fit fit.json', call('section', 'avatar-fit'))
+    require('Section: avatar-sources', call('find', '--', 'Kopf aus Drehvideo'))
     installed = old
     print(json.dumps({'kind': 'local snapshot, no remote publication', 'verdict': result.verdict,
                       'installed_files': len(source), 'explicit_starter_files': len(starter.files),

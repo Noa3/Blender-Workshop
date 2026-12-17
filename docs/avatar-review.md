@@ -24,8 +24,14 @@ Give the reviewer the files as A and B in random order. Use the same camera and 
 
 For each row write **A / B / tie / neither / not tested**, a frame and one reason. Reject a missing deliverable, swapped side or severe visible intersection even if the other rows are good. Repeat with different artwork before drawing a general conclusion. Report time to first usable clip and final artifacts separately from lookup accuracy, token use or tool count. Do not upload the artwork or saved scene as benchmark evidence without permission.
 
+## Camera control and visual comparison
+
+Keep the camera used by any suspect driver or constraint. Aim it at the pivot on a trusted scene copy. Run the [orbit check](../skills/blender-workshop/references/figure-workflows.md#avatar-orbit) with the same pose, first on the base, then on attached meshes. A new camera can silently disconnect the effect under investigation. Keep intentional view corrections separate. For an animated camera use a copy of the scene with the camera transform held and its animation removed, not a substitute camera object.
+
+For a visual A/B test, reserve one angle and the approved front. Try a single change to the cheek under the far eye. If the new cheek hides an exposed eye at 60° but swallows the lash at 45°, reject the change. Inspect flat color before editing the outline. Do not count a stable orbit report as evidence for this visual decision.
+
 ## Local diagnostic controls
 
-Run `python3 -B -m unittest discover -s tests -p test_avatar_workflow.py` from the repository root. The registration fixtures deliberately vary crop, translation, resolution and axis; one swaps a fringe across the midline. The Blender test makes a disposable mesh with a moving key, a missing key, an empty key and a key whose vertex group excludes the only edited point. It also compares the saved bytes before and after probing. Tests using Blender skip if the executable is unavailable. They do not require a provider or a downloaded avatar.
+Run `python3 -B -m unittest discover -s tests -p test_avatar_workflow.py` from the repository root. The registration fixtures deliberately vary crop, translation, resolution and axis; one swaps a fringe across the midline. The Blender test makes a disposable mesh with a moving key, a missing key, an empty key and a key whose vertex group excludes the only edited point. It also compares the saved bytes before and after probing. The orbit fixture pairs a static mesh with a camera-following transform and a shape key driven by camera position. The former catches a local-only comparison; the latter catches a transform-only comparison. Tests using Blender skip if the executable is unavailable. They do not require a provider or a downloaded avatar.
 
 See the [installed workflow](../skills/blender-workshop/references/figure-workflows.md#avatar-production) for the individual checks. These are workshop procedures. The small fixtures do not validate a commercial rig, physical hair solver, webcam, target application or any particular assistant.
