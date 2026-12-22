@@ -468,19 +468,24 @@ Numbered references resolve to the documents, public recordings or course indice
 [489] https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin — 5.1 Layers of the Skin - Anatomy and Physiology 2e | OpenStax
 [490] https://apps.mriquestions.com/uploads/3/4/5/7/34572113/blue_veins_paper.pdf — Why do veins appear blue? A new look at an old question
 [516] https://creators.vrchat.com/avatars/avatar-performance-ranking-system — Performance Ranks | VRChat Creation
-[519] https://github.com/JohnHeibel/ClaudeAnimationBase/blob/0ac8bf2b31942376cb6b8c4074715595d512acd2/ANIMATION_GUIDE.md — Claude Animation Base — ANIMATION_GUIDE.md (MIT)
-[520] https://github.com/JohnHeibel/ClaudeAnimationBase/blob/0ac8bf2b31942376cb6b8c4074715595d512acd2/src/clawd.js — Claude Animation Base — clawd.js (MIT)
-[521] https://github.com/heygen-com/hyperframes/blob/20225c450a3033574e2127e50704189e1dc5a15d/.claude/skills/motion-doctrine/references/seam-gate.md — HyperFrames — seam-gate.md (Apache-2.0)
-[522] https://github.com/shinshin86/mesh-avatar-studio/blob/239565b3b81d4d28ef4f25e720e54d01cdd2d946/docs/quality.md — Mesh Avatar Studio — quality.md (MIT)
-[523] https://github.com/Misakago/langcore-live2d-studio/blob/e259b2833eefd822c8b7baba7c9e8c0ab4f0dcb8/docs/FACE_TURN.en.md — LangCore Live2D Studio — FACE_TURN.en.md (AGPL-3.0, measurements only)
-[524] https://github.com/pixiv/three-vrm/blob/d381848d37a6342b9e4b0c1dc94a91e0d0b95648/guides/spring-bones-on-scaled-models.md — three-vrm — spring-bones-on-scaled-models.md (MIT)
-[525] https://github.com/pixiv/three-vrm/blob/d381848d37a6342b9e4b0c1dc94a91e0d0b95648/packages/three-vrm-springbone/src/VRMSpringBoneColliderShapeCapsule.ts — three-vrm — VRMSpringBoneColliderShapeCapsule.ts (MIT)
-[526] https://github.com/vrm-c/vrm-specification/blob/34382a55dcc0802863dac0b964b1ca41eaa90a6b/specification/VRMC_springBone-1.0/README.md — VRM specification — README.md (specification)
-[527] https://github.com/yeemachine/kalidokit/blob/6437947da2f889fdf241b84745b53082f9e881a8/src/FaceSolver/calcEyes.ts — Kalidokit — calcEyes.ts (MIT)
-[528] https://github.com/shitagaki-lab/see-through/blob/fc4440db7c076518e313f378e28b1504e9886a95/README.md — See-through — README.md (Apache-2.0)
-[529] https://github.com/lllyasviel/sd-forge-layerdiffuse/blob/b1e66511e3a405a9e671da0755fc5356e033e97f/README.md — LayerDiffuse — README.md (Apache-2.0)
-[530] https://github.com/Wan-Video/Wan2.2/blob/1ea34ff48f87168174e12956e200b1d908b1c5ff/generate.py — Wan 2.2 — generate.py (Apache-2.0)
-[531] https://github.com/bilibili/Index-anisora/blob/6cdce3a17548d7ff0f2e05978469f134da25e68e/anisoraV3.2/README.md — AniSora — README.md (Apache-2.0)
-[532] https://github.com/robbyant-research/AniDoc/blob/77e0696cea9df7bb1cd2c254ba21639d3a6ab8f8/README.md — AniDoc — README.md (Apache-2.0)
-[533] https://github.com/k4yt3x/video2x/blob/7db9c18d6278bbad9c3eda0e4e4ae210f9a688eb/src/libvideo2x.cpp — Video2X — libvideo2x.cpp (AGPL-3.0, behavior only)
-[534] https://github.com/bilibili/Index-anisora/blob/6cdce3a17548d7ff0f2e05978469f134da25e68e/anisoraV2_gpu/README.md — AniSora — README.md (Apache-2.0)
+[519] https://github.com/JohnHeibel/ClaudeAnimationBase/blob/0ac8bf2b31942376cb6b8c4074715595d512acd2/ANIMATION_GUIDE.md — Claude Animation Base — ANIMATION_GUIDE.md (MIT); for `read-timing`, `expression-switch`, `line-boil`
+[520] https://github.com/JohnHeibel/ClaudeAnimationBase/blob/0ac8bf2b31942376cb6b8c4074715595d512acd2/src/clawd.js — Claude Animation Base — clawd.js (MIT); for `expression-switch`, `line-boil`
+[521] https://github.com/heygen-com/hyperframes/blob/20225c450a3033574e2127e50704189e1dc5a15d/.claude/skills/motion-doctrine/references/seam-gate.md — HyperFrames — seam-gate.md (Apache-2.0); for `cut-match`
+[522] https://github.com/shinshin86/mesh-avatar-studio/blob/239565b3b81d4d28ef4f25e720e54d01cdd2d946/docs/quality.md — Mesh Avatar Studio — quality.md (MIT); for `pose-strain`
+[523] https://github.com/Misakago/langcore-live2d-studio/blob/e259b2833eefd822c8b7baba7c9e8c0ab4f0dcb8/docs/FACE_TURN.en.md — LangCore Live2D Studio — FACE_TURN.en.md (AGPL-3.0, measurements only); for `drawn-turn-angle`
+[524] https://github.com/pixiv/three-vrm/blob/d381848d37a6342b9e4b0c1dc94a91e0d0b95648/guides/spring-bones-on-scaled-models.md — three-vrm — spring-bones-on-scaled-models.md (MIT); for `rig-resize`
+[525] https://github.com/pixiv/three-vrm/blob/d381848d37a6342b9e4b0c1dc94a91e0d0b95648/packages/three-vrm-springbone/src/VRMSpringBoneColliderShapeCapsule.ts — three-vrm — VRMSpringBoneColliderShapeCapsule.ts (MIT); for `rig-resize`
+[526] https://github.com/vrm-c/vrm-specification/blob/34382a55dcc0802863dac0b964b1ca41eaa90a6b/specification/VRMC_springBone-1.0/README.md — VRM specification — README.md (specification); for `rig-resize`
+[527] https://github.com/yeemachine/kalidokit/blob/6437947da2f889fdf241b84745b53082f9e881a8/src/FaceSolver/calcEyes.ts — Kalidokit — calcEyes.ts (MIT); for `face-capture`
+[528] https://github.com/shitagaki-lab/see-through/blob/fc4440db7c076518e313f378e28b1504e9886a95/README.md — See-through — README.md (Apache-2.0); for `layered-cutout`
+[529] https://github.com/lllyasviel/sd-forge-layerdiffuse/blob/b1e66511e3a405a9e671da0755fc5356e033e97f/README.md — LayerDiffuse — README.md (Apache-2.0); for `layered-cutout`
+[530] https://github.com/Wan-Video/Wan2.2/blob/1ea34ff48f87168174e12956e200b1d908b1c5ff/generate.py — Wan 2.2 — generate.py (Apache-2.0); for `video-control-pass`
+[531] https://github.com/bilibili/Index-anisora/blob/6cdce3a17548d7ff0f2e05978469f134da25e68e/anisoraV3.2/README.md — AniSora — README.md (Apache-2.0); for `video-control-pass`
+[532] https://github.com/robbyant-research/AniDoc/blob/77e0696cea9df7bb1cd2c254ba21639d3a6ab8f8/README.md — AniDoc — README.md (Apache-2.0); for `video-control-pass`
+[533] https://github.com/k4yt3x/video2x/blob/7db9c18d6278bbad9c3eda0e4e4ae210f9a688eb/src/libvideo2x.cpp — Video2X — libvideo2x.cpp (AGPL-3.0, behavior only); for `interpolate-upscale`
+[534] https://github.com/bilibili/Index-anisora/blob/6cdce3a17548d7ff0f2e05978469f134da25e68e/anisoraV2_gpu/README.md — AniSora — README.md (Apache-2.0); for `video-control-pass`
+[535] https://github.com/Wan-Video/Wan2.2/blob/1ea34ff48f87168174e12956e200b1d908b1c5ff/wan/configs/shared_config.py — Wan 2.2 — shared_config.py: 81 frames at 16 fps (Apache-2.0); for `video-control-pass`
+[536] https://github.com/Wan-Video/Wan2.2/blob/1ea34ff48f87168174e12956e200b1d908b1c5ff/wan/configs/wan_ti2v_5B.py — Wan 2.2 — wan_ti2v_5B.py: 121 frames at 24 fps (Apache-2.0); for `video-control-pass`
+[537] https://github.com/k4yt3x/video2x/blob/7db9c18d6278bbad9c3eda0e4e4ae210f9a688eb/tools/video2x/src/argparse.cpp — Video2X — argparse.cpp: `--scene-thresh` and its default (AGPL-3.0, behavior only); for `interpolate-upscale`
+[538] https://github.com/k4yt3x/video2x/blob/7db9c18d6278bbad9c3eda0e4e4ae210f9a688eb/src/avutils.cpp — Video2X — avutils.cpp: frame difference in percent (AGPL-3.0, behavior only); for `interpolate-upscale`
+[539] https://github.com/shinshin86/mesh-avatar-studio/blob/239565b3b81d4d28ef4f25e720e54d01cdd2d946/docs/agent-guide.md — Mesh Avatar Studio — agent-guide.md: coordinate grid (MIT); for `avatar-grid`

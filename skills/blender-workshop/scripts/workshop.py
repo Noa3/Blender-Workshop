@@ -173,18 +173,19 @@ def closest_topics(query, index, allowed, limit=3):
         _, body, _ = index.body(key, DEFAULT_BUDGET)
         heading = next((m[2] for line in body.splitlines() if (m := HEADING.match(line))), key)
         names = tokens(' '.join((key, heading, *entry.get('terms', ()), *entry.get('symptoms', ()))))
-        documents[key] = heading, Counter(map(stem, (*names * 3, *tokens(body))))
+        documents[key] = heading, Counter(map(stem, (*names * 3, *tokens(body)))), set(map(stem, names))
     wanted = {stem(word) for word in query if word not in STOP and len(word) > 1}
-    average = sum(sum(words.values()) for _, words in documents.values()) / max(1, len(documents))
+    average = sum(sum(words.values()) for _, words, _ in documents.values()) / max(1, len(documents))
     scores = Counter()
     for word in sorted(wanted):  # a fixed order keeps equal scores reproducible
-        holders = {key: words[word] for key, (_, words) in documents.items() if words[word]}
+        holders = {key: words[word] for key, (_, words, _) in documents.items() if words[word]}
         rarity = math.log(1 + (len(documents) - len(holders) + .5) / (len(holders) + .5))
         for key, count in holders.items():
             length = sum(documents[key][1].values()) / average
             scores[key] += rarity * count * 2.2 / (count + 1.2 * (.4 + .6 * length))
-    best = scores.most_common(limit)
-    # 5: measured on 63 fresh questions, a lower floor mostly adds answers to unrelated queries.
+    # Words found only in running text say little about the subject: one must name the topic. The floor of 5 and
+    # this rule were measured with tools/replay_lookup.py; both cut wrong suggestions and cost no right one.
+    best = Counter({key: value for key, value in scores.items() if wanted & documents[key][2]}).most_common(limit)
     return [(key, documents[key][0]) for key, value in best if value >= max(5, best[0][1] * .55)]
 
 
@@ -448,7 +449,7 @@ def find_text(args):
                                              and index.available(key) and index.canonical(key) not in seen])
         if near:
             return '\n'.join(['No exact match. Closest topics:', *(f'- {key}: {title}' for key, title in near),
-                              'Open one with: python3 scripts/workshop.py section ID'])
+                              'Only if a title fits your problem: python3 scripts/workshop.py section ID'])
         raise ValueError("No focused entry. Try a shorter symptom, 'subject <term>', or a route card.")
     _, key = max(ranked)
     index = SectionIndex(catalog)
@@ -1014,8 +1015,31 @@ print('WORKSHOP_KEYS ' + json.dumps(dict(object=name, weights=weights, vertices=
 '''
 
 
+# Scripts stay off, so Blender skips drivers that need Python. A pose that depends on one would be missing without a word.
+BLOCKED_DRIVERS = r'''
+def blocked_drivers(*start):
+    import bpy
+    found, seen, queue = set(), set(), list(start)
+    while queue:
+        one = queue.pop()
+        if not isinstance(one, bpy.types.ID) or one in seen:
+            continue
+        seen.add(one)
+        queue += [getattr(one, key, None) for key in ('data', 'parent', 'shape_keys')]
+        bones = one.pose.bones if getattr(one, 'pose', None) else ()
+        for link in (*getattr(one, 'modifiers', ()), *getattr(one, 'constraints', ()), *(c for b in bones for c in b.constraints)):
+            queue += [getattr(link, p.identifier) for p in link.bl_rna.properties if p.type == 'POINTER']
+            queue += [t.target for t in getattr(link, 'targets', ())]
+        for curve in one.animation_data.drivers if one.animation_data else ():
+            queue += [t.id for v in curve.driver.variables for t in v.targets]
+            if not curve.driver.is_valid:
+                found.add('%s: %s' % (one.name, curve.data_path))
+    return sorted(found)
+'''
+
+
 # The evaluated object transform matters: camera-parented geometry may not move in local space.
-ORBIT_PROBE = r'''
+ORBIT_PROBE = BLOCKED_DRIVERS + r'''
 import bpy, json, sys
 import numpy as np
 from math import radians
@@ -1067,12 +1091,12 @@ for degrees in range(30, 361, 30):
     delta = float(np.linalg.norm(world - base, axis=1).max())
     samples.append(dict(degrees=degrees, max_delta=delta))
 print('WORKSHOP_ORBIT ' + json.dumps(dict(object=name, camera=camera.name, pivot=list(pivot),
-    frame=bpy.context.scene.frame_current, vertices=len(base), samples=samples)))
+    frame=bpy.context.scene.frame_current, vertices=len(base), samples=samples, blocked=blocked_drivers(obj))))
 '''
 
 
 # Reference state and samples come from the same evaluated viewport mesh; a changed vertex count is an error.
-STRAIN_PROBE = r'''
+STRAIN_PROBE = BLOCKED_DRIVERS + r'''
 import bpy, json, sys
 import numpy as np
 
@@ -1089,8 +1113,21 @@ if run:
 if not 1 <= len(frames) <= 600:
     raise ValueError('Choose 1 to 600 frames; the scene range is %d-%d' % (scene.frame_start, scene.frame_end))
 
+# Numbered vertices reveal a modifier that shows another part with the same vertex count.
+if obj.data.is_editable:
+    mark = obj.data.attributes.new('workshop_vertex', 'INT', 'POINT')
+    mark.data.foreach_set('value', np.arange(1, len(obj.data.vertices) + 1, dtype=np.int32))
+
 def evaluated():
     return obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+
+def shown():
+    mark = evaluated().data.attributes.get('workshop_vertex')
+    if mark is None or mark.data_type != 'INT' or mark.domain != 'POINT':
+        return None
+    numbers = np.empty(len(mark.data), dtype=np.int32)
+    mark.data.foreach_get('value', numbers)
+    return numbers
 
 def points():
     target = evaluated()
@@ -1113,7 +1150,7 @@ for rig, _ in rigs:
 for key, _ in keys:
     key.mute = True
 layer.update()
-rest = points()[0]
+rest, visible = points()[0], shown()
 mesh = evaluated().data
 mesh.calc_loop_triangles()
 tris = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
@@ -1165,8 +1202,9 @@ rows, motion, history = [], [], []
 for frame in frames:
     scene.frame_set(frame)
     local, world = points()
-    if local.shape != rest.shape:
-        raise ValueError('Vertex count changed at frame %d; inspect modifiers' % frame)
+    if local.shape != rest.shape or not np.array_equal(shown(), visible):
+        raise ValueError('A modifier shows other vertices at frame %d than at rest. Measure each state by itself: '
+                         '--rest with a frame of that state and its --frames' % frame)
     e, f, g, n = gram(local)
     # Principal stretches of the affine map from the rest triangle to the posed one.
     trace = (G * e - 2 * F * f + E * g) / (E * G - F * F)
@@ -1185,11 +1223,12 @@ for frame in frames:
         motion.append(dict(frame=frame - 1, change=float(change[vertex]), at=where(rest[vertex])))
 print('WORKSHOP_STRAIN ' + json.dumps(dict(
     object=name, reference='frame ' + rest_frame if rest_frame else 'the rest pose with shape keys muted',
-    vertices=len(rest), triangles=len(tris), skipped=int((~good).sum()), size=size, frames=rows, motion=motion)))
+    vertices=len(rest), triangles=len(tris), skipped=int((~good).sum()), size=size, frames=rows, motion=motion,
+    blocked=blocked_drivers(obj))))
 '''
 
 # frame_set applies camera-bound timeline markers, so each side is seen through the camera the edit really uses.
-CUT_PROBE = r'''
+CUT_PROBE = BLOCKED_DRIVERS + r'''
 import bpy, json, sys
 import numpy as np
 
@@ -1228,7 +1267,7 @@ def look(target, frame):
                                      scale_x=render.pixel_aspect_x, scale_y=render.pixel_aspect_y)
     clip = np.asarray(lens @ camera.matrix_world.normalized().inverted() @ seen.matrix_world, dtype=np.float64)
     xyzw = np.c_[points, np.ones(len(points))] @ clip.T
-    front = xyzw[:, 3] > 1e-6
+    front = (xyzw[:, 3] > 1e-6) & (xyzw[:, 2] >= -xyzw[:, 3])  # not behind the camera or its near clip plane
     if not np.isfinite(xyzw).all():
         raise ValueError('Non-finite carrier at frame %d' % frame)
     if not front.any():
@@ -1237,12 +1276,12 @@ def look(target, frame):
     screen = ndc * [aspect / 2, .5]  # frame heights from the centre, +x right, +y up
     centre = screen.mean(axis=0)
     spread = float(np.sqrt(((screen - centre) ** 2).sum(axis=1).mean()))
-    return dict(camera=scene.camera.name, centre=centre, visible=float((np.abs(ndc) <= 1).all(1).sum() / len(points)),
+    return dict(camera=scene.camera.name, centre=centre, visible=float((np.abs(xyzw[front, :3]) <= xyzw[front, 3:]).all(1).sum() / len(points)),
                 size=spread if spread > 1e-6 else float(1 / xyzw[front, 3].mean()))
 
 def side(target, first, last):
     if first < scene.frame_start or last > scene.frame_end:
-        return dict(missing='the shot is shorter than the window')
+        return dict(missing='the window leaves the scene range %d-%d' % (scene.frame_start, scene.frame_end))
     a, b = look(target, first), look(target, last)
     if a['camera'] != b['camera']:
         return dict(missing='the shot is shorter than the window')
@@ -1262,7 +1301,8 @@ wanted = sorted(set(map(int, wanted)))
 cuts = wanted or [f for f in sorted({m.frame for m in scene.timeline_markers if m.camera})
                   if scene.frame_start < f <= scene.frame_end and active(f - 1) != active(f)]
 rows = [{'frame': f, 'out': side(before, f - 1 - window, f - 1), 'in': side(after, f, f + window)} for f in cuts]
-print('WORKSHOP_CUTS ' + json.dumps(dict(carrier=name, into=into or name, fps=fps, window=window, cuts=rows)))
+print('WORKSHOP_CUTS ' + json.dumps(dict(carrier=name, into=into or name, fps=fps, window=window, cuts=rows,
+    blocked=blocked_drivers(before[0], after[0], scene, *(o for o in scene.objects if o.type == 'CAMERA')))))
 '''
 
 # Reads one still image and writes one new PNG. No scene is opened.
@@ -1376,6 +1416,13 @@ SURFACE_SHARE = .01  # of the reference area
 ABRUPT = 5           # times the clip's median peak acceleration, and at least 0.1% of the mesh size
 
 
+def blocked_note(report):
+    names = report['blocked']
+    more = f' and {len(names) - 2} more' if len(names) > 2 else ''
+    return [f"CHECK drivers: {', '.join(names[:2])}{more} not evaluated. A driver that needs Python stays off here: "
+            'bake its motion to keys in a copy and measure that.'] if names else []
+
+
 def strain_report(args):
     limit = _limit(args.limit, 1.01, 'stretch limit')
     if args.range and args.range[0] > args.range[1]:
@@ -1397,7 +1444,7 @@ def strain_report(args):
     abrupt = [max(group, key=lambda row: row['change']) for group in peaks]
     report.update(limit=limit, usual_change=usual, abrupt=abrupt)
     worst = max(report['frames'], key=lambda row: (row['over'], row['stretch']))
-    failed = worst['over'] > SURFACE_SHARE or bool(abrupt)
+    failed = worst['over'] > SURFACE_SHARE or bool(abrupt) or bool(report['blocked'])
     peak = 'collapsed' if worst['stretch'] > 99 else f"{worst['stretch']:.3g}x"
     folded = max(row['folded'] for row in report['frames'])
 
@@ -1405,6 +1452,7 @@ def strain_report(args):
         return ', '.join(row['at']['groups']) or 'rest position ' + ' '.join(map(str, row['at']['rest']))
 
     lines = [f"{report['object']}: {report['triangles']} triangles, {len(report['frames'])} frames against {report['reference']}",
+             *blocked_note(report),
              f"{'CHECK' if worst['over'] > SURFACE_SHARE else 'OK'} surface: {worst['over']:.1%} stretched or squashed beyond "
              f"{limit:g}x at frame {worst['frame']}; worst triangle {peak} near {near(worst)}"]
     if motion:
@@ -1423,6 +1471,7 @@ def strain_report(args):
 
 
 STILL = .05  # frame heights per second: below this the carrier counts as resting
+ZOOM = .1  # natural logarithm of its size change per second: below this the camera neither pushes nor pulls
 
 
 def cut_verdict(row):
@@ -1431,20 +1480,26 @@ def cut_verdict(row):
         if 'missing' in side:
             return 'SKIP', f"{side['missing']} {when} the cut"
     notes = []
-    moving = a['speed'] >= STILL, b['speed'] >= STILL
-    zooms = min(abs(a['zoom']), abs(b['zoom'])) >= .1
-    if all(moving):
+    slides, zooms = [side['speed'] >= STILL for side in (a, b)], [abs(side['zoom']) >= ZOOM for side in (a, b)]
+    if all(slides):
         cosine = sum(p * q for p, q in zip(a['velocity'], b['velocity'])) / (a['speed'] * b['speed'])
         ratio = b['speed'] / a['speed']
         if cosine < .7:
             notes.append('screen direction ' + ('reverses' if cosine < 0 else 'turns'))
         if not .5 <= ratio <= 2:
             notes.append(f'speed changes to {ratio:.2g}x')
-    elif any(moving):
-        notes.append('motion ' + ('stops' if moving[0] else 'starts') + ' at the cut')
-    if zooms and a['zoom'] * b['zoom'] < 0:
-        notes.append('a push is answered by a pull' if a['zoom'] > 0 else 'a pull is answered by a push')
-    return ('CHECK' if notes else 'MATCH' if any(moving) or zooms else 'HOLD'), '; '.join(notes)
+    elif any(slides):
+        notes.append('motion ' + ('stops' if slides[0] else 'starts') + ' at the cut')
+    if all(zooms):
+        ratio = b['zoom'] / a['zoom']
+        if ratio < 0:
+            notes.append('a push is answered by a pull' if a['zoom'] > 0 else 'a pull is answered by a push')
+        elif not .5 <= ratio <= 2:
+            notes.append(f"the {'push' if a['zoom'] > 0 else 'pull'} changes to {ratio:.2g}x its rate")
+    elif any(zooms) and not all(slides):  # beside a matched slide a one-sided drift in size is not the main movement
+        one = a if zooms[0] else b
+        notes.append(f"{'a push' if one['zoom'] > 0 else 'a pull'} {'stops' if zooms[0] else 'starts'} at the cut")
+    return ('CHECK' if notes else 'MATCH' if any(slides) or any(zooms) else 'HOLD'), '; '.join(notes)
 
 
 def cuts_report(args):
@@ -1459,13 +1514,16 @@ def cuts_report(args):
     def move(side):
         if 'missing' in side:
             return '-'
-        if side['speed'] < STILL:
-            return 'still'
-        x, y = side['velocity']
-        return f"{side['speed']:.2f} {ways[round(math.atan2(y, x) / (math.pi / 4)) % 8]}"
+        words = []
+        if side['speed'] >= STILL:
+            x, y = side['velocity']
+            words.append(f"{side['speed']:.2f} {ways[round(math.atan2(y, x) / (math.pi / 4)) % 8]}")
+        if abs(side['zoom']) >= ZOOM:
+            words.append(f"{'push' if side['zoom'] > 0 else 'pull'} {math.exp(abs(side['zoom'])):.2f}x")
+        return ' + '.join(words) or 'still'
 
     lines = [f"{report['carrier']}{' into ' + args.into if args.into else ''} at {report['fps']:g} fps, "
-             f"{report['window']} frames each side, speed in frame heights per second"]
+             f"{report['window']} frames each side; frame heights and size change per second"]
     for row in report['cuts']:
         row['status'], row['note'] = cut_verdict(row)
         if row['status'] != 'SKIP':
@@ -1473,24 +1531,35 @@ def cuts_report(args):
         cameras = ' > '.join(side.get('camera', '?') for side in (row['out'], row['in']))
         lines.append(f"{row['status']} frame {row['frame']} ({cameras}): {move(row['out'])} > {move(row['in'])}"
                      + (f"; {row['note']}" if row['note'] else ''))
-    lines.append('Projected motion only: no occlusion, light or story. A deliberate contrast may break the match.')
-    return report, any(row['status'] == 'CHECK' for row in report['cuts']), '\n'.join(lines)
+    if all(row['status'] == 'SKIP' for row in report['cuts']):
+        raise ValueError('\n'.join(['No cut could be measured.', *lines[1:]]))
+    lines[1:1] = blocked_note(report)
+    lines += ['Projected motion only: no occlusion, light or story. A deliberate contrast may break the match.']
+    return report, bool(report['blocked']) or any(row['status'] == 'CHECK' for row in report['cuts']), '\n'.join(lines)
 
 
 def grid_report(args):
     exe = args.exe or shutil.which('blender')
     if not exe:
         raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
-    image, out = args.image.resolve(strict=True), args.out.resolve()
-    if out.suffix.lower() != '.png' or not out.parent.is_dir() or out.exists():
-        raise ValueError('Name a new .png in an existing folder; nothing is overwritten')
+    image, out = args.image.resolve(strict=True), args.out.parent.resolve() / args.out.name
     if args.step < 0 or not all(math.isfinite(value) for mark in args.mark for value in mark):
         raise ValueError('Use a positive step and finite marks')
     region = ','.join(map(str, args.region or ()))
-    report = _probe(exe, 'WORKSHOP_GRID ', ['--python-expr', GRID_PROBE, '--', str(image), str(out), str(args.step), region,
-                                            *(f'{x},{y}' for x, y in args.mark)])
-    if not out.is_file():
-        raise ValueError('Blender did not write the grid')
+    try:
+        if out.suffix.lower() != '.png':
+            raise FileNotFoundError
+        out.open('xb').close()  # reserves the name: neither a file nor a link that appears meanwhile is replaced
+    except (FileExistsError, FileNotFoundError):
+        raise ValueError('Name a new .png in an existing folder; nothing is overwritten') from None
+    try:
+        report = _probe(exe, 'WORKSHOP_GRID ', ['--python-expr', GRID_PROBE, '--', str(image), str(out), str(args.step), region,
+                                                *(f'{x},{y}' for x, y in args.mark)])
+        if not out.stat().st_size:
+            raise ValueError('Blender did not write the grid')
+    except BaseException:
+        out.unlink(missing_ok=True)
+        raise
     report['out'] = str(out)
     x0, y0, x1, y1 = report['region']
     text = (f"Wrote {out}\n{x1 - x0} x {y1 - y0} px from ({x0}, {y0}) of a {report['image'][0]} x {report['image'][1]} px image, "
@@ -1676,13 +1745,14 @@ def main():
             report = orbit_report(args)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
             parser.exit(2, f'{exc}\n')
-        changed = report['max_delta'] > report['tolerance']
+        changed = report['max_delta'] > report['tolerance'] or bool(report['blocked'])
         if args.json:
             print(json.dumps(report, indent=2))
         else:
-            print(f"{'DRIFT' if changed else 'STABLE'} {report['object']}: max {report['max_delta']:.6g} "
+            status = 'DRIFT' if report['max_delta'] > report['tolerance'] else 'UNCLEAR' if changed else 'STABLE'
+            print(f"{status} {report['object']}: max {report['max_delta']:.6g} "
                   f"at {report['worst_degrees']} degrees (limit {report['tolerance']:.6g})")
-            print(report['scope'])
+            print(*blocked_note(report), report['scope'], sep='\n')
         raise SystemExit(int(changed))
     elif args.command == 'keys':
         try:

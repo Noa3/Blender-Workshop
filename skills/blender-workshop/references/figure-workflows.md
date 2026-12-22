@@ -734,6 +734,7 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 - **Surface:** share of the area stretched or squashed beyond 2x (`--limit`), the worst frame and the vertex groups there.
 - **Motion:** frames where a vertex changes speed at least five times more abruptly than usual in this clip.
 - **Folded edges:** neighbors turned against each other. A deep elbow crease has some.
+- **Drivers:** scripts stay off. A driver that needs Python is named in a CHECK line because its pose is missing; bake it to keys in a copy. If a modifier swaps the visible part, the command stops: measure each state with its own `--rest` and `--frames`.
 
 **Pass:** No CHECK, or each reported frame was rendered from the side that shows it and accepted. Include the extremes the shot or game can reach: arms up, deep sit, widest stride, tilted head with an open mouth. For scale: on one imported game character the skirt read 0% in idle, 6% in the walk and 22% in the run. Renders showed it wrapping each thigh like trousers, with the hem pulled to a spike. The body stayed at or below 0.1% in every clip.
 
@@ -744,7 +745,7 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 
 **Action:** Measure both eyes corner to corner in the approved front and in the three-quarter drawing. Divide each by its own front width. Do the same on clay renders at yaw 15, 20, 25 … 50 with the delivery lens. Choose the yaw whose far-eye ratio matches and judge cheek, nose and chin there.
 
-Drawn "30°" heads usually turn further than 30°. One hand-rigged Live2D reference measured by the LangCore project keeps 46% of the far eye and 104% of the near one at slider 30, and that project's own renderer rotates its head surface by about 38° there. On a rigid ball with eyes at ±25°, a flat camera leaves 63% and 110% at 30°; the far eye reaches 46% near 40°. An 85 mm lens nine head radii away needs about 34°. Eye placement matters too: at 30° the flat view keeps 73% with eyes at ±15° and 52% at ±35°. (Projection checked in Blender; measure your own head.)
+A drawn "30°" can turn further than 30°. In the one hand-rigged Live2D reference that the LangCore project measured, slider 30 keeps 46% of the far eye and 104% of the near one, and that project's own renderer rotates its head surface by about 38° there. On a rigid ball with eyes at ±25°, a flat camera leaves 63% and 110% at 30°; the far eye reaches 46% near 40°. An 85 mm lens nine head radii away needs about 34°. Eye placement matters too: at 30° the flat view keeps 73% with eyes at ±15° and 52% at ±35°. (Projection checked in Blender; measure your own head.)
 
 **Pass:** Far and near ratio fit at one yaw without scaling an eye. Nose tip and chin travel the way they do in the drawing. The mirrored turn holds as well.
 
@@ -753,7 +754,7 @@ Drawn "30°" heads usually turn further than 30°. One hand-rigged Live2D refere
 <a name="rig-resize"></a>
 ## Resize a finished rig without losing what hangs on it
 
-**Action:** Work on a copy. Select the armature and its meshes with the armature active, in Object Mode. *Apply ▸ Scale* alone misplaces bone-parented objects: a prop 20 cm above the head joint landed 2.10 m above it instead of 40 cm (factor 2, Blender 4.5.18, 5.2.6 and 5.3.1). Put them back in the same step:
+**Action:** Work on a copy. Select the armature and its meshes with the armature active, in Object Mode. Each mesh must be a child of the armature; one that only carries the modifier keeps its size while the bones grow. *Apply ▸ Scale* alone misplaces bone-parented objects: a prop 20 cm above the head joint landed 2.10 m above it instead of 40 cm (factor 2, Blender 4.5.18, 5.2.6 and 5.3.1). Put them back in the same step:
 
 ```python
 import bpy

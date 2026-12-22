@@ -1259,50 +1259,50 @@
   },
   "avatar-grid": {
     "route": "model", "anchor": "avatar-grid", "diagnostic": true,
-    "terms": ["pixel coordinates", "read coordinates", "reading coordinates", "landmark coordinates", "coordinate grid", "grid overlay", "image grid", "pixelkoordinaten", "koordinaten ablesen", "koordinaten auslesen", "koordinatenraster", "messpunkte ablesen", "raster über bild", "landmarken ablesen"],
-    "symptoms": ["coordinates guessed", "koordinaten geschätzt", "koordinaten geraten", "landmarks off", "messpunkte daneben", "koordinaten ablesen", "read coordinates drawing", "read pixel coordinates", "pixel position drawing", "raster bild", "punkte ablesen zeichnung"],
+    "terms": ["landmark coordinates", "koordinatenraster", "messpunkte ablesen", "raster über bild", "landmarken ablesen", "grid over the image", "pixel coordinates of the drawing", "coordinate grid over the drawing"],
+    "symptoms": ["coordinates guessed", "koordinaten geschätzt", "koordinaten geraten", "landmarks off", "messpunkte daneben", "read coordinates drawing", "read pixel coordinates", "pixel position drawing", "punkte ablesen zeichnung", "read coordinates image", "read coordinates picture", "pixelkoordinaten zeichnung", "pixelkoordinaten bild", "koordinaten ablesen zeichnung", "koordinaten ablesen bild"],
     "related": ["avatar-fit", "drawn-turn-angle", "avatar-eye"]
   },
   "pose-strain": {
     "route": "rigging", "anchor": "pose-strain", "diagnostic": true,
-    "terms": ["deformation check", "deformation test", "skinning check", "weight check", "stretched mesh", "mesh stretching", "stress pose", "stress poses", "candy wrapper", "vertex pop", "mesh pop", "animation pop", "animation jitter", "verformung prüfen", "skinning prüfen", "gewichte prüfen", "mesh verzerrt", "rock verzerrt", "stresspose", "bonbonpapier effekt", "animation ruckelt", "animation springt"],
-    "symptoms": ["skirt stretches legs", "skirt like trousers", "rock dehnt beine", "rock wie hose", "rock verzerrt laufen", "mesh tears animation", "mesh jumps frame", "mesh pops frame", "mesh springt frame", "mesh reißt animation", "forearm collapses twist", "unterarm verdreht eingeschnürt", "arm verdreht", "unterarm verdrehen", "forearm twist", "skinning motion", "kleid verzieht", "kleid verzerrt", "rock verzieht", "rock verzerrt", "kleidung verzerrt", "dress deforms", "skirt deforms", "skirt distorts", "clothes deform moving", "mesh deforms animation", "mesh verformt animation"],
+    "terms": ["deformation check", "deformation test", "skinning check", "stress pose", "stress poses", "candy wrapper", "vertex pop", "animation pop", "verformung prüfen", "skinning prüfen", "gewichte prüfen", "rock verzerrt", "stresspose", "bonbonpapier effekt", "animation springt"],
+    "symptoms": ["skirt stretches legs", "skirt like trousers", "rock dehnt beine", "rock wie hose", "rock verzerrt laufen", "mesh tears animation", "mesh jumps frame", "mesh pops frame", "mesh springt frame", "mesh reißt animation", "forearm collapses twist", "unterarm verdreht eingeschnürt", "arm verdreht", "unterarm verdrehen", "forearm twist", "skinning motion", "kleid verzieht", "kleid verzerrt", "rock verzieht", "rock verzerrt", "kleidung verzerrt", "dress deforms", "skirt deforms", "skirt distorts", "clothes deform moving", "mesh deforms animation", "mesh verformt animation", "mesh stretches animation", "mesh stretches pose", "mesh stretched pose", "mesh jitters animation", "mesh ruckelt animation", "mesh verzerrt animation"],
     "related": ["joint-contact", "garment-motion-check", "avatar-keys", "rig-resize"]
   },
   "drawn-turn-angle": {
     "route": "anime", "anchor": "drawn-turn-angle", "diagnostic": true,
     "terms": ["anime head turn", "head turn angle", "three quarter angle", "far eye width", "far eye ratio", "foreshortened eye", "anime kopfdrehung", "kopfdrehung winkel", "winkel der kopfdrehung", "kopfdrehung anime", "fernes auge", "hinteres auge", "live2d head turn", "live2d kopfdrehung"],
-    "symptoms": ["far eye too big", "far eye too wide", "far eye wide turn", "fernes auge groß", "fernes auge breit", "hinteres auge breit", "hinteres auge groß", "turned head looks flat", "kopfdrehung wirkt flach", "3d turn drawing different", "drehung passt zeichnung nicht", "winkel zeichnung", "angle drawing", "turn angle drawing", "kopf drehen zeichnung"],
+    "symptoms": ["far eye too big", "far eye too wide", "far eye wide turn", "fernes auge groß", "fernes auge breit", "hinteres auge breit", "hinteres auge groß", "turned head looks flat", "kopfdrehung wirkt flach", "3d turn drawing different", "drehung passt zeichnung nicht", "turn angle drawing", "kopf drehen zeichnung", "kopf winkel zeichnung", "head angle drawing"],
     "related": ["avatar-cheek", "avatar-turn", "avatar-grid", "avatar-review"]
   },
   "rig-resize": {
     "route": "rigging", "anchor": "rig-resize", "diagnostic": true,
-    "terms": ["resize rig", "resize avatar", "resize character", "scale rig", "scale armature", "scale avatar", "scale a rigged character", "apply scale", "apply scale armature", "rig skalieren", "armature skalieren", "avatar skalieren", "figur skalieren", "charakter skalieren", "skalierung anwenden", "vrm scale", "vrm skalieren"],
-    "symptoms": ["prop jumps scale", "prop moves apply scale", "colliders wrong scaling", "collider wrong scale", "bone parented object moves", "requisite springt skalierung", "requisiten verschoben skalieren", "collider verschoben skalierung", "hair limp scaling", "hair stiff scaling", "haare schlaff skalieren", "haare steif skalieren", "feet slide after scaling", "resize rigged character", "scale rigged character", "resize character", "character too small", "avatar größer", "avatar kleiner", "vrm avatar größer", "vrm avatar kleiner", "figur größer", "figur kleiner", "charakter größer", "charakter kleiner", "charakter klein", "charakter skaliere", "rig größer", "rig kleiner"],
+    "terms": ["resize rig", "resize avatar", "resize character", "scale rig", "scale armature", "scale avatar", "scale a rigged character", "apply scale armature", "rig skalieren", "armature skalieren", "avatar skalieren", "figur skalieren", "charakter skalieren", "vrm scale", "vrm skalieren", "apply scale rig"],
+    "symptoms": ["prop jumps scale", "prop moves apply scale", "colliders wrong scaling", "collider wrong scale", "bone parented object moves", "requisite springt skalierung", "requisiten verschoben skalieren", "collider verschoben skalierung", "hair limp scaling", "hair stiff scaling", "haare schlaff skalieren", "haare steif skalieren", "feet slide after scaling", "resize rigged character", "scale rigged character", "resize character", "character too small", "avatar größer", "avatar kleiner", "vrm avatar größer", "vrm avatar kleiner", "figur größer", "figur kleiner", "charakter größer", "charakter kleiner", "charakter klein", "charakter skaliere", "rig größer", "rig kleiner", "apply scale armature", "apply scale rig", "apply scale avatar", "skalierung armature", "skalierung rig", "skalierung avatar"],
     "related": ["avatar-springs", "human-retarget", "soft-vrm"]
   },
   "face-capture": {
     "route": "animation", "anchor": "face-capture", "diagnostic": true,
-    "terms": ["face capture", "facial capture", "facial motion capture", "face mocap", "webcam capture", "webcam tracking", "face tracking", "facial tracking", "arkit capture", "gesichtserfassung", "gesichtstracking", "mimik aufnahme", "mimikaufnahme", "webcam mimik", "kalidokit", "mediapipe"],
+    "terms": ["face capture", "facial capture", "facial motion capture", "face mocap", "webcam tracking", "face tracking", "facial tracking", "arkit capture", "gesichtserfassung", "gesichtstracking", "mimik aufnahme", "mimikaufnahme", "webcam mimik", "kalidokit", "mediapipe"],
     "symptoms": ["captured eye flutters", "eyelid flutters turn", "eye flutters head turn", "augenlid flattert", "lid flattert kopfdrehung", "captured blinks never close", "blinzeln schließt aufnahme nicht", "capture lips late", "lippen aufnahme verspätet"],
     "related": ["avatar-keys", "human-speech", "avatar-eye"]
   },
   "read-timing": {
     "route": "animation", "anchor": "read-timing", "diagnostic": true,
-    "terms": ["story timing", "shot timing", "shot pacing", "pacing", "reading time", "viewer timing", "timing sheet", "hold time", "haltezeit", "erzähltempo", "szenen timing", "timing der szene", "timing einer szene", "lesezeit", "one thing at a time"],
-    "symptoms": ["too fast to follow", "too fast understand", "animation too fast", "viewer misses event", "events overlap", "ending too short", "everything same speed", "zu schnell verstehen", "animation zu schnell", "zuschauer versteht nicht", "zuschauer verpasst", "ende zu kurz", "alles gleich schnell", "ereignisse überlappen", "szene schnell", "scene too fast", "timing szene", "viewers miss", "viewer misses", "zuschauer verpassen", "zuschauer verstehen", "nobody understands animation"],
+    "terms": ["story timing", "shot timing", "shot pacing", "pacing", "reading time", "viewer timing", "timing sheet", "haltezeit", "erzähltempo", "szenen timing", "timing der szene", "timing einer szene", "lesezeit", "one thing at a time"],
+    "symptoms": ["too fast to follow", "too fast understand", "viewer misses event", "events overlap", "ending too short", "everything same speed", "zu schnell verstehen", "zuschauer versteht nicht", "zuschauer verpasst", "ende zu kurz", "alles gleich schnell", "ereignisse überlappen", "timing szene", "viewers miss", "viewer misses", "zuschauer verpassen", "zuschauer verstehen", "nobody understands animation", "zu schnell zuschauer", "zu schnell folgen", "too fast audience", "too fast viewer"],
     "related": ["avatar-acting", "cut-match", "expression-switch", "beat-map"]
   },
   "expression-switch": {
     "route": "animation", "anchor": "expression-switch", "diagnostic": true,
-    "terms": ["expression change", "expression switch", "expression swap", "emotion change", "face swap animation", "mouth swap", "face atlas", "sprite face", "ausdruck wechseln", "gesichtsausdruck wechseln", "gesichtsausdruck wechselt", "emotionswechsel", "mund austauschen", "gesichtsatlas"],
-    "symptoms": ["expression snaps", "expression pops", "ausdruck springt", "gesichtsausdruck springt", "mimik springt", "wrong mouth flashes", "face flashes switch", "gesicht blitzt wechsel", "ausdruck wechsle", "ausdruck wechsel", "ausdruck gezeichnet wechseln", "switch expression", "change expression", "swap mouth", "swap eyes"],
+    "terms": ["expression switch", "expression swap", "emotion change", "face swap animation", "mouth swap", "face atlas", "sprite face", "ausdruck wechseln", "gesichtsausdruck wechseln", "gesichtsausdruck wechselt", "emotionswechsel", "mund austauschen", "gesichtsatlas", "facial expression change"],
+    "symptoms": ["expression snaps", "expression pops", "ausdruck springt", "gesichtsausdruck springt", "mimik springt", "wrong mouth flashes", "face flashes switch", "gesicht blitzt wechsel", "ausdruck wechsle", "ausdruck wechsel", "ausdruck gezeichnet wechseln", "switch expression", "swap mouth", "swap eyes", "change facial expression", "change face expression"],
     "related": ["avatar-acting", "chapter-expressions", "avatar-eye", "read-timing"]
   },
   "line-boil": {
     "route": "anime", "anchor": "line-boil", "diagnostic": true,
-    "terms": ["line boil", "boiling line", "boiling lines", "wobbly lines", "hand drawn wobble", "hand drawn line wobble", "line wobble", "linien wackeln", "wackelnde linien", "zitternde linien", "lebendige linien", "handgezeichnete linien", "grease pencil noise", "on twos", "auf zweien"],
-    "symptoms": ["lines flicker every frame", "linien flackern", "linien zittern", "boil too fast", "line jitter frame", "linien leben", "linien lebendig", "lines alive", "lines wobble"],
+    "terms": ["line boil", "boiling line", "boiling lines", "wobbly lines", "hand drawn wobble", "hand drawn line wobble", "line wobble", "linien wackeln", "wackelnde linien", "zitternde linien", "lebendige linien", "handgezeichnete linien", "grease pencil noise"],
+    "symptoms": ["lines flicker every frame", "linien zittern", "boil too fast", "line jitter frame", "linien leben", "linien lebendig", "lines alive", "lines wobble", "linien flackern jedem bild"],
     "related": ["anime-90s-motion", "avatar-ink", "outline-distance"]
   },
   "beat-map": {
@@ -1313,26 +1313,26 @@
   },
   "cut-match": {
     "route": "animation", "anchor": "cut-match", "diagnostic": true,
-    "terms": ["match cut", "cut on action", "continuity cut", "screen direction", "180 degree rule", "line of action", "camera cut", "camera cuts", "shot transition", "schnittanschluss", "bewegungsanschluss", "achsensprung", "kameraschnitt", "kameraschnitte", "schnitt prüfen", "szenenübergang"],
-    "symptoms": ["cut feels jarring", "cut jarring", "cut jumps", "direction flips cut", "direction reverses cut", "movement stops cut", "schnitt wirkt hart", "schnitt springt", "schnitt holpert", "richtung wechselt schnitt", "bewegung stoppt schnitt", "schnitt holprig", "schnitt ruckt", "schnitt unruhig", "schnitt passt nicht", "cut awkward", "cut abrupt", "cut confusing"],
+    "terms": ["match cut", "cut on action", "continuity cut", "screen direction", "180 degree rule", "schnittanschluss", "bewegungsanschluss", "achsensprung", "axis jump", "crossing the line"],
+    "symptoms": ["cut feels jarring", "cut jarring", "cut jumps", "direction flips cut", "direction reverses cut", "movement stops cut", "schnitt wirkt hart", "schnitt springt", "schnitt holpert", "richtung wechselt schnitt", "bewegung stoppt schnitt", "schnitt holprig", "schnitt ruckt", "schnitt unruhig", "cut awkward", "cut abrupt", "cut confusing", "motion camera cut", "movement camera cut", "bewegung kameraschnitt", "bewegung schnitt passt nicht"],
     "related": ["read-timing", "beat-map", "chapter-cinema-and-delivery"]
   },
   "layered-cutout": {
     "route": "composite", "anchor": "layered-cutout", "diagnostic": true,
-    "terms": ["2.5d", "2.5d shot", "cutout animation", "layered illustration", "image planes", "images as planes", "parallax shot", "photo parallax", "multiplane", "animate an illustration", "animate a drawing", "animate illustration", "illustration animieren", "zeichnung animieren", "standbild animieren", "bildebenen", "psd layers", "psd ebenen", "see through layers", "ebenen trennen"],
+    "terms": ["2.5d", "2.5d shot", "cutout animation", "layered illustration", "images as planes", "parallax shot", "photo parallax", "multiplane", "animate an illustration", "animate a drawing", "animate illustration", "illustration animieren", "zeichnung animieren", "standbild animieren", "psd layers", "psd ebenen", "see through layers", "bild in ebenen trennen"],
     "symptoms": ["halo around cutout", "cutout halo", "hole behind character", "layers slide paper", "ebenen rutschen", "loch hinter figur", "heller rand ausgeschnitten", "illustration parallax", "illustration bewegen", "bild ebenen bewegen", "einzelbild animieren", "drawing parallax"],
     "related": ["drawn-turn-angle", "video-control-pass", "avatar-sources"]
   },
   "video-control-pass": {
     "route": "composite", "anchor": "video-control-pass", "diagnostic": true,
-    "terms": ["video model", "ai video", "video ai", "video generation", "image to video", "control pass", "control video", "controlnet", "depth pass", "depth video", "depth map video", "tiefenpass", "tiefenkarte", "videomodell", "video modell", "ki video", "bild zu video", "wan 2.2", "anisora", "framepack", "anidoc"],
-    "symptoms": ["depth flickers", "depth pass flickers", "tiefe flackert", "tiefenkarte flackert", "background breathes", "hintergrund pulsiert", "ai video changes motion", "ki video ändert bewegung"],
+    "terms": ["video model", "ai video", "video ai", "video generation", "image to video", "control pass", "control video", "depth video", "depth map video", "videomodell", "video modell", "ki video", "bild zu video", "wan 2.2", "anisora", "framepack", "anidoc", "depth pass video", "tiefenkarte video", "tiefenpass video", "controlnet video"],
+    "symptoms": ["depth flickers", "depth pass flickers", "tiefe flackert", "tiefenkarte flackert", "background breathes", "hintergrund pulsiert", "ai video changes motion", "ki video ändert bewegung", "controlnet video", "controlnet animation"],
     "related": ["interpolate-upscale", "layered-cutout", "critic-loop"]
   },
   "interpolate-upscale": {
     "route": "composite", "anchor": "interpolate-upscale", "diagnostic": true,
-    "terms": ["frame interpolation", "interpolate frames", "increase frame rate", "upscale", "upscaling", "upscale video", "video upscaling", "super resolution", "rife", "video2x", "real esrgan", "hochskalieren", "video hochskalieren", "zwischenbilder", "zwischenbilder erzeugen", "bildrate erhöhen"],
-    "symptoms": ["ghosting at cut", "ghost frames cut", "interpolation ghosts", "geisterbilder schnitt", "geisterbilder interpolation", "lines thicker upscaling", "linien dicker hochskalieren"],
+    "terms": ["frame interpolation", "interpolate frames", "upscale video", "video upscaling", "rife", "video2x", "video hochskalieren", "zwischenbilder erzeugen", "upscale a video", "video super resolution"],
+    "symptoms": ["ghosting at cut", "ghost frames cut", "interpolation ghosts", "geisterbilder schnitt", "geisterbilder interpolation", "lines thicker upscaling", "linien dicker hochskalieren", "upscale video", "upscale footage", "upscale animation", "video hochskalieren", "animation hochskalieren", "increase frame rate video", "bildrate video erhöhen", "real esrgan video"],
     "related": ["video-control-pass", "cut-match", "anime-90s-motion"]
   }
 }

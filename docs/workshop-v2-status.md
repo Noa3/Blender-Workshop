@@ -6,7 +6,15 @@ Thirteen focused topics, three local checks (`strain`, `cuts`, `grid`) and sugge
 
 Fixed along the way: a failing Blender probe printed the end of its own source instead of the reason. This also affected `keys` and `orbit` in 3.0. All probes now report the exception.
 
-Gates: 108 tests in the system Python with Blender 5.3.1. The 22 new tests and both evidence scripts also pass on 4.5.18 LTS and 5.2.6 LTS. The isolated install is `safe`. No independent reviewer ran.
+An independent review of the first draft found two major and twelve minor problems. All were reproduced and fixed:
+
+- New listed phrases were too general and hid older answers. They were narrowed; `tools/replay_lookup.py` now measures this.
+- `cuts` called a push into a static shot HOLD when the subject stayed centered. Pushes and pulls now count as motion, clip planes are respected, and a run without any measurable cut stops with exit 2.
+- `strain`, `cuts` and also the older `orbit` gave a clean result when a driver needed Python, which stays off in the probe. They now name the driver. `strain` also notices a modifier that swaps the visible part.
+- `grid` reserves its file name, so a file that appears meanwhile is not replaced.
+- Six sentences in the new sections claimed too much or cited the wrong upstream file.
+
+Gates: 111 tests in the system Python with Blender 5.3.1. The 25 shot tests and both evidence scripts also pass on 4.5.18 LTS and 5.2.6 LTS. The isolated install is `safe`.
 
 ## 3.0.0 — people and clothing
 

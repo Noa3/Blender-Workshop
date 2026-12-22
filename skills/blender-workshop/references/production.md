@@ -256,9 +256,9 @@ Check a silhouette-only flipbook, exposure with the flash disabled, and the plum
 
 Cut a move while it is fast and continue it in the next shot at a similar speed. Continue a push-in with a push-in, not with a pull-back.
 
-**Pass:** MATCH means the same direction within about 45° at half to twice the speed. HOLD means both sides rest. Watch it at full speed: the eye lands on the new subject without searching.
+**Pass:** MATCH means the same direction within about 45° at half to twice the speed. A push or pull is compared the same way, even if the subject stays centered. HOLD means that subject and camera rest on both sides. Watch it at full speed: the eye lands on the new subject without searching.
 
-**If it fails:** *Screen direction reverses* → the camera crossed the line of action. Move it back, show the turn or put a neutral shot along the axis in between. *Motion stops at the cut* → start the new shot a few frames into its move. SKIP → the carrier is out of frame or the shot is shorter than the window. Poses held for three frames need `--window 3`; with 2 a moving figure can read as still. A smash cut is a legitimate CHECK; write down why. The numbers know nothing about light, occlusion or story. (Idea from the HyperFrames seam gate, Apache-2.0; thresholds and code are the workshop's.)
+**If it fails:** *Screen direction reverses* → the camera crossed the line of action. Move it back, show the turn or put a neutral shot along the axis in between. *Motion stops at the cut* → start the new shot a few frames into its move. SKIP → the carrier is out of frame, or the shot is shorter than the window. Poses held for three frames need `--window 3`; with 2 a moving figure can read as still. A smash cut is a legitimate CHECK; write down why. The numbers know nothing about light, occlusion or story. (Idea from the HyperFrames seam gate, Apache-2.0; thresholds and code are the workshop's.)
 
 <a name="layered-cutout"></a>
 ## Turn one illustration into a layered 2.5D shot
@@ -276,23 +276,23 @@ In Blender use *Add ▸ Image ▸ Mesh Plane* with an emission shader and the *S
 
 **Action:** Fix camera, timing and silhouette in Blender; let the model add only the finish. Match its clip before animating:
 
-| Model studied | Frames | Rate |
-|---|---|---|
-| Wan 2.2 image-to-video 14B | 4n+1, default 81 | 16 fps |
-| Wan 2.2 TI2V 5B | 4n+1, default 121 | 24 fps |
-| AniSora V2 / V3.2 | 8n+1 / examples use 81 | 16 fps |
-| AniDoc (colors line art from one design) | 14 | from your clip |
+| Model studied | Takes from Blender | Frames | Rate |
+|---|---|---|---|
+| Wan 2.2 image-to-video 14B | first frame | 4n+1, default 81 | 16 fps |
+| Wan 2.2 TI2V 5B | first frame, optional | 4n+1, default 121 | 24 fps |
+| AniSora V2 / V3.2 | first frame / frames at start, middle or end | 8n+1, examples 49 / 81 | 16 fps |
+| AniDoc (colors line art from one design) | color clip; it extracts the lines | 14 | from your clip |
 
-Deliver a first frame in the final look plus the control pass the model accepts: depth, line art or pose. For depth enable the *Depth* pass (*Z* in 4.5). In the compositor divide 1 by it, then *Map Range* from `1/far … 1/near` to `0 … 1`, clamped, with the *same* near and far for the whole shot. Save 16-bit grayscale with view transform *Raw* and dither 0.
+Deliver the frames in the final look. None of these four takes a depth pass; render one only if your model's card asks for it. Then enable the *Depth* pass (*Z* in 4.5). In the compositor divide 1 by it, then *Map Range* from `1/far … 1/near` to `0 … 1`, clamped, with the *same* near and far for the whole shot. Save 16-bit grayscale with view transform *Raw* and dither 0.
 
-**Pass:** A fixed wall keeps one gray value from first to last frame. Laid over the playblast at first, middle and last frame, contacts, silhouette and camera agree. Hands, emblem and eye color survive.
+**Pass:** A wall that keeps its distance from the camera keeps its gray value from first to last frame. Laid over the playblast at first, middle and last frame, contacts, silhouette and camera agree. Hands, emblem and eye color survive.
 
 **If it fails:** The background breathes → depth was scaled per frame. In our test a wall fell from 0.20 to 0.04 only because a prop came closer; with fixed limits it stayed at 0.018. Depth looks washed out → *Standard* had lifted 0.018 to 0.144. The move ends early → wrong frame count or rate. Identity drifts → shorter clips, each from an approved frame. Models change quickly: read the current model card and license. Keep the Blender render as the version you can deliver. No video model was run for this section.
 
 <a name="interpolate-upscale"></a>
 ## Interpolate or upscale without damaging cuts and drawings
 
-**Action:** First ask whether Blender can render the missing frames or pixels; that is exact. Otherwise process each shot separately, from lossless frames, after the edit and before the final encode. For one file with cuts, switch on scene detection: in Video2X `--scene-thresh` defaults to 100, which turns it off, so two shots are blended across the cut. The value is the mean color difference between neighboring frames in percent. Try a value on your softest cut and on your fastest motion: the first must trigger it, the second must not.
+**Action:** First ask whether Blender can render the missing frames or pixels; that is exact. Otherwise process each shot separately, from lossless frames, after the edit and before the final encode. When you interpolate one file with cuts, switch on scene detection: in Video2X `--scene-thresh` defaults to 100, which turns it off, so two shots are blended across the cut. The value is the mean color difference between neighboring frames in percent. Try a value on your softest cut and on your fastest motion: the first must trigger it, the second must not.
 
 Leave animation on twos or threes alone. Interpolation invents drawings between held poses and removes the rhythm. Interpolate only a separate camera move or background if needed.
 

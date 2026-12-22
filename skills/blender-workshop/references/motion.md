@@ -314,7 +314,7 @@ Timing adapted from the emotion timeline of Claude Animation Base (MIT): 0.1 s c
 
 For a mesh outline use Geometry Nodes: Scene Time frame → add 1 → divide by 2 → floor → W of a 4D Noise Texture → subtract 0.5 → small scale → offset of Set Position.
 
-**Pass:** Step through eight frames. With keys on 1, 3, 5 the lines change on 3, 5, 7 and hold in between; lines without the effect are identical throughout. At speed the line is alive and the drawing does not shake.
+**Pass:** Step through eight frames. With keys on 1, 3, 5, 7 the lines change on 3, 5, 7 and hold in between; lines without the effect are identical throughout. At speed the line is alive and the drawing does not shake.
 
 **If it fails:** It flickers on every frame → the rhythms are out of phase. In Blender 4.5 to 5.3 *Steps* changed on frames divisible by the step, so 2, 4, 6, exactly while a drawing keyed on 1, 3, 5 holds. Use Keyframes mode or move the pose keys to even frames. The whole figure drifts → the noise is not centered around zero. The face trembles → exclude eyes and mouth. Too nervous for a calm scene → hold three or four frames.
 

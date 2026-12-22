@@ -23,7 +23,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P docs/evi
 | Question | Observation | Limit |
 |---|---|---|
 | Does "30°" in a drawing mean 30° on a 3D head? | With eyes at ±25° on a rigid ball a flat camera keeps 63% of the far eye at 30°. 46% needs about 40°, or 34° with an 85 mm lens nine radii away. | Projection of a ball, not a face. |
-| When does Grease Pencil noise change? | *Steps* 2 changes on frames 2, 4, 6. Drawings keyed on 1, 3, 5 change on 3, 5, 7 with *Keyframes*. | Generated lines, no artwork. |
+| When does Grease Pencil noise change? | *Steps* 2 changes on frames 2, 4, 6. Drawings keyed on every odd frame change on 3, 5, 7 with *Keyframes*. | Generated lines, no artwork. |
 | Does a layered picture survive depth? | Scaling a card by its distance leaves the resting picture unchanged; the parallax formula matched the camera projection. | Flat cards. |
 | Does a depth pass stay stable? | Fixed limits and *Raw* kept a wall at 0.018 in three frames. Scaled per frame it went from 0.20 to 0.04. *Standard* lifted it to 0.144. | Cycles, one sample, 160 × 90 px. No video model was run. |
 | What does *Apply Scale* do to a rig? | A bone-parented object ended up 2.10 m instead of 0.40 m above its joint. Location keys kept their old values. The recipe in `rig-resize` restored the object. | Factor 2, one simple rig. |
@@ -39,11 +39,15 @@ Three observations needed other software and are not part of the test suite:
 
 ## Search: suggestions instead of a dead end
 
-`find` used to answer only when a listed phrase appeared in the question. We wrote 63 questions in new wording before measuring, 46 of them about topics that 3.0 already had. Version 3.0 found 11 of those 46. Version 3.1 names the right topic first for 26 of them and lists it among at most three suggestions for 31. For the 17 questions about new topics it was 9. So wording still matters: about a third of the questions on older topics still miss.
+`find` used to answer only when a listed phrase appeared in the question. We wrote 63 questions in new wording before measuring, 46 of them about topics that 3.0 already had. Version 3.0 found 11 of those 46. Version 3.1 names the right topic first for 27 of them and lists it among at most three suggestions for 31. For the 17 questions about new topics it was 9 and 10. So wording still matters: about a third of the questions on older topics still miss.
 
-A listed phrase still wins and returns the section. Otherwise the reply starts with `No exact match` and gives topic names, never a section that might be mistaken for the answer. Of 16 unrelated questions, five still received suggestions.
+A listed phrase still wins and returns the section. That makes each phrase a promise: it has to name its topic without any context. The first draft of 3.1 listed phrases such as *apply scale*, *upscale* and *on twos*. An independent review found that they hid older, better answers, for example `unity-export` behind `rig-resize`. In 73 generally worded questions the draft opened 32 sections that did not answer them. After removing or narrowing the phrases two are left, both already present in 3.0, and no accepted topic was lost.
 
-Response size with `o200k_base`: entry page 547 tokens (3.0: 504), a new topic 312–497 (median 383), a list of suggestions 32–77 (median 57).
+Without a listed phrase the reply starts with `No exact match` and gives topic names, never a section that might be mistaken for the answer. A suggested topic must share a word with the question in its name or listed phrases. Suggestions are still often beside the point when the workshop has nothing on a subject: 55 of the 73 general questions and 4 of 16 unrelated ones received some. Read the title before opening one.
+
+The questions, the accepted topics and the replay are in the repository: `python3 tools/replay_lookup.py --base b636d5d`. All 1,188 phrases listed in 3.0 still open the same topic.
+
+Response size with `o200k_base`: entry page 547 tokens (3.0: 504), a new topic 312–522 (median 385), a list of suggestions 36–85 (median 55).
 
 ## Source boundary
 
@@ -60,7 +64,7 @@ The starting point was [a list of 20 repositories](https://x.com/elessarxi/statu
 | [See-through](https://github.com/shitagaki-lab/see-through/tree/fc4440db7c076518e313f378e28b1504e9886a95) | `fc4440d`, Apache-2.0 | Layer separation as input for 2.5D |
 | [LayerDiffuse](https://github.com/lllyasviel/sd-forge-layerdiffuse/tree/b1e66511e3a405a9e671da0755fc5356e033e97f) | `b1e6651`, Apache-2.0 | Transparent elements as input for 2.5D |
 | [Wan 2.2](https://github.com/Wan-Video/Wan2.2/tree/1ea34ff48f87168174e12956e200b1d908b1c5ff) | `1ea34ff`, Apache-2.0 | Clip length and rate |
-| [AniSora](https://github.com/bilibili/Index-anisora/tree/6cdce3a17548d7ff0f2e05978469f134da25e68e) | `6cdce3a`, Apache-2.0 | Clip length and rate, control inputs |
+| [AniSora](https://github.com/bilibili/Index-anisora/tree/6cdce3a17548d7ff0f2e05978469f134da25e68e) | `6cdce3a`, Apache-2.0 | Clip length and rate, frames at start, middle or end |
 | [AniDoc](https://github.com/robbyant-research/AniDoc/tree/77e0696cea9df7bb1cd2c254ba21639d3a6ab8f8) | `77e0696`, Apache-2.0 | Line-art coloring as a use for a Blender line pass |
 | [Video2X](https://github.com/k4yt3x/video2x/tree/7db9c18d6278bbad9c3eda0e4e4ae210f9a688eb) | `7db9c18`, AGPL-3.0 | Observed default: scene detection is off |
 

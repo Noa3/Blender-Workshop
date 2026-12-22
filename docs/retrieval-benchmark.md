@@ -107,8 +107,20 @@ Five catalog entries point to new anchors in `references/materials.md`; no skill
 
 ## 3.1.0 — shots, and wording the index does not know
 
-Counts use `o200k_base` with tiktoken 0.12.0 against `b636d5d` (3.0.0). Entry content 504 → 547 tokens, full `skill_view` reply 1,073 → 1,117 (the install path shifts this by a few tokens). The older route cases kept their size; every count is in the [replay](evidence/retrieval-3.1.0.json). The 26 queries in [the shot tests](../tests/test_shot_workflow.py) return 312–497 tokens (median 383).
+Counts use `o200k_base` with tiktoken 0.12.0 against `b636d5d` (3.0.0). Entry content 504 → 547 tokens, full `skill_view` reply 1,073 → 1,117 (the install path shifts this by a few tokens). The older route cases kept their size; every count is in the [replay](evidence/retrieval-3.1.0.json). The 26 queries in [the shot tests](../tests/test_shot_workflow.py) return 312–522 tokens (median 385).
 
-Alias lookup fails on free wording. For 63 questions written before measuring, 46 of them about topics that already existed, 3.0 selected an accepted topic for 11 of 46. After adding BM25 suggestions over aliases and section text, 3.1 names an accepted topic first for 26 of 46 and within three suggestions for 31. For the 17 questions on new topics it was 9 and 9. A score floor of 5 kept all 29 correct answers of the fallback and cut suggestions for 16 unrelated questions from eleven to five. Requiring that a suggestion covers half of the words would have lost seven of the 29. A German–English glossary was tried and removed: over 102 questions it found two topics fewer. The set is small, was written by the person who built the feature and is not a user study.
+The lookup is scored with [152 questions](evidence/lookup-questions.json) and `python3 tools/replay_lookup.py`:
 
-The 75 suggestion replies among all 102 questions used so far cost 32–77 tokens (median 57). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.
+| Questions | 3.0.0 | 3.1 draft | 3.1.0 |
+|---|---|---|---|
+| 46 on topics that 3.0 had: accepted topic first / among three | 11 / 11 | 26 / 31 | 27 / 31 |
+| 17 on new topics: first / among three | 0 / 0 | 9 / 9 | 9 / 10 |
+| 73 generally worded: opened a section that does not answer | 2 | 32 | 2 |
+| 73 generally worded: received suggestions | 0 | 35 | 55 |
+| 16 unrelated: received suggestions | 0 | 5 | 4 |
+
+The draft failed because its new phrases were too general; a listed phrase opens a section without asking. Each phrase now has to name its topic by itself. 23 of the 73 general questions were chosen to provoke the draft's phrases. The other 50 are common Blender questions, some of them picked because a phrase looked ambiguous, so 32 is not a rate to expect in daily use. All 1,188 phrases of 3.0 open the same topic as before.
+
+Suggestions use BM25 over names, listed phrases and section text. A score floor of 5 kept every correct suggestion. Requiring half of the words lost correct answers, and a German–English glossary found two topics fewer over 102 questions; neither was kept. Requiring one shared word with the topic's name or phrases removed six of 61 suggestions on general questions and lost nothing. The questions were written by the person who built the feature. This is not a user study.
+
+A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.

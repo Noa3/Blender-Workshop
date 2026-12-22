@@ -34,7 +34,7 @@ TOPICS = (
     ('drawn-turn-angle', 'Kopfdrehung im Anime wirkt flach', 'far eye too wide after the turn'),
     ('rig-resize', 'Avatar skalieren', 'apply scale on an armature'),
     ('face-capture', 'Augenlid flattert bei der Aufnahme', 'facial capture'),
-    ('read-timing', 'Animation zu schnell', 'too fast to follow'),
+    ('read-timing', 'Für Zuschauer geht das zu schnell', 'too fast to follow'),
     ('expression-switch', 'Gesichtsausdruck springt', 'expression snaps'),
     ('line-boil', 'Linien wackeln', 'line boil'),
     ('beat-map', 'Animation zur Musik', 'beats drift after a minute'),
@@ -79,6 +79,18 @@ class LookupTest(unittest.TestCase):
                 self.assertIn(f'\n- {topic}: ', run.stdout)
                 self.assertLess(len(run.stdout), 420)
                 self.assertNotIn(f'- {topic}: ', cli('find', '--seen', topic, '--', query).stdout)
+
+    def test_general_wording_does_not_open_a_shot_topic(self):
+        # A listed phrase must name the topic by itself. "Apply scale", "upscale" or "on twos" once hid older, better answers.
+        questions = json.loads((REPO / 'docs/evidence/lookup-questions.json').read_text(encoding='utf-8'))['general']
+        self.assertGreater(len(questions), 70)
+        topics = {topic for topic, *_ in TOPICS}
+        for row in questions:
+            with self.subTest(question=row['q']):
+                first = cli('find', '--', row['q']).stdout.partition(' |')[0].removeprefix('Section: ')
+                self.assertNotIn(first, topics - set(row['accept']))
+                if row['accept']:
+                    self.assertIn(first, row['accept'])
 
     def test_unrelated_words_stay_unanswered(self):
         for query in ('xyzzy', 'What is the capital of France', 'Wie koche ich Nudeln', 'best pizza in Zurich',
@@ -151,6 +163,36 @@ for frame, z in ((1, 0), (8, 0), (15, .5), (24, .5)):
     nod.keyframe_insert('location', frame=frame)
 
 add('Hidden', *square).hide_viewport = True
+
+halves = add('Halves', [*square[0], *((x + 5, y * 4, 0) for x, y, _ in square[0])], [(0, 1, 2, 3), (4, 5, 6, 7)])
+halves.vertex_groups.new(name='left').add(range(4), 1, 'REPLACE')
+mask = halves.modifiers.new('Mask', 'MASK')               # shows the other half from frame 5 on: four vertices each
+mask.vertex_group = 'left'
+for frame, other in ((1, False), (5, True)):
+    mask.invert_vertex_group = other
+    mask.keyframe_insert('invert_vertex_group', frame=frame)
+
+eye = bpy.data.objects.new('Eye', bpy.data.cameras.new('Eye'))
+eye.location, eye.rotation_euler = (0, -5, 0), (math.pi / 2, 0, 0)
+scene.collection.objects.link(eye)
+scene.camera = eye
+
+def driven(name, expression):
+    obj = add(name, *square)
+    obj.shape_key_add(name='Basis')
+    key = obj.shape_key_add(name='pull', from_mix=False)
+    for index in (1, 2):
+        key.data[index].co.x = 4
+    driver = key.driver_add('value').driver
+    place = driver.variables.new()
+    place.name, place.type = 'x', 'TRANSFORMS'
+    place.targets[0].id, place.targets[0].transform_type = eye, 'LOC_X'
+    driver.expression = expression
+    return obj
+
+driven('Simple', 'abs(x) / 5 + frame / 24')
+driven('Scripted', 'abs(x.real) / 5 + frame / 24')         # attribute access needs scripts, which stay off
+add('Passenger', *square).parent = bpy.data.objects['Scripted']
 
 rings, sides = 21, 12
 tube = add('Tube', [(.15 * math.cos(math.tau * j / sides), .15 * math.sin(math.tau * j / sides), i / 10)
@@ -240,15 +282,31 @@ class StrainTest(unittest.TestCase):
         self.assertEqual(self.probe('Tube', '--rest', '1', '--range', '1', '3')['abrupt'], [])
         self.assertIn('worst triangle collapsed near', cli('strain', self.scene, 'Tube', '--frames', '1').stdout)
 
+    def test_a_driver_that_needs_scripts_is_never_reported_as_fine(self):
+        self.assertAlmostEqual(self.probe('Simple', '--frames', '24', code=1)['frames'][0]['stretch'], 4, places=4)
+        self.assertEqual(self.probe('Simple', '--frames', '24', code=1)['blocked'], [], 'another object is blocked, not this one')
+        for mesh in ('Scripted', 'Passenger'):
+            with self.subTest(mesh=mesh):
+                report = self.probe(mesh, '--frames', '24', code=1)
+                self.assertEqual(report['frames'][0]['over'], 0, 'Blender left the driven key at rest')
+                self.assertEqual(len(report['blocked']), 1)
+                self.assertIn('CHECK drivers:', cli('strain', self.scene, mesh, '--frames', '24').stdout.splitlines()[1])
+        run = cli('orbit', self.scene, 'Scripted', '--pivot', '0', '0', '0')
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertTrue(run.stdout.startswith('UNCLEAR Scripted'), run.stdout)
+        self.assertTrue(cli('orbit', self.scene, 'Simple', '--pivot', '0', '0', '0').stdout.startswith('DRIFT Simple'))
+        self.assertTrue(cli('orbit', self.scene, 'Nod', '--pivot', '0', '0', '0').stdout.startswith('STABLE Nod'))
+
     def test_unusable_requests_say_why(self):
-        for options, reason in ((('Grow',), 'Vertex count changed'), (('Hidden',), 'visible mesh'), (('Nobody',), 'visible mesh'),
+        for options, reason in ((('Grow',), 'shows other vertices at frame 3'), (('Halves',), 'shows other vertices at frame 5'),
+                                (('Hidden',), 'visible mesh'), (('Nobody',), 'visible mesh'),
                                 (('Rig',), 'visible mesh'), (('Sheet', '--range', '9', '3'), 'playback order'),
                                 (('Sheet', '--limit', 'nan'), 'stretch limit'), (('Sheet', '--limit', '1'), 'stretch limit'),
                                 (('Sheet', '--range', '1', '5000'), '600 frames')):
             with self.subTest(options=options):
                 message = self.probe(*options, code=2)
                 self.assertIn(reason, message)
-                self.assertLess(len(message), 140, 'the reason, not the source of the probe')
+                self.assertLess(len(message), 200, 'the reason, not the source of the probe')
 
     def test_older_probes_name_the_reason_too(self):
         for command in (('keys', self.scene, 'Nobody', '--key', 'wide'), ('orbit', self.scene, 'Nobody')):
@@ -264,7 +322,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps, scene.render.fps_base = 24, 1
 scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
-scene.frame_start, scene.frame_end = 1, 96
+scene.frame_start, scene.frame_end = 1, 132
 
 def linear(owner):
     action = owner.animation_data.action
@@ -313,9 +371,14 @@ behind = camera('Behind', 10, math.pi, scale=16)
 follow = camera('Follow', -10, keys=((1, (-2, -10, 0)), (48, (run - 2, -10, 0))))
 push = camera('Push', -6, keys=((48, (0, -8, 0)), (71, (0, -4, 0))))
 pull = camera('Pull', -4, keys=((72, (0, -4, 0)), (96, (0, -8, 0))))
-for lens in (push, pull):
+still = camera('Still', -8)
+creep = camera('Creep', -8, keys=((109, (0, -8, 0)), (120, (0, -7.5, 0))))
+dash = camera('Dash', -8, keys=((121, (0, -8, 0)), (132, (0, -4, 0))))
+for lens in (push, pull, still, creep, dash):
     lens.data.type = 'PERSP'
-for frame, cam in ((1, front), (12, wide), (18, far), (24, behind), (36, follow), (40, follow), (48, push), (72, pull)):
+ball('Lost').location.y = -12                          # behind the orthographic Front camera, on its axis
+for frame, cam in ((1, front), (12, wide), (18, far), (24, behind), (36, follow), (40, follow), (48, push), (72, pull),
+                   (97, still), (109, creep), (121, dash)):
     scene.timeline_markers.new(cam.name, frame=frame).camera = cam
 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
 '''
@@ -341,7 +404,7 @@ class CutsTest(unittest.TestCase):
 
     def test_direction_speed_and_rest_across_bound_cameras(self):
         rows = self.cuts('Hero')
-        self.assertEqual(list(rows), [12, 18, 24, 36, 48, 72], 'a repeated marker for the running camera is not a cut')
+        self.assertEqual(list(rows), [12, 18, 24, 36, 48, 72, 97, 109, 121], 'a repeated marker for the running camera is not a cut')
         self.assertEqual(rows[12]['status'], 'MATCH')
         # 2 units per second, orthographic scale 4 over 16:9: 2 / 4 * 16 / 9 frame heights per second.
         self.assertAlmostEqual(rows[12]['out']['velocity'][0], 8 / 9, places=3)
@@ -357,6 +420,15 @@ class CutsTest(unittest.TestCase):
         self.assertGreater(rows[72]['out']['zoom'], 0)
         self.assertLess(rows[72]['in']['zoom'], 0)
 
+    def test_a_push_or_pull_counts_as_motion_even_if_the_carrier_stays_centred(self):
+        rows = self.cuts('Rock', '--at', '60', '97', '109', '121')
+        self.assertLess(rows[97]['out']['speed'], .05)
+        self.assertEqual((rows[60]['status'], rows[60]['note']), ('MATCH', ''), 'one push, cut in the middle')
+        self.assertEqual((rows[97]['status'], rows[97]['note']), ('CHECK', 'a pull stops at the cut'))
+        self.assertEqual((rows[109]['status'], rows[109]['note']), ('CHECK', 'a push starts at the cut'))
+        self.assertRegex(rows[121]['note'], r'^the push changes to [\d.]+x its rate$')
+        self.assertRegex(cli('cuts', self.scene, 'Rock', '--at', '97').stdout, r'pull [\d.]+x > still; a pull stops')
+
     def test_bones_and_a_second_carrier(self):
         bone = self.cuts('Rig:hand.R', '--at', '12', code=0)
         self.assertAlmostEqual(bone[12]['out']['velocity'][0], 8 / 9, places=3)
@@ -368,8 +440,10 @@ class CutsTest(unittest.TestCase):
         self.assertRegex(text, r'0\.22 right > 0\.22 left')
 
     def test_missing_evidence_is_skipped_or_refused(self):
-        self.assertEqual(self.cuts('Hero', '--at', '2', code=0)[2]['status'], 'SKIP')
-        for options, reason in ((('Nobody',), 'visible object'), (('',), 'visible object'), (('Rig:foot',), 'visible object'),
+        rows = self.cuts('Hero', '--at', '2', '12', code=0)
+        self.assertEqual((rows[2]['status'], rows[12]['status']), ('SKIP', 'MATCH'))
+        for options, reason in ((('Hero', '--at', '2'), 'leaves the scene range 1-132'), (('Lost', '--at', '6'), 'out of frame'),
+                                (('Hero', '--window', '9', '--at', '18'), 'shorter than the window'), (('Nobody',), 'visible object'), (('',), 'visible object'), (('Rig:foot',), 'visible object'),
                                 (('Hero', '--window', '0'), 'window')):
             with self.subTest(options=options):
                 self.assertIn(reason, self.cuts(*options, code=2))
@@ -470,6 +544,11 @@ class GridTest(unittest.TestCase):
         notes.write_text('not an image')
         self.assertTrue(self.grid('d.png', image=notes, code=2))
         self.assertFalse((self.folder / 'd.png').exists())
+        (self.folder / 'link.png').symlink_to(self.folder / 'elsewhere.png')
+        self.assertIn('nothing is overwritten', self.grid('link.png', code=2))
+        self.assertFalse((self.folder / 'elsewhere.png').exists())
+        self.assertTrue(self.grid('e.png', '--exe', sys.executable, code=2))    # not Blender: no empty file stays behind
+        self.assertFalse((self.folder / 'e.png').exists())
 
 
 @unittest.skipUnless(BLENDER, 'Blender needed for the recorded observations')
