@@ -109,7 +109,7 @@ Five catalog entries point to new anchors in `references/materials.md`; no skill
 
 Counts use `o200k_base` with tiktoken 0.12.0 against `b636d5d` (3.0.0). Entry content 504 → 547 tokens, full `skill_view` reply 1,073 → 1,117 (the install path shifts this by a few tokens). The older route cases kept their size; every count is in the [replay](evidence/retrieval-3.1.0.json). The 26 queries in [the shot tests](../tests/test_shot_workflow.py) return 312–522 tokens (median 385).
 
-The lookup is scored with [152 questions](evidence/lookup-questions.json) and `python3 tools/replay_lookup.py`:
+The lookup is scored with [277 questions](evidence/lookup-questions.json) and `python3 tools/replay_lookup.py`:
 
 | Questions | 3.0.0 | 3.1 draft | 3.1.0 |
 |---|---|---|---|
@@ -118,9 +118,13 @@ The lookup is scored with [152 questions](evidence/lookup-questions.json) and `p
 | 73 generally worded: opened a section that does not answer | 2 | 32 | 2 |
 | 73 generally worded: received suggestions | 0 | 35 | 55 |
 | 16 unrelated: received suggestions | 0 | 5 | 4 |
+| 75 everyday ones by a reviewer, 38 answerable: first / among three | 4 / 4 | 23 / 27 | 25 / 29 |
+| 75 everyday ones by a reviewer: opened a wrong section | 9 | 10 | 5 |
+| 50 aimed at the new phrases, 23 answerable: first / among three | 3 / 3 | 19 / 19 | 22 / 22 |
+| 50 aimed at the new phrases: opened a wrong section | 2 | 27 | 1 |
 
-The draft failed because its new phrases were too general; a listed phrase opens a section without asking. Each phrase now has to name its topic by itself. 23 of the 73 general questions were chosen to provoke the draft's phrases. The other 50 are common Blender questions, some of them picked because a phrase looked ambiguous, so 32 is not a rate to expect in daily use. All 1,188 phrases of 3.0 open the same topic as before.
+The draft failed because its new phrases were too general; a listed phrase opens a section without asking. Narrowing the phrases that the first review named was not enough: the second review wrote the last two groups and still found 28 wrong sections among the 50. Wording that needs context is now a `hint` in the catalog, which feeds suggestions and opens nothing. The author judged which topics answer the reviewer's questions, and a few phrases on webcams and resizing avatars were added after reading them. 23 of the 73 general questions were chosen to provoke the draft's phrases. The other 50 are common Blender questions, some of them picked because a phrase looked ambiguous, so 32 is not a rate to expect in daily use. All 1,188 phrases of 3.0 open the same topic as before.
 
-Suggestions use BM25 over names, listed phrases and section text. A score floor of 5 kept every correct suggestion. Requiring half of the words lost correct answers, and a German–English glossary found two topics fewer over 102 questions; neither was kept. Requiring one shared word with the topic's name or phrases removed six of 61 suggestions on general questions and lost nothing. The questions were written by the person who built the feature. This is not a user study.
+Suggestions use BM25 over names, listed phrases and section text. A score floor of 5 kept every correct suggestion. Requiring half of the words lost correct answers, and a German–English glossary found two topics fewer over 102 questions; neither was kept. Requiring one shared word with the topic's name or phrases removed five of 60 suggestions on general questions and one of five on unrelated ones. It also put one more accepted topic first and one more among three. No question comes from a user. This is not a user study.
 
 A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.

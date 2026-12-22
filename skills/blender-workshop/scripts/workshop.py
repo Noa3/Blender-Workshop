@@ -13,6 +13,7 @@ import os
 from pathlib import Path, PureWindowsPath
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import unicodedata
@@ -172,7 +173,7 @@ def closest_topics(query, index, allowed, limit=3):
         entry = index.catalog[key]
         _, body, _ = index.body(key, DEFAULT_BUDGET)
         heading = next((m[2] for line in body.splitlines() if (m := HEADING.match(line))), key)
-        names = tokens(' '.join((key, heading, *entry.get('terms', ()), *entry.get('symptoms', ()))))
+        names = tokens(' '.join((key, heading, *(phrase for field in ('terms', 'symptoms', 'hints') for phrase in entry.get(field, ())))))
         documents[key] = heading, Counter(map(stem, (*names * 3, *tokens(body)))), set(map(stem, names))
     wanted = {stem(word) for word in query if word not in STOP and len(word) > 1}
     average = sum(sum(words.values()) for _, words, _ in documents.values()) / max(1, len(documents))
@@ -1026,11 +1027,19 @@ def blocked_drivers(*start):
             continue
         seen.add(one)
         queue += [getattr(one, key, None) for key in ('data', 'parent', 'shape_keys')]
+        queue += one.all_objects if isinstance(one, bpy.types.Collection) else ()
+        for node in getattr(one, 'nodes', ()):  # groups inside groups, and objects chosen on a node
+            queue += [getattr(node, 'node_tree', None), *(getattr(s, 'default_value', None) for s in node.inputs)]
         bones = one.pose.bones if getattr(one, 'pose', None) else ()
         for link in (*getattr(one, 'modifiers', ()), *getattr(one, 'constraints', ()), *(c for b in bones for c in b.constraints)):
             queue += [getattr(link, p.identifier) for p in link.bl_rna.properties if p.type == 'POINTER']
             queue += [t.target for t in getattr(link, 'targets', ())]
-        for curve in one.animation_data.drivers if one.animation_data else ():
+            inputs = getattr(getattr(link, 'properties', None), 'inputs', None)  # Geometry Nodes in 5.2 and later
+            if inputs is not None:
+                queue += [getattr(getattr(inputs, key), 'value', None) for key in inputs.keys()]
+            elif getattr(link, 'type', '') == 'NODES':
+                queue += [link[key] for key in link.keys()]
+        for curve in getattr(getattr(one, 'animation_data', None), 'drivers', ()):  # an action or collection has none
             queue += [t.id for v in curve.driver.variables for t in v.targets]
             if not curve.driver.is_valid:
                 found.add('%s: %s' % (one.name, curve.data_path))
@@ -1114,15 +1123,19 @@ if not 1 <= len(frames) <= 600:
     raise ValueError('Choose 1 to 600 frames; the scene range is %d-%d' % (scene.frame_start, scene.frame_end))
 
 # Numbered vertices reveal a modifier that shows another part with the same vertex count.
+label = None
+if obj.is_editable and not obj.data.is_editable:
+    obj.data = obj.data.copy()  # a linked mesh becomes local in this process; nothing is saved
 if obj.data.is_editable:
     mark = obj.data.attributes.new('workshop_vertex', 'INT', 'POINT')
+    label = mark.name  # Blender appends a number if the mesh already has this name
     mark.data.foreach_set('value', np.arange(1, len(obj.data.vertices) + 1, dtype=np.int32))
 
 def evaluated():
     return obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
 
 def shown():
-    mark = evaluated().data.attributes.get('workshop_vertex')
+    mark = evaluated().data.attributes.get(label) if label else None
     if mark is None or mark.data_type != 'INT' or mark.domain != 'POINT':
         return None
     numbers = np.empty(len(mark.data), dtype=np.int32)
@@ -1224,7 +1237,7 @@ for frame in frames:
 print('WORKSHOP_STRAIN ' + json.dumps(dict(
     object=name, reference='frame ' + rest_frame if rest_frame else 'the rest pose with shape keys muted',
     vertices=len(rest), triangles=len(tris), skipped=int((~good).sum()), size=size, frames=rows, motion=motion,
-    blocked=blocked_drivers(obj))))
+    numbered=label is not None, blocked=blocked_drivers(obj))))
 '''
 
 # frame_set applies camera-bound timeline markers, so each side is seen through the camera the edit really uses.
@@ -1248,6 +1261,8 @@ def carrier(key):
         raise ValueError('Choose a visible object or Armature:Bone in the saved view layer: ' + key)
     return obj, bone
 
+used = set()
+
 def look(target, frame):
     obj, bone = target
     scene.frame_set(frame)
@@ -1255,6 +1270,7 @@ def look(target, frame):
     camera = scene.camera and scene.camera.evaluated_get(graph)
     if not camera or camera.type != 'CAMERA' or camera.data.type == 'PANO':
         raise ValueError('Expected a perspective or orthographic camera at frame %d' % frame)
+    used.add(scene.camera)
     seen = obj.evaluated_get(graph)
     points = np.zeros((1, 3))
     if bone:
@@ -1272,12 +1288,11 @@ def look(target, frame):
         raise ValueError('Non-finite carrier at frame %d' % frame)
     if not front.any():
         return dict(camera=scene.camera.name, visible=0.0)
-    ndc = xyzw[front, :2] / xyzw[front, 3:]
-    screen = ndc * [aspect / 2, .5]  # frame heights from the centre, +x right, +y up
-    centre = screen.mean(axis=0)
-    spread = float(np.sqrt(((screen - centre) ** 2).sum(axis=1).mean()))
-    return dict(camera=scene.camera.name, centre=centre, visible=float((np.abs(xyzw[front, :3]) <= xyzw[front, 3:]).all(1).sum() / len(points)),
-                size=spread if spread > 1e-6 else float(1 / xyzw[front, 3].mean()))
+    # Project the centre of the carrier and measure one unit there: a mesh that only turns neither slides nor grows.
+    x, y, _, depth = xyzw[front].mean(axis=0)
+    return dict(camera=scene.camera.name, centre=np.array([x / depth * aspect / 2, y / depth / 2]),  # frame heights, +x right, +y up
+                size=float(abs(lens[1][1]) / depth),
+                visible=float((np.abs(xyzw[front, :3]) <= xyzw[front, 3:]).all(1).sum() / len(points)))
 
 def side(target, first, last):
     if first < scene.frame_start or last > scene.frame_end:
@@ -1302,7 +1317,7 @@ cuts = wanted or [f for f in sorted({m.frame for m in scene.timeline_markers if 
                   if scene.frame_start < f <= scene.frame_end and active(f - 1) != active(f)]
 rows = [{'frame': f, 'out': side(before, f - 1 - window, f - 1), 'in': side(after, f, f + window)} for f in cuts]
 print('WORKSHOP_CUTS ' + json.dumps(dict(carrier=name, into=into or name, fps=fps, window=window, cuts=rows,
-    blocked=blocked_drivers(before[0], after[0], scene, *(o for o in scene.objects if o.type == 'CAMERA')))))
+    blocked=blocked_drivers(before[0], after[0], scene, *used))))
 '''
 
 # Reads one still image and writes one new PNG. No scene is opened.
@@ -1465,13 +1480,15 @@ def strain_report(args):
             lines.append(f'OK motion: no frame above {ABRUPT}x the usual change')
     else:
         lines.append('Motion not measured: needs at least three consecutive frames (--range).')
+    if not report['numbered']:
+        lines.append('Not checked: whether a modifier swaps the visible part. The object is linked; make it local in a copy.')
     lines += [f'Folded edges: up to {folded} (some are normal in a deep crease)' if folded else 'Folded edges: none',
               'Evaluated viewport mesh, not a render. It finds the place to look; it does not judge the look.']
     return report, failed, '\n'.join(lines)
 
 
 STILL = .05  # frame heights per second: below this the carrier counts as resting
-ZOOM = .1  # natural logarithm of its size change per second: below this the camera neither pushes nor pulls
+ZOOM = .1  # natural logarithm of the scale change per second: below this the camera neither pushes nor pulls
 
 
 def cut_verdict(row):
@@ -1551,6 +1568,8 @@ def grid_report(args):
             raise FileNotFoundError
         out.open('xb').close()  # reserves the name: neither a file nor a link that appears meanwhile is replaced
     except (FileExistsError, FileNotFoundError):
+        if out.is_file() and not out.stat().st_size:
+            raise ValueError(f'{out} is empty: another run is writing it or was interrupted. Delete it or choose a new name') from None
         raise ValueError('Name a new .png in an existing folder; nothing is overwritten') from None
     try:
         report = _probe(exe, 'WORKSHOP_GRID ', ['--python-expr', GRID_PROBE, '--', str(image), str(out), str(args.step), region,
@@ -1706,6 +1725,7 @@ def main():
     caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
     caps.add_argument("--json", action="store_true", help="print the raw probe record")
     args = parser.parse_args()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # an orderly exit stops Blender and removes an unfinished grid
     if args.command == "list":
         print("\n".join(f"{key}: {item['choose_when']}" for key, item in cards.items()))
     elif args.command in ("subject", "find", "section", "style"):

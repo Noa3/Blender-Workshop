@@ -256,7 +256,7 @@ Check a silhouette-only flipbook, exposure with the flash disabled, and the plum
 
 Cut a move while it is fast and continue it in the next shot at a similar speed. Continue a push-in with a push-in, not with a pull-back.
 
-**Pass:** MATCH means the same direction within about 45° at half to twice the speed. A push or pull is compared the same way, even if the subject stays centered. HOLD means that subject and camera rest on both sides. Watch it at full speed: the eye lands on the new subject without searching.
+**Pass:** MATCH means the same direction within about 45° at half to twice the speed. A push or pull is compared the same way, even if the subject stays centered. It is read from lens and distance at the center of the subject, so turning on the spot does not count. HOLD means that subject and camera rest on both sides. Watch it at full speed: the eye lands on the new subject without searching.
 
 **If it fails:** *Screen direction reverses* → the camera crossed the line of action. Move it back, show the turn or put a neutral shot along the axis in between. *Motion stops at the cut* → start the new shot a few frames into its move. SKIP → the carrier is out of frame, or the shot is shorter than the window. Poses held for three frames need `--window 3`; with 2 a moving figure can read as still. A smash cut is a legitimate CHECK; write down why. The numbers know nothing about light, occlusion or story. (Idea from the HyperFrames seam gate, Apache-2.0; thresholds and code are the workshop's.)
 

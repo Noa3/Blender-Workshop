@@ -1,7 +1,7 @@
 """Replay the offline lookup against scored questions and, on request, against the phrases of an older release.
 
 python3 tools/replay_lookup.py                  score docs/evidence/lookup-questions.json
-python3 tools/replay_lookup.py --base v3.0      also: does every phrase listed in that Git revision open the same topic?
+python3 tools/replay_lookup.py --base b636d5d   also: does every phrase listed in that Git revision open the same topic?
 
 Exit 1 means that an old phrase now opens another topic.
 """
@@ -39,16 +39,14 @@ def scores(tree):
         if name == 'about':
             continue
         found = answers(tree, [row['q'] for row in rows])
+        ranked = [(row['accept'], [opened] if opened else near) for row, (opened, near) in zip(rows, found) if row['accept']]
+        first = sum(topics[:1] != [] and topics[0] in accept for accept, topics in ranked)
+        listed = sum(any(topic in accept for topic in topics) for accept, topics in ranked)
         wrong = [(row['q'], opened) for row, (opened, _) in zip(rows, found) if opened and opened not in row['accept']]
-        if any(row['accept'] for row in rows) and name != 'general':
-            ranked = [[opened] if opened else near for opened, near in found]
-            first = sum(topics[:1] != [] and topics[0] in row['accept'] for row, topics in zip(rows, ranked))
-            listed = sum(any(topic in row['accept'] for topic in topics) for row, topics in zip(rows, ranked))
-            print(f'{name}: accepted topic first {first}, among the first three {listed}, of {len(rows)}')
-        else:
-            print(f"{name}: opens a section {sum(bool(opened) for opened, _ in found)}, suggests {sum(bool(near) for _, near in found)}, of {len(rows)}")
+        print(f'{name}: {len(rows)} questions, {len(ranked)} with an accepted topic (first {first}, among three {listed}); '
+              f'opens a wrong section {len(wrong)}, only suggests {sum(bool(near) for _, near in found)}')
         for question, opened in wrong:
-            print(f'  misleading: {question} -> {opened}')
+            print(f'  wrong: {question} -> {opened}')
 
 
 def changed_phrases(tree, base):

@@ -6,15 +6,16 @@ Thirteen focused topics, three local checks (`strain`, `cuts`, `grid`) and sugge
 
 Fixed along the way: a failing Blender probe printed the end of its own source instead of the reason. This also affected `keys` and `orbit` in 3.0. All probes now report the exception.
 
-An independent review of the first draft found two major and twelve minor problems. All were reproduced and fixed:
+Two independent reviews ran the acceptance commands and their own scenes. The first found two major and twelve minor problems in the draft, the second three major and five minor ones in the corrected version. All were reproduced and fixed, except that five short phrases older than 3.1 still open a wrong section for some everyday questions:
 
-- New listed phrases were too general and hid older answers. They were narrowed; `tools/replay_lookup.py` now measures this.
-- `cuts` called a push into a static shot HOLD when the subject stayed centered. Pushes and pulls now count as motion, clip planes are respected, and a run without any measurable cut stops with exit 2.
-- `strain`, `cuts` and also the older `orbit` gave a clean result when a driver needed Python, which stays off in the probe. They now name the driver. `strain` also notices a modifier that swaps the visible part.
-- `grid` reserves its file name, so a file that appears meanwhile is not replaced.
+- New listed phrases were too general and hid older answers. Narrowing the named ones was not enough; wording that needs context is now a `hint`, which leads to a suggestion and never opens a section. `tools/replay_lookup.py` measures this with 277 questions.
+- `cuts` called a push into a static shot HOLD when the subject stayed centered, and later took a turning mesh for a push. It now reads position from the projected center of the subject and push or pull from lens and distance there. Clip planes are respected, and a run without any measurable cut stops with exit 2.
+- `strain`, `cuts` and also the older `orbit` gave a clean result when a driver needed Python, which stays off in the probe. They now name the driver, also behind Geometry Nodes inputs and nested groups. The first version of this check crashed on a Boolean with a collection and on Action constraints.
+- `strain` notices a modifier that swaps the visible part, also in a linked mesh. For a linked object it says that it cannot tell.
+- `grid` reserves its file name, so a file that appears meanwhile is not replaced, and removes the empty file when it is terminated.
 - Six sentences in the new sections claimed too much or cited the wrong upstream file.
 
-Gates: 111 tests in the system Python with Blender 5.3.1. The 25 shot tests and both evidence scripts also pass on 4.5.18 LTS and 5.2.6 LTS. The isolated install is `safe`.
+Gates: 117 tests in the system Python with Blender 5.3.1. The 31 shot tests also pass on 4.5.18 LTS and 5.2.6 LTS. Both evidence scripts passed on all three versions. The isolated install is `safe`.
 
 ## 3.0.0 — people and clothing
 

@@ -734,7 +734,7 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 - **Surface:** share of the area stretched or squashed beyond 2x (`--limit`), the worst frame and the vertex groups there.
 - **Motion:** frames where a vertex changes speed at least five times more abruptly than usual in this clip.
 - **Folded edges:** neighbors turned against each other. A deep elbow crease has some.
-- **Drivers:** scripts stay off. A driver that needs Python is named in a CHECK line because its pose is missing; bake it to keys in a copy. If a modifier swaps the visible part, the command stops: measure each state with its own `--rest` and `--frames`.
+- **Drivers:** scripts stay off. A driver that needs Python is named in a CHECK line because its pose is missing; bake it to keys in a copy. If a modifier swaps the visible part, the command stops: measure each state with its own `--rest` and `--frames`. Only for an object linked from another file it cannot tell and says so.
 
 **Pass:** No CHECK, or each reported frame was rendered from the side that shows it and accepted. Include the extremes the shot or game can reach: arms up, deep sit, widest stride, tilted head with an open mouth. For scale: on one imported game character the skirt read 0% in idle, 6% in the walk and 22% in the run. Renders showed it wrapping each thigh like trousers, with the hem pulled to a spike. The body stayed at or below 0.1% in every clip.
 
