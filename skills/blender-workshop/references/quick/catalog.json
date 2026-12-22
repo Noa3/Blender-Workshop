@@ -1112,7 +1112,7 @@
     "route": "anime", "anchor": "avatar-ink", "diagnostic": true,
     "terms": ["hair ribbons", "anime bangs", "floating face lines", "schwebende gesichtslinien", "haarsträhnen modellieren", "anime pony", "anime fringe"],
     "symptoms": ["haare wie helm", "anime bangs flat", "eyebrow floats"],
-    "related": ["avatar-hair", "face-eye-hair", "outline-distance", "avatar-review"]
+    "related": ["avatar-hair", "avatar-hair-sheet", "face-eye-hair", "outline-distance", "avatar-review"]
   },
   "avatar-costume": {
     "route": "model", "anchor": "avatar-costume", "diagnostic": true,
@@ -1154,6 +1154,30 @@
     "terms": ["tailoring", "clothes clipping", "clothing fit", "garment fit", "coat sleeves", "clipping clothes", "kleidung anpassen", "kleidung clippt", "mantelärmel", "manschetten", "ärmel", "taillierung"],
     "symptoms": ["kleidung breit", "haut durch kleidung", "ärmel breit", "waist coat", "sleeves wide", "skin through clothes", "clothing intersects"],
     "related": ["avatar-fit", "avatar-revision", "avatar-springs"]
+  },
+  "avatar-cut-in-pose": {
+    "route": "model", "anchor": "avatar-cut-in-pose", "diagnostic": true,
+    "terms": ["cut in pose", "inverse skinning", "garment rest pose", "armhole seam", "sleeve seam", "ärmelnaht", "achselnaht", "kleidung in pose", "ruhepose zurückrechnen"],
+    "symptoms": ["hole armpit", "armpit hole", "sleeve tears", "sleeve seam opens", "loch achsel", "loch unter der achsel", "ärmel reißt", "naht reißt auf", "naht öffnet sich"],
+    "related": ["avatar-tailoring", "avatar-layer-check", "avatar-spring-rest"]
+  },
+  "avatar-spring-rest": {
+    "route": "animation", "anchor": "avatar-spring-rest", "diagnostic": true,
+    "terms": ["spring rest", "resting drift", "spring gravity", "federn ruhelage", "federknochen schwerkraft"],
+    "symptoms": ["coat tail folds", "coat tail folded", "coat collapses", "hair floats", "hair underwater", "mantelschoß klappt", "mantel klappt um", "haare schweben", "haar schwebt"],
+    "related": ["avatar-springs", "avatar-hair-sheet", "soft-vrm"]
+  },
+  "avatar-hair-sheet": {
+    "route": "model", "anchor": "avatar-hair-sheet", "diagnostic": true,
+    "terms": ["combed hair", "straight hair", "smooth hair", "glatte haare", "glattes haar", "gekämmte haare", "scheitel", "hair parting"],
+    "symptoms": ["helmet hair", "hair helmet", "scalp visible", "gap parting", "kopfhaut sichtbar", "lücke scheitel"],
+    "related": ["avatar-hair", "avatar-spring-rest", "avatar-fit"]
+  },
+  "avatar-layer-check": {
+    "route": "model", "anchor": "avatar-layer-check", "diagnostic": true,
+    "terms": ["layer check", "layer order", "clothing layers", "kleidungslagen", "lagen prüfen", "durchstich prüfen"],
+    "symptoms": ["vest through coat", "shirt through vest", "weste durch mantel", "hemd durch weste"],
+    "related": ["avatar-tailoring", "avatar-cut-in-pose", "avatar-keys"]
   },
   "avatar-revision": {
     "route": "model", "anchor": "avatar-revision", "diagnostic": true,
