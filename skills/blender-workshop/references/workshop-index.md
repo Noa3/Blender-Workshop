@@ -20,6 +20,10 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **Rigged avatar:** [First playable pass](figure-workflows.md#avatar-production) · [Compare landmarks](figure-workflows.md#avatar-fit) · [Eyes](figure-workflows.md#avatar-eye) · [Check facial keys](figure-workflows.md#avatar-keys) · [Costume fit](figure-workflows.md#avatar-tailoring) · [Hair in motion](figure-workflows.md#avatar-springs) · [Build integrity](figure-workflows.md#avatar-revision)
 
+**Checks in motion:** [Read coordinates](figure-workflows.md#avatar-grid) · [Drawn turn angle](figure-workflows.md#drawn-turn-angle) · [Surface breaks and pops](figure-workflows.md#pose-strain) · [Resize a rig](figure-workflows.md#rig-resize) · [Clean a face capture](figure-workflows.md#face-capture)
+
+**Shots:** [Readable timing](motion.md#read-timing) · [Expression switch](motion.md#expression-switch) · [Boiling lines](motion.md#line-boil) · [Beats on markers](motion.md#beat-map) · [Motion across a cut](production.md#cut-match) · [Layered 2.5D](production.md#layered-cutout) · [Control passes for video models](production.md#video-control-pass) · [Interpolate or upscale](production.md#interpolate-upscale)
+
 **Avatar from drawings:** [Fit the skull](figure-workflows.md#avatar-build) · [Check the mouth in profile](figure-workflows.md#avatar-turn) · [Build a lock of hair](figure-workflows.md#avatar-hair) · [Stage a reaction](figure-workflows.md#avatar-acting)
 
 **[Modeling and made objects](modeling.md):** [Choose a modeling tool by the failure it solves](modeling.md#chapter-tool-and-style-decisions) · [Form, topology, UVs and baking](modeling.md#chapter-modeling) · [Build and check a functional mesh](modeling.md#chapter-modeling-checks) · [Manufactured objects, miniatures and soft goods](modeling.md#chapter-made-objects) · [A quality brief you can test](modeling.md#chapter-quality-brief)

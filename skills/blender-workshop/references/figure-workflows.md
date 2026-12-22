@@ -4,6 +4,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 
 - People and clothing: [start here](#human-production) · [fit](#human-reference-fit) · [patterns](#garment-patterns) · [review](#character-review)
 - Avatar from drawings: [head](#avatar-build) · [mouth turn](#avatar-turn) · [hair](#avatar-hair) · [acting](#avatar-acting)
+- Measure and check: [read coordinates](#avatar-grid) · [drawn turn angle](#drawn-turn-angle) · [surface in motion](#pose-strain) · [resize a rig](#rig-resize) · [face capture](#face-capture)
 - [Functional anatomy: build the adult figure from the support up](#chapter-human-anatomy)
 - [Characters: build the person before the costume](#chapter-character-contact)
 - [Adult figure studies: stage contact, then add the effects](#chapter-adult-figure-staging)
@@ -715,3 +716,71 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 **If it fails:** If everything moves together, separate gaze and head starts. If hair swims, remove delay at the root and shorten downstream offsets. If a vowel opens a blink, isolate shared shape-key vertices before changing timing.
 
 **Visible study (03:00–03:24, 03:56):** The slides report seven bones per ponytail, about 0.062 s between neighbors and 32 tail bones. The reaction chart labels ear 0.12 s, gaze 0.25 s, face 0.73 s, hand 1.35 s, smile 2.10 s. Use the order, not a fixed frame count. The diagram does not establish a physics solver, rig format or export support.
+
+<a name="avatar-grid"></a>
+## Read drawing coordinates from a grid
+
+**Action:** Run `python3 scripts/workshop.py grid front.png --out front-grid.png` and open the new PNG. Its labels are pixels of the original file, origin top left, y down, as `fit` expects. For eyes or a mouth crop first: `--region 740 1130 1480 1300 --step 20` means left, top, right, bottom. Write the readings down, then test them: `--mark 764 1226`, repeated per point, draws numbered crosses with an open center. Read the render the same way. The source stays unchanged and an existing PNG is never overwritten. Requires Blender with NumPy.
+
+**Pass:** Every cross surrounds the corner or edge you named. A second reading from a fresh crop agrees within the tolerance you will enter in [`fit`](#avatar-fit). At 1.2 mm per pixel, a 3 px disagreement already spends 3.6 mm.
+
+**If it fails:** If the command says the view is reduced, use a smaller region. If all points miss by the same amount, the numbers came from a resized preview instead of the labels. On a thick or soft line decide once whether you read its center or its outer edge, and do the same in both images. A mark shows where you read, not that two drawings agree with each other.
+
+<a name="pose-strain"></a>
+## Find the frame where the surface breaks
+
+**Action:** On a trusted local copy run `python3 scripts/workshop.py strain take.blend Skirt` with the exact name of a visible mesh. Repeat for body, hair and each garment. Every frame of the scene range is compared with the rest pose. `--range 1 24` limits it, `--frames 1 12 18` checks single stress poses, `--rest 1` compares with that frame when the bind pose is not the intended shape. `--json` lists all frames. Nothing is saved.
+
+- **Surface:** share of the area stretched or squashed beyond 2x (`--limit`), the worst frame and the vertex groups there.
+- **Motion:** frames where a vertex changes speed at least five times more abruptly than usual in this clip.
+- **Folded edges:** neighbors turned against each other. A deep elbow crease has some.
+
+**Pass:** No CHECK, or each reported frame was rendered from the side that shows it and accepted. Include the extremes the shot or game can reach: arms up, deep sit, widest stride, tilted head with an open mouth. For scale: on one imported game character the skirt read 0% in idle, 6% in the walk and 22% in the run. Renders showed it wrapping each thigh like trousers, with the hem pulled to a spike. The body stayed at or below 0.1% in every clip.
+
+**If it fails:** A skirt or coat stretched between two thighs → it follows each leg separately; share weights across the gap, add a cloth chain or simulate. A collapsed ring at one joint → spread the twist over extra bones or correct it with a shape key. One abrupt frame → look for a stepped key, a quaternion sign flip, an IK switch or a constraint turning on. A deliberate impact also reports; note it and move on. A small broken area can still ruin a face, and a clean report says nothing about intersections or appeal.
+
+<a name="drawn-turn-angle"></a>
+## Match the drawn turn, not the angle on the slider
+
+**Action:** Measure both eyes corner to corner in the approved front and in the three-quarter drawing. Divide each by its own front width. Do the same on clay renders at yaw 15, 20, 25 … 50 with the delivery lens. Choose the yaw whose far-eye ratio matches and judge cheek, nose and chin there.
+
+Drawn "30°" heads usually turn further than 30°. One hand-rigged Live2D reference measured by the LangCore project keeps 46% of the far eye and 104% of the near one at slider 30, and that project's own renderer rotates its head surface by about 38° there. On a rigid ball with eyes at ±25°, a flat camera leaves 63% and 110% at 30°; the far eye reaches 46% near 40°. An 85 mm lens nine head radii away needs about 34°. Eye placement matters too: at 30° the flat view keeps 73% with eyes at ±15° and 52% at ±35°. (Projection checked in Blender; measure your own head.)
+
+**Pass:** Far and near ratio fit at one yaw without scaling an eye. Nose tip and chin travel the way they do in the drawing. The mirrored turn holds as well.
+
+**If it fails:** Far eye right, near eye too wide → change lens or camera distance. No yaw fits both → the sockets sit too flat or too round: `avatar-cheek`, then `avatar-eye`. Only the last bit of exaggeration is missing → one corrective shape key driven by yaw, zero at the front and separate per side. Do not shrink the far eye object; lids and lashes would come apart.
+
+<a name="rig-resize"></a>
+## Resize a finished rig without losing what hangs on it
+
+**Action:** Work on a copy. Select the armature and its meshes with the armature active, in Object Mode. *Apply ▸ Scale* alone misplaces bone-parented objects: a prop 20 cm above the head joint landed 2.10 m above it instead of 40 cm (factor 2, Blender 4.5.18, 5.2.6 and 5.3.1). Put them back in the same step:
+
+```python
+import bpy
+rig, factor = bpy.context.object, 1.2
+held = [o for o in bpy.data.objects if o.parent == rig and o.parent_type == 'BONE']
+rig.scale *= factor
+bpy.context.view_layer.update()
+wanted = {o: o.matrix_world.copy() for o in held}
+bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+bpy.context.view_layer.update()
+for o, matrix in wanted.items():
+    o.matrix_world = matrix
+```
+
+Then multiply stored distances by `factor`: bone location keys and, for VRM springs, `stiffness`, `gravityPower` and `hitRadius`. Leave `dragForce`. The VRM add-on 4.10.7 scaled collider radii by itself here, so read them before changing them.
+
+**Pass:** Props, colliders and soles sit where they sat before, relative to the body. A step covers `factor` times the distance. A quick head turn settles in the same time with the same droop.
+
+**If it fails:** Feet slide → location keys kept the old size. Hair turns limp → springs still use the old values: in a one-joint copy of the VRM rule, doubling only the length doubled the settling time. Hair bounces more at a low frame rate → drag acts per frame; at 0.1 our copy overshot 12° at 30 fps and 3° at 144, at 0.4 not at all. If three-vrm scales the avatar at run time, collider offsets and capsule tails already follow the node. Its scaling guide multiplies the tail once more, which caused a false hit in our 3.7.0 test.
+
+<a name="face-capture"></a>
+## Clean a face capture before touching the rig
+
+**Action:** Keep the raw recording as its own action and edit a copy. Start each take with two seconds of neutral face, three full blinks and a wide open mouth. Map every channel from *this* closed and open reading to 0 and 1, then clamp, separately per eye. When the head turns past about 30°, the tracker guesses the hidden eye: give it the visible eye's value. Otherwise let both lids follow the more closed eye unless the difference is large enough to be a wink. Smooth brows and head more than lids and lips; a blink lasts only a few frames.
+
+**Pass:** Lids meet in every recorded blink, stay open between them and do not flutter during a turn. Lips close on the same frames as in the reference video. Compare at speed and on the two worst frames.
+
+**If it fails:** Lids never close → the closed reading is missing or clamped too early. One eye winks during turns → the hidden-eye rule is off or uses the wrong side. Lips come late → the filter adds delay; run it forward and backward offline or reduce it there. Curves right but the face wrong → test the rig with `avatar-keys`.
+
+**Studied values:** Kalidokit (MIT) switches to the visible eye beyond 0.5 rad of head yaw and accepts a wink only from a difference of 0.8. Use them as a start, not as a target. Manual advice, untested on a recorded take here.

@@ -63,3 +63,7 @@ Wood species, floor layouts and textile families (felt/fleece, wool knit, woven 
 ### 2.6.0 — Game texture maps (partial)
 
 Game map inventory and channel packing (base color, normal, roughness, metallic, specular/gloss, AO, height, emissive, opacity, masks), normal/specular generation, dirt/wear rules, parallax/POM delivery limits and three manual asset recipes are searchable. A Blender 5.3.1 node/bake-option probe passed without a bake or render; no measured look or target-engine POM test exists. See `docs/workshop-v2-status.md`.
+
+### 3.1.0 — Shots and moving surfaces (partial)
+
+Readable timing, expression switches, boiling lines, beats, cuts, layered 2.5D, control passes, interpolation, face capture, rig resizing and surface checks are searchable. Next: feed one Blender depth pass to a real video model and compare it with the playblast, try `read-timing` with a person who has not seen the shot, and render the smaller `strain` reports. See `docs/shot-workflow.md`.

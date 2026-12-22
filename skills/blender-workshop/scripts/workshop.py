@@ -1,7 +1,9 @@
-"""Look up a Blender field card or production subject. Standard library only; never writes files.
+"""Look up a Blender field card or production subject. Standard library only; writes no files except `grid`'s new PNG.
 
-`fit` compares image landmarks; `orbit`, `keys` and `caps` run Blender in disposable processes without saving."""
+`fit` compares image landmarks; `orbit`, `keys`, `strain`, `cuts`, `grid` and `caps` run Blender in disposable
+processes and never save a scene."""
 import argparse
+from collections import Counter
 import csv
 from dataclasses import dataclass
 import hashlib
@@ -143,6 +145,47 @@ def aliases_score(query, key, aliases, symptoms=()):
     if longest:
         return (query == tokens(key), exact, longest, len(covered))
     return None
+
+
+# Words that carry no topic, for the fallback when no listed phrase matches.
+STOP = frozenset('''a an and are as at be but by can do does for from get got has have how i if in into is it its just like
+look looks make makes me my no not of off on one or our should so than that the their them then there these they this to too up use
+want was we what when where which while who why will with without you your
+aber alle als also am an auf aus bei beim bin bis da damit dann das dass dem den der des die dies diese doch du durch ein eine
+einem einen einer er es etwas fur geht hat habe ich ihr im in ins ist ja kann kein keine machen mal man mehr mein meine meinem
+meinen mich mir mit muss nach nicht noch nur ob oder ohne schon sehr sein sich sie sieht sind so soll sollen uber um und uns viel
+vom von vor war was weil welche wenn wer werden wie wieder will wird wo zu zum zur blender'''.split())
+ENDINGS = ('ings', 'ing', 'ern', 'ed', 'en', 'er', 'es', 'em', 'e', 's', 'n', 't')
+
+
+def stem(word):
+    for ending in ENDINGS:
+        if word.endswith(ending) and len(word) - len(ending) >= 4:
+            return word[:-len(ending)]
+    return word
+
+
+def closest_topics(query, index, allowed, limit=3):
+    """Rank installed topics by BM25 over their aliases and text. A suggestion, never a silent answer."""
+    documents = {}
+    for key in allowed:
+        entry = index.catalog[key]
+        _, body, _ = index.body(key, DEFAULT_BUDGET)
+        heading = next((m[2] for line in body.splitlines() if (m := HEADING.match(line))), key)
+        names = tokens(' '.join((key, heading, *entry.get('terms', ()), *entry.get('symptoms', ()))))
+        documents[key] = heading, Counter(map(stem, (*names * 3, *tokens(body))))
+    wanted = {stem(word) for word in query if word not in STOP and len(word) > 1}
+    average = sum(sum(words.values()) for _, words in documents.values()) / max(1, len(documents))
+    scores = Counter()
+    for word in sorted(wanted):  # a fixed order keeps equal scores reproducible
+        holders = {key: words[word] for key, (_, words) in documents.items() if words[word]}
+        rarity = math.log(1 + (len(documents) - len(holders) + .5) / (len(holders) + .5))
+        for key, count in holders.items():
+            length = sum(documents[key][1].values()) / average
+            scores[key] += rarity * count * 2.2 / (count + 1.2 * (.4 + .6 * length))
+    best = scores.most_common(limit)
+    # 5: measured on 63 fresh questions, a lower floor mostly adds answers to unrelated queries.
+    return [(key, documents[key][0]) for key, value in best if value >= max(5, best[0][1] * .55)]
 
 
 def entry_title(key, entry):
@@ -400,6 +443,12 @@ def find_text(args):
                 next_step = f'Next ID: {anchor}' if index.available(anchor) else FULL_FOLDER
                 return f"Subject: {row['title']}\nCheck now: {row['check']}\n{next_step}"
         index.require(' '.join(args.words), known_only=True)
+        seen = set(map(index.canonical, args.seen))
+        near = closest_topics(query, index, [key for key, entry in catalog.items() if compatible(entry, filters, blender)
+                                             and index.available(key) and index.canonical(key) not in seen])
+        if near:
+            return '\n'.join(['No exact match. Closest topics:', *(f'- {key}: {title}' for key, title in near),
+                              'Open one with: python3 scripts/workshop.py section ID'])
         raise ValueError("No focused entry. Try a shorter symptom, 'subject <term>', or a route card.")
     _, key = max(ranked)
     index = SectionIndex(catalog)
@@ -1022,14 +1071,287 @@ print('WORKSHOP_ORBIT ' + json.dumps(dict(object=name, camera=camera.name, pivot
 '''
 
 
-def scene_probe(args, marker, script, values):
+# Reference state and samples come from the same evaluated viewport mesh; a changed vertex count is an error.
+STRAIN_PROBE = r'''
+import bpy, json, sys
+import numpy as np
+
+name, rest_frame, start, end, limit, *frames = sys.argv[sys.argv.index('--') + 1:]
+limit = float(limit)
+scene, layer = bpy.context.scene, bpy.context.view_layer
+obj = layer.objects.get(name)
+if obj is None or obj.type != 'MESH' or not obj.visible_get():
+    raise ValueError('Choose a visible mesh in the saved view layer: ' + name)
+frames = sorted(set(map(int, frames)))
+run = not frames
+if run:
+    frames = list(range(int(start or scene.frame_start), int(end or scene.frame_end) + 1))
+if not 1 <= len(frames) <= 600:
+    raise ValueError('Choose 1 to 600 frames; the scene range is %d-%d' % (scene.frame_start, scene.frame_end))
+
+def evaluated():
+    return obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+
+def points():
+    target = evaluated()
+    xyz = np.empty(len(target.data.vertices) * 3, dtype=np.float32)
+    target.data.vertices.foreach_get('co', xyz)
+    xyz = xyz.reshape(-1, 3).astype(np.float64)
+    if not xyz.size or not np.isfinite(xyz).all():
+        raise ValueError('Empty or non-finite evaluated mesh')
+    matrix = np.asarray(target.matrix_world, dtype=np.float64)
+    return xyz, xyz @ matrix[:3, :3].T + matrix[:3, 3]
+
+# Bind pose without shape keys, or a named frame. Changed in this unsaved process only.
+scene.frame_set(int(rest_frame) if rest_frame else frames[0])
+size = float(np.linalg.norm(np.ptp(points()[1], axis=0)))
+rigs = [] if rest_frame else [(rig, rig.pose_position) for rig in bpy.data.armatures]
+keys = obj.data.shape_keys
+keys = [] if rest_frame or not keys else [(k, k.mute) for k in keys.key_blocks if k != keys.reference_key]
+for rig, _ in rigs:
+    rig.pose_position = 'REST'
+for key, _ in keys:
+    key.mute = True
+layer.update()
+rest = points()[0]
+mesh = evaluated().data
+mesh.calc_loop_triangles()
+tris = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
+mesh.loop_triangles.foreach_get('vertices', tris)
+tris = tris.reshape(-1, 3)
+for rig, value in rigs:
+    rig.pose_position = value
+for key, value in keys:
+    key.mute = value
+layer.update()
+
+def gram(xyz):
+    a, u, v = xyz[tris[:, 0]], xyz[tris[:, 1]], xyz[tris[:, 2]]
+    u, v = u - a, v - a
+    return (u * u).sum(1), (u * v).sum(1), (v * v).sum(1), np.cross(u, v)
+
+E, F, G, normal = gram(rest)
+area = np.sqrt((normal ** 2).sum(1)) / 2
+good = area > 1e-10 * np.linalg.norm(np.ptp(rest, axis=0)) ** 2
+if not good.any():
+    raise ValueError('No usable triangle in the reference state')
+tris, E, F, G, normal, area = tris[good], E[good], F[good], G[good], normal[good], area[good]
+share = area / area.sum()
+# A fold: two neighbours that faced the same way at rest are now turned against each other.
+edge = np.sort(tris[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+owner = np.repeat(np.arange(len(tris)), 3)
+order = np.lexsort((edge[:, 1], edge[:, 0]))
+edge, owner = edge[order], owner[order]
+same = (edge[1:] == edge[:-1]).all(1)
+left, right = owner[:-1][same], owner[1:][same]
+
+def cosine(n):
+    length = np.linalg.norm(n, axis=1)
+    return (n[left] * n[right]).sum(1) / np.maximum(length[left] * length[right], 1e-300)
+
+flat = cosine(normal) > .5
+left, right = left[flat], right[flat]
+base = np.empty(len(obj.data.vertices) * 3, dtype=np.float32)
+obj.data.vertices.foreach_get('co', base)
+base = base.reshape(-1, 3)
+
+def where(point):
+    vertex = obj.data.vertices[int(((base - point) ** 2).sum(1).argmin())]
+    weights = sorted(((g.weight, obj.vertex_groups[g.group].name) for g in vertex.groups
+                      if g.weight > 0 and g.group < len(obj.vertex_groups)), reverse=True)
+    return dict(rest=[round(float(c), 5) for c in point], groups=[group for _, group in weights[:2]])
+
+rows, motion, history = [], [], []
+for frame in frames:
+    scene.frame_set(frame)
+    local, world = points()
+    if local.shape != rest.shape:
+        raise ValueError('Vertex count changed at frame %d; inspect modifiers' % frame)
+    e, f, g, n = gram(local)
+    # Principal stretches of the affine map from the rest triangle to the posed one.
+    trace = (G * e - 2 * F * f + E * g) / (E * G - F * F)
+    ratio = np.sqrt((n ** 2).sum(1)) / (2 * area)
+    high = np.sqrt((trace + np.sqrt(np.maximum(0, trace ** 2 - 4 * ratio ** 2))) / 2)
+    low = np.divide(ratio, high, out=np.zeros_like(ratio), where=high > 0)
+    stretch = np.maximum(high, np.divide(1, low, out=np.full_like(low, 1e9), where=low > 1e-9))
+    worst = int(stretch.argmax())
+    rows.append(dict(frame=frame, over=float(share[stretch > limit].sum()), stretch=float(stretch[worst]),
+                     area=[float(ratio.min()), float(ratio.max())], folded=int((cosine(n) < -.5).sum()),
+                     at=where(rest[tris[worst]].mean(0))))
+    history = [*history[-2:], world]
+    if run and len(history) == 3:
+        change = np.linalg.norm(history[2] - 2 * history[1] + history[0], axis=1)
+        vertex = int(change.argmax())
+        motion.append(dict(frame=frame - 1, change=float(change[vertex]), at=where(rest[vertex])))
+print('WORKSHOP_STRAIN ' + json.dumps(dict(
+    object=name, reference='frame ' + rest_frame if rest_frame else 'the rest pose with shape keys muted',
+    vertices=len(rest), triangles=len(tris), skipped=int((~good).sum()), size=size, frames=rows, motion=motion)))
+'''
+
+# frame_set applies camera-bound timeline markers, so each side is seen through the camera the edit really uses.
+CUT_PROBE = r'''
+import bpy, json, sys
+import numpy as np
+
+name, into, window, *wanted = sys.argv[sys.argv.index('--') + 1:]
+window = int(window)
+scene, layer, render = bpy.context.scene, bpy.context.view_layer, bpy.context.scene.render
+aspect = render.resolution_x * render.pixel_aspect_x / (render.resolution_y * render.pixel_aspect_y)
+fps = render.fps / render.fps_base
+
+def carrier(key):
+    obj, bone = layer.objects.get(key), None
+    for i, char in enumerate(key):
+        rig = None if obj or char != ':' else layer.objects.get(key[:i])
+        if rig and rig.type == 'ARMATURE' and key[i + 1:] in rig.pose.bones:
+            obj, bone = rig, key[i + 1:]
+    if obj is None or not obj.visible_get():
+        raise ValueError('Choose a visible object or Armature:Bone in the saved view layer: ' + key)
+    return obj, bone
+
+def look(target, frame):
+    obj, bone = target
+    scene.frame_set(frame)
+    graph = bpy.context.evaluated_depsgraph_get()
+    camera = scene.camera and scene.camera.evaluated_get(graph)
+    if not camera or camera.type != 'CAMERA' or camera.data.type == 'PANO':
+        raise ValueError('Expected a perspective or orthographic camera at frame %d' % frame)
+    seen = obj.evaluated_get(graph)
+    points = np.zeros((1, 3))
+    if bone:
+        points[0] = (seen.pose.bones[bone].head + seen.pose.bones[bone].tail) / 2
+    elif obj.type == 'MESH' and len(seen.data.vertices):
+        points = np.empty(len(seen.data.vertices) * 3, dtype=np.float32)
+        seen.data.vertices.foreach_get('co', points)
+        points = points.reshape(-1, 3)
+    lens = camera.calc_matrix_camera(graph, x=render.resolution_x, y=render.resolution_y,
+                                     scale_x=render.pixel_aspect_x, scale_y=render.pixel_aspect_y)
+    clip = np.asarray(lens @ camera.matrix_world.normalized().inverted() @ seen.matrix_world, dtype=np.float64)
+    xyzw = np.c_[points, np.ones(len(points))] @ clip.T
+    front = xyzw[:, 3] > 1e-6
+    if not np.isfinite(xyzw).all():
+        raise ValueError('Non-finite carrier at frame %d' % frame)
+    if not front.any():
+        return dict(camera=scene.camera.name, visible=0.0)
+    ndc = xyzw[front, :2] / xyzw[front, 3:]
+    screen = ndc * [aspect / 2, .5]  # frame heights from the centre, +x right, +y up
+    centre = screen.mean(axis=0)
+    spread = float(np.sqrt(((screen - centre) ** 2).sum(axis=1).mean()))
+    return dict(camera=scene.camera.name, centre=centre, visible=float((np.abs(ndc) <= 1).all(1).sum() / len(points)),
+                size=spread if spread > 1e-6 else float(1 / xyzw[front, 3].mean()))
+
+def side(target, first, last):
+    if first < scene.frame_start or last > scene.frame_end:
+        return dict(missing='the shot is shorter than the window')
+    a, b = look(target, first), look(target, last)
+    if a['camera'] != b['camera']:
+        return dict(missing='the shot is shorter than the window')
+    if min(a['visible'], b['visible']) < .05:
+        return dict(camera=a['camera'], missing='the carrier is out of frame')
+    move = (b['centre'] - a['centre']) * fps / window
+    return dict(camera=a['camera'], velocity=move.tolist(), speed=float(np.hypot(*move)),
+                zoom=float(np.log(b['size'] / a['size']) * fps / window),
+                first=a['centre'].tolist(), last=b['centre'].tolist())
+
+def active(frame):
+    scene.frame_set(frame)
+    return scene.camera and scene.camera.name
+
+before, after = carrier(name), carrier(into or name)
+wanted = sorted(set(map(int, wanted)))
+cuts = wanted or [f for f in sorted({m.frame for m in scene.timeline_markers if m.camera})
+                  if scene.frame_start < f <= scene.frame_end and active(f - 1) != active(f)]
+rows = [{'frame': f, 'out': side(before, f - 1 - window, f - 1), 'in': side(after, f, f + window)} for f in cuts]
+print('WORKSHOP_CUTS ' + json.dumps(dict(carrier=name, into=into or name, fps=fps, window=window, cuts=rows)))
+'''
+
+# Reads one still image and writes one new PNG. No scene is opened.
+GRID_PROBE = r'''
+import bpy, json, sys
+import numpy as np
+
+path, out, step, region, *marks = sys.argv[sys.argv.index('--') + 1:]
+image = bpy.data.images.load(path)
+width, height = image.size
+if image.source != 'FILE' or not width or not height:
+    raise ValueError('Not a readable still image')
+art = np.empty(width * height * 4, dtype=np.float32)
+image.pixels.foreach_get(art)
+art = art.reshape(height, width, 4)[::-1]  # Blender stores the bottom row first
+colour, alpha = art[..., :3], np.clip(art[..., 3:], 0, 1)
+if image.is_float:
+    colour = np.where(colour <= .0031308, colour * 12.92, 1.055 * np.maximum(colour, 1e-9) ** (1 / 2.4) - .055)
+x0, y0, x1, y1 = map(int, region.split(',')) if region else (0, 0, width, height)
+if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
+    raise ValueError('Region must lie inside %d x %d pixels' % (width, height))
+art = (np.clip(colour, 0, 1) * alpha + .5 * (1 - alpha))[y0:y1, x0:x1]
+span = max(art.shape[:2])
+scale = min(16, 1400 // span) if span <= 1400 else 1400 / span  # below the size many viewers shrink silently
+
+def resize(data, axis):
+    at = (np.arange(max(1, round(data.shape[axis] * scale))) + .5) / scale - .5
+    reach = [0] if scale >= 1 else np.linspace(-.5, .5, 2 * int(np.ceil(1 / scale)) + 1) / scale
+    return sum(data.take(np.clip(np.rint(at + r), 0, data.shape[axis] - 1).astype(int), axis) for r in reach) / len(reach)
+
+art = resize(resize(art, 0), 1)
+nice = [n * 10 ** e for e in range(5) for n in (1, 2, 5)]
+step = int(step) or next((n for n in nice if n * scale >= 55), nice[-1])
+FONT = dict(zip('0123456789', ('111101101101111', '010110010010111', '111001111100111', '111001111001111',
+                              '101101111001001', '111100111001111', '111100111101111', '111001010010010',
+                              '111101111101111', '111101111001111')))
+left, top = 66, 34
+sheet = np.full((art.shape[0] + top, art.shape[1] + left, 3), .08, dtype=np.float32)
+sheet[top:, left:] = art
+
+def write(text, x, y, tint):
+    for char in text:
+        cell = np.array(list(FONT[char])).reshape(5, 3).repeat(3, 0).repeat(3, 1) == '1'
+        area = sheet[y:y + 15, x:x + 9]
+        area[cell[:area.shape[0], :area.shape[1]]] = tint
+        x += 12
+
+for vertical, (start, stop) in ((True, (x0, x1)), (False, (y0, y1))):
+    for value in range(-(-start // step) * step, stop, step):
+        at = int(round((value - start) * scale)) + (left if vertical else top)
+        major = value // step % 5 == 0
+        strip = sheet[top:, at:at + 1] if vertical else sheet[at:at + 1, left:]
+        strip[:] = strip * (.35 if major else .6) + np.array((1, .25, .1) if major else (.1, .75, 1)) * (.65 if major else .4)
+        tint, text = (1, .6, .4) if major else (.8, .9, 1), str(value)
+        wide = len(text) * 12 - 3
+        if not vertical:
+            if major or step * scale > 18:
+                write(text, left - 6 - wide, max(0, at - 7), tint)
+        elif major or step * scale > wide + 14:
+            write(text, min(at - wide // 2, sheet.shape[1] - wide), 10, tint)
+for number, mark in enumerate(marks, 1):
+    px, py = map(float, mark.split(','))
+    if not (x0 <= px < x1 and y0 <= py < y1):
+        raise ValueError('Mark %s lies outside the shown region' % mark)
+    cx, cy = int((px - x0 + .5) * scale) + left, int((py - y0 + .5) * scale) + top
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for r in range(5, 26):  # the open centre keeps the feature visible
+            y, x = cy + dy * r, cx + dx * r
+            if top <= y < sheet.shape[0] and left <= x < sheet.shape[1]:
+                sheet[max(top, y - 1):y + 2, max(left, x - 1):x + 2] = (1, 0, 1)
+    write(str(number), min(cx + 10, sheet.shape[1] - 30), max(top, cy - 26), (1, 0, 1))
+result = bpy.data.images.new('grid', sheet.shape[1], sheet.shape[0])
+flat = np.ones((*sheet.shape[:2], 4), dtype=np.float32)
+flat[..., :3] = sheet[::-1]
+result.pixels.foreach_set(flat.ravel())
+result.filepath_raw, result.file_format = out, 'PNG'
+result.save()
+print('WORKSHOP_GRID ' + json.dumps(dict(image=[width, height], region=[x0, y0, x1, y1], step=step, scale=scale)))
+'''
+
+
+def scene_probe(args, marker, script, values, target=None):
     exe = args.exe or shutil.which('blender')
     if not exe:
         raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
     scene = args.file.resolve(strict=True)
     if not scene.is_file() or scene.suffix.lower() != '.blend':
         raise ValueError('Expected a local .blend file')
-    return _probe(exe, marker, [str(scene), '--python-expr', script, '--', args.mesh, *values])
+    return _probe(exe, marker, [str(scene), '--python-expr', script, '--', args.mesh if target is None else target, *values])
 
 
 def orbit_report(args):
@@ -1044,6 +1366,141 @@ def orbit_report(args):
     return report
 
 
+def _limit(value, low, what):
+    if not math.isfinite(value) or value < low:
+        raise ValueError(f'Expected a finite {what} of at least {low:g}')
+    return value
+
+
+SURFACE_SHARE = .01  # of the reference area
+ABRUPT = 5           # times the clip's median peak acceleration, and at least 0.1% of the mesh size
+
+
+def strain_report(args):
+    limit = _limit(args.limit, 1.01, 'stretch limit')
+    if args.range and args.range[0] > args.range[1]:
+        raise ValueError('Expected --range START END in playback order')
+    ends = map(str, args.range) if args.range else ('', '')
+    rest = '' if args.rest is None else str(args.rest)
+    report = scene_probe(args, 'WORKSHOP_STRAIN ', STRAIN_PROBE, [rest, *ends, str(limit), *map(str, args.frames or ())])
+    motion = report['motion']
+    # Held poses do not define what is usual. A few changing frames in a still clip are events, not a rhythm.
+    changes = sorted(row['change'] for row in motion if row['change'] > report['size'] * 1e-5)
+    usual = changes[len(changes) // 2] if len(changes) > max(3, len(motion) // 10) else 0
+    peaks = []
+    for row in motion:
+        if row['change'] >= max(ABRUPT * usual, report['size'] * .001):
+            if peaks and row['frame'] - peaks[-1][-1]['frame'] == 1:
+                peaks[-1].append(row)
+            else:
+                peaks.append([row])
+    abrupt = [max(group, key=lambda row: row['change']) for group in peaks]
+    report.update(limit=limit, usual_change=usual, abrupt=abrupt)
+    worst = max(report['frames'], key=lambda row: (row['over'], row['stretch']))
+    failed = worst['over'] > SURFACE_SHARE or bool(abrupt)
+    peak = 'collapsed' if worst['stretch'] > 99 else f"{worst['stretch']:.3g}x"
+    folded = max(row['folded'] for row in report['frames'])
+
+    def near(row):
+        return ', '.join(row['at']['groups']) or 'rest position ' + ' '.join(map(str, row['at']['rest']))
+
+    lines = [f"{report['object']}: {report['triangles']} triangles, {len(report['frames'])} frames against {report['reference']}",
+             f"{'CHECK' if worst['over'] > SURFACE_SHARE else 'OK'} surface: {worst['over']:.1%} stretched or squashed beyond "
+             f"{limit:g}x at frame {worst['frame']}; worst triangle {peak} near {near(worst)}"]
+    if motion:
+        for row in abrupt[:8]:
+            times = f"{row['change'] / usual:.0f}x the usual change" if usual else 'in an otherwise steady clip'
+            lines.append(f"CHECK motion: abrupt at frame {row['frame']}, {times}, near {near(row)}")
+        if len(abrupt) > 8:
+            lines.append(f'... and {len(abrupt) - 8} more abrupt frames (--json)')
+        if not abrupt:
+            lines.append(f'OK motion: no frame above {ABRUPT}x the usual change')
+    else:
+        lines.append('Motion not measured: needs at least three consecutive frames (--range).')
+    lines += [f'Folded edges: up to {folded} (some are normal in a deep crease)' if folded else 'Folded edges: none',
+              'Evaluated viewport mesh, not a render. It finds the place to look; it does not judge the look.']
+    return report, failed, '\n'.join(lines)
+
+
+STILL = .05  # frame heights per second: below this the carrier counts as resting
+
+
+def cut_verdict(row):
+    a, b = row['out'], row['in']
+    for side, when in ((a, 'before'), (b, 'after')):
+        if 'missing' in side:
+            return 'SKIP', f"{side['missing']} {when} the cut"
+    notes = []
+    moving = a['speed'] >= STILL, b['speed'] >= STILL
+    zooms = min(abs(a['zoom']), abs(b['zoom'])) >= .1
+    if all(moving):
+        cosine = sum(p * q for p, q in zip(a['velocity'], b['velocity'])) / (a['speed'] * b['speed'])
+        ratio = b['speed'] / a['speed']
+        if cosine < .7:
+            notes.append('screen direction ' + ('reverses' if cosine < 0 else 'turns'))
+        if not .5 <= ratio <= 2:
+            notes.append(f'speed changes to {ratio:.2g}x')
+    elif any(moving):
+        notes.append('motion ' + ('stops' if moving[0] else 'starts') + ' at the cut')
+    if zooms and a['zoom'] * b['zoom'] < 0:
+        notes.append('a push is answered by a pull' if a['zoom'] > 0 else 'a pull is answered by a push')
+    return ('CHECK' if notes else 'MATCH' if any(moving) or zooms else 'HOLD'), '; '.join(notes)
+
+
+def cuts_report(args):
+    if args.window < 1:
+        raise ValueError('Expected a window of at least one frame')
+    report = scene_probe(args, 'WORKSHOP_CUTS ', CUT_PROBE,
+                         [args.into or '', str(args.window), *map(str, args.at or ())], args.carrier)
+    if not report['cuts']:
+        raise ValueError('No camera change found. Bind cameras to timeline markers inside the frame range, or use --at.')
+    ways = ('right', 'up-right', 'up', 'up-left', 'left', 'down-left', 'down', 'down-right')
+
+    def move(side):
+        if 'missing' in side:
+            return '-'
+        if side['speed'] < STILL:
+            return 'still'
+        x, y = side['velocity']
+        return f"{side['speed']:.2f} {ways[round(math.atan2(y, x) / (math.pi / 4)) % 8]}"
+
+    lines = [f"{report['carrier']}{' into ' + args.into if args.into else ''} at {report['fps']:g} fps, "
+             f"{report['window']} frames each side, speed in frame heights per second"]
+    for row in report['cuts']:
+        row['status'], row['note'] = cut_verdict(row)
+        if row['status'] != 'SKIP':
+            row['jump'] = [b - a for a, b in zip(row['out']['last'], row['in']['first'])]
+        cameras = ' > '.join(side.get('camera', '?') for side in (row['out'], row['in']))
+        lines.append(f"{row['status']} frame {row['frame']} ({cameras}): {move(row['out'])} > {move(row['in'])}"
+                     + (f"; {row['note']}" if row['note'] else ''))
+    lines.append('Projected motion only: no occlusion, light or story. A deliberate contrast may break the match.')
+    return report, any(row['status'] == 'CHECK' for row in report['cuts']), '\n'.join(lines)
+
+
+def grid_report(args):
+    exe = args.exe or shutil.which('blender')
+    if not exe:
+        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    image, out = args.image.resolve(strict=True), args.out.resolve()
+    if out.suffix.lower() != '.png' or not out.parent.is_dir() or out.exists():
+        raise ValueError('Name a new .png in an existing folder; nothing is overwritten')
+    if args.step < 0 or not all(math.isfinite(value) for mark in args.mark for value in mark):
+        raise ValueError('Use a positive step and finite marks')
+    region = ','.join(map(str, args.region or ()))
+    report = _probe(exe, 'WORKSHOP_GRID ', ['--python-expr', GRID_PROBE, '--', str(image), str(out), str(args.step), region,
+                                            *(f'{x},{y}' for x, y in args.mark)])
+    if not out.is_file():
+        raise ValueError('Blender did not write the grid')
+    report['out'] = str(out)
+    x0, y0, x1, y1 = report['region']
+    text = (f"Wrote {out}\n{x1 - x0} x {y1 - y0} px from ({x0}, {y0}) of a {report['image'][0]} x {report['image'][1]} px image, "
+            f"a line every {report['step']} px, shown at {report['scale']:.3g}x\n"
+            'Labels are pixels of the original file, origin top left, y down, as in fit.')
+    if report['scale'] < 1:
+        text += '\nThis view is reduced: read positions from a smaller --region.'
+    return report, False, text
+
+
 def keys_report(args):
     names = ARKIT_KEYS if args.arkit else args.key
     if len(names) != len(set(names)) or not all(n.strip() for n in names):
@@ -1051,13 +1508,23 @@ def keys_report(args):
     return scene_probe(args, 'WORKSHOP_KEYS ', KEY_PROBE, names)
 
 
+def _failure(run):
+    """Blender repeats the whole --python-expr after a traceback. Report the exception, not our own source."""
+    lines = f'{run.stderr}\n{run.stdout}'.strip().splitlines()
+    trace = next((at for at, line in enumerate(lines) if line.startswith('Traceback')), len(lines))
+    reason = next((line for line in lines[trace:] if re.match(r'[\w.]*(?:Error|Exception|Exit)\b', line)), None)
+    return reason.removeprefix('ValueError: ') if reason else ' | '.join(lines[-4:]) or 'no output'
+
+
 def _probe(exe, marker, arguments):
-    run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
-                          *arguments], capture_output=True, text=True, timeout=240, env=blender_env(exe))
+    try:
+        run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
+                              *arguments], capture_output=True, text=True, timeout=240, env=blender_env(exe))
+    except subprocess.TimeoutExpired:  # its message would repeat the whole probe
+        raise ValueError('Blender did not finish within 240 seconds. Use fewer frames or a lighter copy.') from None
     records = [row for row in run.stdout.splitlines() if row.startswith(marker)]
     if run.returncode or len(records) != 1:
-        tail = (run.stderr or run.stdout).strip().splitlines()[-4:]
-        raise ValueError(f"Probe failed (exit {run.returncode}): {' | '.join(tail) or 'no output'}")
+        raise ValueError(f'Probe failed (exit {run.returncode}): {_failure(run)}')
     return _strict_json(records[0][len(marker):])
 
 
@@ -1142,6 +1609,30 @@ def main():
     channels.add_argument('--key', action='append', help='one channel, repeat for more')
     keys.add_argument('--exe', help='Blender executable')
     keys.add_argument('--json', action='store_true', help='include every measured displacement')
+    strain = actions.add_parser('strain', help='find stretched or collapsed surface and abrupt frames on a trusted local mesh')
+    strain.add_argument('file', type=Path)
+    strain.add_argument('mesh', help='exact object name')
+    span = strain.add_mutually_exclusive_group()
+    span.add_argument('--range', nargs=2, type=int, metavar=('START', 'END'), help='every frame (default: scene range)')
+    span.add_argument('--frames', nargs='+', type=int, metavar='FRAME', help='single poses; skips the motion check')
+    strain.add_argument('--rest', type=int, metavar='FRAME', help='compare with this frame instead of the rest pose')
+    strain.add_argument('--limit', type=float, default=2, help='length ratio that counts as stretched or squashed (default: 2)')
+    cuts = actions.add_parser('cuts', help='compare direction and speed across camera cuts in a trusted local scene')
+    cuts.add_argument('file', type=Path)
+    cuts.add_argument('carrier', help='object the eye follows into the cut, or Armature:Bone')
+    cuts.add_argument('--into', help='object or Armature:Bone it follows after the cut (default: the same)')
+    cuts.add_argument('--at', nargs='+', type=int, metavar='FRAME', help='first frame of each new shot, instead of camera markers')
+    cuts.add_argument('--window', type=int, default=2, help='frames measured on each side (default: 2)')
+    grid = actions.add_parser('grid', help='write a gridded PNG of an image to read source-pixel coordinates for fit')
+    grid.add_argument('image', type=Path)
+    grid.add_argument('--out', type=Path, required=True, help='new PNG; never overwritten')
+    grid.add_argument('--region', nargs=4, type=int, metavar=('X0', 'Y0', 'X1', 'Y1'), help='crop in source pixels')
+    grid.add_argument('--step', type=int, default=0, help='pixels between lines (default: chosen for the view)')
+    grid.add_argument('--mark', nargs=2, type=float, action='append', default=[], metavar=('X', 'Y'),
+                      help='draw a numbered cross to check a reading; repeat for more')
+    for probe in (strain, cuts, grid):
+        probe.add_argument('--exe', help='Blender executable')
+        probe.add_argument('--json', action='store_true', help='print every measurement')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
     caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
     caps.add_argument("--json", action="store_true", help="print the raw probe record")
@@ -1206,6 +1697,13 @@ def main():
             print(f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}")
             print(report['scope'], *failures, sep='\n')
         raise SystemExit(int(bool(failures)))
+    elif args.command in ('strain', 'cuts', 'grid'):
+        try:
+            report, failed, text = dict(strain=strain_report, cuts=cuts_report, grid=grid_report)[args.command](args)
+        except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            parser.exit(2, f'{exc}\n')
+        print(json.dumps(report, indent=2) if args.json else text)
+        raise SystemExit(int(failed))
     elif args.command == "caps":
         try:
             record = caps_probe(args.exe)

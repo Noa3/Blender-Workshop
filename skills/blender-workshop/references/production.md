@@ -11,6 +11,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Build spec: one checked description before the first cube](#build-spec)
 - [Target, render, critic: a gated loop with honest exits](#critic-loop)
 - [Blender versions: probe the build, then follow its branch](#version-compat)
+- Shots: [motion across a cut](#cut-match) · [layered 2.5D](#layered-cutout) · [control passes for video models](#video-control-pass) · [interpolate or upscale](#interpolate-upscale)
 
 <a name="manga-ink"></a>
 
@@ -247,3 +248,54 @@ Check a silhouette-only flipbook, exposure with the flash disabled, and the plum
 [384] https://docs.blender.org/manual/en/4.5/physics/fluid/type/domain/gas/index.html — Gas Settings - Blender 4.5 LTS Manual
 [385] https://docs.blender.org/manual/en/4.5/physics/fluid/type/domain/gas/noise.html — Noise - Blender 4.5 LTS Manual
 [388] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/simulation/simulation_zone.html — Simulation Zone - Blender 4.5 LTS Manual
+
+<a name="cut-match"></a>
+## Carry a movement across the cut
+
+**Action:** For every cut write one line: what the eye follows out, what it follows in, in which screen direction and how fast. Bind the cameras to timeline markers (*Marker ▸ Bind Camera to Markers*), then run `python3 scripts/workshop.py cuts take.blend Hero` on a trusted copy. Use `--into Door` if something else takes over, `Rig:hand.R` for a bone and `--at 48 96` for cuts without camera markers. It compares projected motion over two frames on each side (`--window`), in frame heights per second.
+
+Cut a move while it is fast and continue it in the next shot at a similar speed. Continue a push-in with a push-in, not with a pull-back.
+
+**Pass:** MATCH means the same direction within about 45° at half to twice the speed. HOLD means both sides rest. Watch it at full speed: the eye lands on the new subject without searching.
+
+**If it fails:** *Screen direction reverses* → the camera crossed the line of action. Move it back, show the turn or put a neutral shot along the axis in between. *Motion stops at the cut* → start the new shot a few frames into its move. SKIP → the carrier is out of frame or the shot is shorter than the window. Poses held for three frames need `--window 3`; with 2 a moving figure can read as still. A smash cut is a legitimate CHECK; write down why. The numbers know nothing about light, occlusion or story. (Idea from the HyperFrames seam gate, Apache-2.0; thresholds and code are the workshop's.)
+
+<a name="layered-cutout"></a>
+## Turn one illustration into a layered 2.5D shot
+
+**Action:** Separate what moves differently: background, back hair, body, face, eyes, fringe, foreground. Paint each layer beyond the edge that will be uncovered. For a single anime figure See-through can propose up to 23 inpainted layers as a PSD; LayerDiffuse generates elements with real transparency, such as glass, glow or loose hair. Correct both by hand and check rights to the picture. Export every layer as a PNG on the *full* canvas.
+
+In Blender use *Add ▸ Image ▸ Mesh Plane* with an emission shader and the *Standard* view transform. Put the face at distance `d` from the camera and any other layer at distance `e`, scaled by `e / d`: at rest the picture is unchanged. When the camera trucks sideways, a layer slides against the face by `truck × focal length / sensor width × (1/d − 1/e)` image widths. At d = 8 m, 50 mm and 20 cm of truck, a fringe at 7.6 m moves 3.5 px, a background at 14 m 29 px in a 1920 px frame.
+
+**Pass:** The render at rest equals the flat drawing. At the largest camera offset no hole, halo or doubled line shows. The nearest and farthest layer move by the amount you planned.
+
+**If it fails:** The rest picture differs → a layer was cropped or not scaled by `e / d`. A pale rim around hair → the paint stops at the mask; extend its color under transparent pixels. Layers slide like paper → reduce depth differences within the head. A camera move does not replace a head turn: the far eye must narrow (`drawn-turn-angle`).
+
+<a name="video-control-pass"></a>
+## Hand Blender motion to a video model
+
+**Action:** Fix camera, timing and silhouette in Blender; let the model add only the finish. Match its clip before animating:
+
+| Model studied | Frames | Rate |
+|---|---|---|
+| Wan 2.2 image-to-video 14B | 4n+1, default 81 | 16 fps |
+| Wan 2.2 TI2V 5B | 4n+1, default 121 | 24 fps |
+| AniSora V2 / V3.2 | 8n+1 / examples use 81 | 16 fps |
+| AniDoc (colors line art from one design) | 14 | from your clip |
+
+Deliver a first frame in the final look plus the control pass the model accepts: depth, line art or pose. For depth enable the *Depth* pass (*Z* in 4.5). In the compositor divide 1 by it, then *Map Range* from `1/far … 1/near` to `0 … 1`, clamped, with the *same* near and far for the whole shot. Save 16-bit grayscale with view transform *Raw* and dither 0.
+
+**Pass:** A fixed wall keeps one gray value from first to last frame. Laid over the playblast at first, middle and last frame, contacts, silhouette and camera agree. Hands, emblem and eye color survive.
+
+**If it fails:** The background breathes → depth was scaled per frame. In our test a wall fell from 0.20 to 0.04 only because a prop came closer; with fixed limits it stayed at 0.018. Depth looks washed out → *Standard* had lifted 0.018 to 0.144. The move ends early → wrong frame count or rate. Identity drifts → shorter clips, each from an approved frame. Models change quickly: read the current model card and license. Keep the Blender render as the version you can deliver. No video model was run for this section.
+
+<a name="interpolate-upscale"></a>
+## Interpolate or upscale without damaging cuts and drawings
+
+**Action:** First ask whether Blender can render the missing frames or pixels; that is exact. Otherwise process each shot separately, from lossless frames, after the edit and before the final encode. For one file with cuts, switch on scene detection: in Video2X `--scene-thresh` defaults to 100, which turns it off, so two shots are blended across the cut. The value is the mean color difference between neighboring frames in percent. Try a value on your softest cut and on your fastest motion: the first must trigger it, the second must not.
+
+Leave animation on twos or threes alone. Interpolation invents drawings between held poses and removes the rhythm. Interpolate only a separate camera move or background if needed.
+
+**Pass:** The last frame before and the first after every cut are clean. The count is right: N frames at factor m become m × (N − 1) + 1. Sound still ends with the picture. At 100% a line-art close-up keeps its line width, and flat color gains no texture.
+
+**If it fails:** Ghosts at a cut → split there. Ghosts around hands or hair → render that shot at the higher rate. Lines swell or eyes change → use a model made for drawings, lower the factor or render larger. Flicker appears only after upscaling → compare still areas in neighboring frames and scale the clean plate once.

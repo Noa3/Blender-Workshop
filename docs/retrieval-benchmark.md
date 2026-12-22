@@ -104,3 +104,11 @@ The 2.5.0 pass added no files (the bundle remains at 50) and added six catalog e
 ## 2.6.0 — game texture map entries
 
 Five catalog entries point to new anchors in `references/materials.md`; no skill files were added (still 50 files / 50 catalog entries). Full replay: `docs/evidence/retrieval-2.6.0.json` (entry 684 body / 1,255 full tokens, path-dependent by a few tokens). Deterministic CLI stdout (`o200k_base`): `find -- 'Welche Textur Maps nutzt ein Spiel?'` 751, `'PBR Maps und Channel Packing'` 751, `'Normal Map backen'` 696, `'Specular Map aus Roughness'` 696, `'Dirt Map erzeugen'` 703, `'Kantenabnutzung an bemaltem Metall'` 703, `'Parallax Shader im Spiel'` 616, `'Beispiel PBR Textur'` 577. `section` outputs are 611–785 tokens. Not model billing or cache data.
+
+## 3.1.0 — shots, and wording the index does not know
+
+Counts use `o200k_base` with tiktoken 0.12.0 against `b636d5d` (3.0.0). Entry content 504 → 547 tokens, full `skill_view` reply 1,073 → 1,117 (the install path shifts this by a few tokens). The older route cases kept their size; every count is in the [replay](evidence/retrieval-3.1.0.json). The 26 queries in [the shot tests](../tests/test_shot_workflow.py) return 312–497 tokens (median 383).
+
+Alias lookup fails on free wording. For 63 questions written before measuring, 46 of them about topics that already existed, 3.0 selected an accepted topic for 11 of 46. After adding BM25 suggestions over aliases and section text, 3.1 names an accepted topic first for 26 of 46 and within three suggestions for 31. For the 17 questions on new topics it was 9 and 9. A score floor of 5 kept all 29 correct answers of the fallback and cut suggestions for 16 unrelated questions from eleven to five. Requiring that a suggestion covers half of the words would have lost seven of the 29. A German–English glossary was tried and removed: over 102 questions it found two topics fewer. The set is small, was written by the person who built the feature and is not a user study.
+
+The 75 suggestion replies among all 102 questions used so far cost 32–77 tokens (median 57). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.

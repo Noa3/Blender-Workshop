@@ -7,6 +7,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Production transfers: contact, capture and reusable assets](#chapter-production-transfers)
 - [Anime follow-through: weight without the jelly tremor](#chapter-secondary-motion-direction)
 - [A cloth file that still works on another machine](#chapter-cloth-cache-handoff)
+- Shots: [readable timing](#read-timing) · [expression switch](#expression-switch) · [boiling lines](#line-boil) · [beats on markers](#beat-map)
 
 <a name="anime-2000s-digital"></a>
 
@@ -281,3 +282,58 @@ Capture evaluated vertex positions from the approved run, then compare them with
 [19] https://docs.blender.org/manual/en/4.5/physics/cloth/settings/cache.html — Cache - Blender 4.5 LTS Manual
 [323] https://docs.blender.org/manual/en/4.5/physics/baking.html — Baking Physics Simulations - Blender 4.5 LTS Manual
 [324] https://docs.blender.org/manual/en/4.5/files/blend/packed_data.html — Packed Data - Blender 4.5 LTS Manual
+
+<a name="read-timing"></a>
+## Give the viewer one thing to understand at a time
+
+**Action:** Before animating, list the *reads*: what must be understood, in which order, with first and last frame. Each one needs time to be found, understood and to settle. Start a reaction after its cause, not on top of it. Make the action quick and its meaning slow: a short anticipation shows where to look, a hold lets it land. Lead the eye there first with a glance, a camera move or a light. Put the reads on timeline markers.
+
+Render a viewport strip with one image every 3 frames at 24 fps. Go through it without the list and write per image: where does the eye go, what is understood by now?
+
+**Pass:** Someone who has not seen the shot can retell the events in order after one viewing at full speed. No two important reads share frames. The last one holds before the cut.
+
+**If it fails:** An event was missed → lengthen its read or delete another; do not squeeze both. Everything feels evenly busy → shorten the travel and lengthen the holds. The eye was elsewhere → fix the lead-in, not the acting.
+
+**Studied example:** The last shot of the Claude Animation Base demo gives seven reads about 4 s: throw 0.15, flight 0.8, arrival 0.45, reaction 0.6, wave 0.45, answer 0.4, final hold 1.2. Its author reports that a first version of about 1.3 s could not be followed. Borrow the reasoning, not the numbers.
+
+<a name="expression-switch"></a>
+## Hide an expression switch inside a blink
+
+**Action:** Use this for drawn faces: mouth or eye atlases, visibility swaps, or shape keys that look wrong halfway. At 24 fps close the eyes during the 2–3 frames before the switch, change *all* swapped parts on the closed frame and open over the next 3–4. The body carries the change: a small squash or lean just before, then about 10 frames into the new pose with slight overshoot. Fade blush or tint over about 7 frames. Key atlas indices, image offsets and visibility with *Constant* interpolation; keep lids and body on curves.
+
+**Pass:** Step through it: no frame shows the old mouth with the new eyes or a half-blended face. At speed it reads as a change of mind, not as a cut. Eyes lead, the body follows, ornaments settle last.
+
+**If it fails:** A flash of a wrong face → the parts switch on different frames, or an index is interpolated and runs through the pictures in between. It still snaps → the body does not take part; add the anticipation. It looks sleepy → shorten the closed time or let the brows move before the lids. For realistic blended faces use `chapter-expressions` instead.
+
+Timing adapted from the emotion timeline of Claude Animation Base (MIT): 0.1 s closing, 0.14 s opening, 0.4 s settling, 0.3 s color. Adjust it to your character.
+
+<a name="line-boil"></a>
+## Let chosen lines boil in step with the drawings
+
+**Action:** Boiling makes a line look redrawn at a steady rhythm. Decide which lines may do it. Keep sets, props and lettering on their own object or layer without the effect. On Grease Pencil add a *Noise* modifier, enable *Random* and raise *Position Factor* only until it shows at delivery size. If the drawings are keyed, set *Mode* to *Keyframes*: a line then changes only when its drawing does. For one held drawing or Line Art use *Steps* with *Step* 2.
+
+For a mesh outline use Geometry Nodes: Scene Time frame → add 1 → divide by 2 → floor → W of a 4D Noise Texture → subtract 0.5 → small scale → offset of Set Position.
+
+**Pass:** Step through eight frames. With keys on 1, 3, 5 the lines change on 3, 5, 7 and hold in between; lines without the effect are identical throughout. At speed the line is alive and the drawing does not shake.
+
+**If it fails:** It flickers on every frame → the rhythms are out of phase. In Blender 4.5 to 5.3 *Steps* changed on frames divisible by the step, so 2, 4, 6, exactly while a drawing keyed on 1, 3, 5 holds. Use Keyframes mode or move the pose keys to even frames. The whole figure drifts → the noise is not centered around zero. The face trembles → exclude eyes and mouth. Too nervous for a calm scene → hold three or four frames.
+
+<a name="beat-map"></a>
+## Put beats on markers without drift
+
+**Action:** Measure the tempo and the time of the first downbeat in the *final* audio file. Compute every beat from the start instead of adding a rounded length:
+
+```python
+import bpy
+scene, bpm, first, per_bar = bpy.context.scene, 128, 0.35, 4
+fps = scene.render.fps / scene.render.fps_base
+for n in range(64):
+    name = f'{n // per_bar + 1}.{n % per_bar + 1}'
+    scene.timeline_markers.new(name, frame=scene.frame_start + round((first + n * 60 / bpm) * fps))
+```
+
+The sound strip must start on the first scene frame. Put the contact or extreme pose on the marker and its anticipation before it. Cut on bar lines, accent on beats, and leave some beats empty. Set playback to *Sync to Audio*. If the music is made to order, pick a tempo with whole frames per beat: at 24 fps 120, 96, 90 or 80 BPM give 12, 15, 16 or 18.
+
+**Pass:** In the encoded film the first, a middle and the last marked hit meet the sound.
+
+**If it fails:** Good at first, early later → rounded lengths were added: 128 BPM at 30 fps is 14.06 frames per beat, and adding 14 is 2 frames early by beat 32. Constant offset → wrong first downbeat or strip start. Drifting back and forth → the recording has no fixed tempo; press M on each bar during playback. A tempo requested from a music generator is a wish, so measure the file.

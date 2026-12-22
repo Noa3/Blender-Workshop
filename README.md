@@ -63,6 +63,19 @@ Start with `python3 scripts/workshop.py section avatar-production` in the skill 
 
 For a single drawing, a sheet or a turn video, start with [reference choices](skills/blender-workshop/references/figure-workflows.md#avatar-sources). Try `python3 scripts/workshop.py find -- 'anime character turnaround'` to [review the weakest angle](skills/blender-workshop/references/figure-workflows.md#avatar-review). A stable mesh can still look wrong in profile.
 
+### Shots and characters in motion
+
+```sh
+python3 scripts/workshop.py strain take.blend Skirt     # frames where the surface stretches, collapses or pops
+python3 scripts/workshop.py cuts take.blend Hero        # does the movement continue across each camera cut?
+python3 scripts/workshop.py grid front.png --out front-grid.png   # read source-pixel coordinates for fit
+python3 scripts/workshop.py section read-timing         # give the viewer one thing to understand at a time
+```
+
+`strain` and `cuts` open a **trusted local scene** in a separate Blender process and never save it. `grid` writes only the new PNG you name. All three need Blender with NumPy. They point at a frame to look at; they do not judge the look. New topics also cover the drawn turn angle, resizing a rig, expression switches, boiling lines, beats on markers, layered 2.5D, control passes for video models and interpolation. See [examples, measurements and sources](docs/shot-workflow.md).
+
+If `find` has no exact match, it now lists up to three close topics instead of stopping. Open the fitting one with `section ID`.
+
 ### What's included
 
 - A [workshop library](skills/blender-workshop/references/workshop-index.md) with workflows for modeling, texturing and UVs, Geometry Nodes, animation, rigging, rendering, and delivery.
