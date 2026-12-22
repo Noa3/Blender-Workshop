@@ -628,9 +628,9 @@ Of long hair, only the piece above the collar follows the head. Blend it across 
 
 **Action:** For combed, mostly straight hair draw five to eight guide curves per side from parting to tip and join them to one smooth surface. Cut each lock as a strip *of that surface*: its cross-section comes from the neighboring guides, plus a lens-shaped thickness. Keep strips flat on the head and let the relief grow in the fall. Two to four neighbors lean together and leave as one point; vary width and length. The scalp is skin tight, ends under the center line of the first lock and rises to a low ridge below the parting.
 
-Render every lock in its own color and the scalp gray, from front, side, top and back.
+Render every lock in its own color and the scalp gray, from front, side, top and back. Then set the head beside the drawing at one scale and compare four numbers: dip of the crown at the parting, hairline above the eyes, inner edge of the hair at eye level and where the framing lock ends on the jaw. Give that lock its own two guides; it cannot come from the sheet.
 
-**Pass:** No gray at hairline, parting or ear. The crown has a smooth outline. The same view in final colors still reads as hair, not as a cap.
+**Pass:** The four numbers fit; layer and seam counts cannot see them. Ours were all green with a 14 mm notch where the drawing dips 5, a hairline 11 mm too high and no framing lock. No gray at hairline, parting or ear. The crown has a smooth outline. The same view in final colors still reads as hair, not as a cap.
 
 **If it fails:** A smooth helmet that breaks into strips at the temple → the scalp lies above the locks. A bright slit along the parting → combed roots stand off the skull, ours by 12–25 mm. Bare skin above the ear → find where the ear leaves the skull with rays from the side; our guess was 15 mm too high. A beaded parting → roots too narrow or too thick. Corners on the crown → more rings on the head, fewer in the straight fall.
 
