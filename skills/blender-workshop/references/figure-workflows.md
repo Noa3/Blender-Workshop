@@ -585,6 +585,66 @@ Play the same turn → stop → reverse with springs off, on, then in the receiv
 
 **If it fails:** Wrong with springs off → guide or weights. Only after settling → compare gravity against rest direction. Joints clear but mesh crosses → check lock width, interpolation and collider coverage. Only in player → compare transforms, step size and exported groups before retuning stiffness.
 
+<a name="avatar-cut-in-pose"></a>
+## Cut clothes in the drawn pose, then send them to rest
+
+**Action:** Pose the rig like the approved drawing and build each garment there. Compare at the drawing's scale, then weight the garment against the *posed* body. With its transforms applied and *Preserve Volume* off, move every vertex to the rest pose through the inverse of its own blend:
+
+```python
+import bpy, numpy as np
+ob = bpy.context.object
+rig = next(m.object for m in ob.modifiers if m.type == 'ARMATURE')
+blend = {g.index: np.array(rig.pose.bones[g.name].matrix @ rig.data.bones[g.name].matrix_local.inverted())
+         for g in ob.vertex_groups if g.name in rig.pose.bones}
+for v in ob.data.vertices:
+    parts = [(g.weight, blend[g.group]) for g in v.groups if g.group in blend]
+    m = sum(w * b for w, b in parts) / sum(w for w, _ in parts)
+    v.co = np.linalg.solve(m, [*v.co, 1])[:3]
+```
+
+Sew before this step. The first row of a sleeve or coat tail copies the weights of the bodice at that very spot of the open edge, interpolated between the two edge vertices. Hold this row while smoothing the rest of the panel.
+
+**Pass:** Shown in the drawn pose, the skinned garment equals the cut; a synthetic two-bone sleeve came back within 0.001 mm. Now raise the arms by 45°, lean and turn, and measure the widest distance along each sewn edge instead of looking for holes.
+
+**If it fails:** A hole opens at the armpit → the sleeve edge was smoothed on its own and follows the arm. On one coat sewing cut the widest gap from 14.1 to 1.5 mm. The gap is equal in every pose → print its position before changing the limit; ours was the back vent, open by design. Vertices fly away → the blend is almost singular: the pose is too far from rest or the weights mix opposite bones.
+
+<a name="avatar-spring-rest"></a>
+## Make the drawn shape the resting shape of the springs
+
+**Action:** Hold the presentation pose, run the springs for three seconds and list the rotation of every joint. Nothing moved, so nothing should turn. A flared coat tail or a lock over the shoulder was drawn with gravity already in it; the solver must not pull it down a second time. For a VRM joint at angle θ from vertical, choose a droop δ and cap its gravity:
+
+`gravity ≤ stiffness · tan δ / (sin θ − tan δ · cos θ)`
+
+Vertical joints keep their full value. Next cut each hit radius to the clearance the drawing leaves, shrink colliders that already contain a joint, and let a coat meet hips and legs only.
+
+Of long hair, only the piece above the collar follows the head. Blend it across the nape into a chain whose parent is the *neck*, which takes the smaller share of every turn.
+
+**Pass:** The rule gave exactly 0.5° in a one-joint simulation at θ = 5–80°. On a full figure the largest resting rotation fell from 43° to 0.7° and a folded coat tail opened. Then play turn, bow, recovery and stop: hair stays on the back in the bow and settles without hanging in the air.
+
+**If it fails:** A tail is folded in the first frame → resting drift, not motion; more drag only hides it. Hair floats as if under water → its whole length hangs on the head. A lock jumps at the start → it begins inside a collider. Right here, wrong in the receiver → compare gravity, hit radius and collider groups per joint.
+
+<a name="avatar-hair-sheet"></a>
+## Lay locks on one sheet and keep the scalp below it
+
+**Action:** For combed, mostly straight hair draw five to eight guide curves per side from parting to tip and join them to one smooth surface. Cut each lock as a strip *of that surface*: its cross-section comes from the neighboring guides, plus a lens-shaped thickness. Keep strips flat on the head and let the relief grow in the fall. Two to four neighbors lean together and leave as one point; vary width and length. The scalp is skin tight, ends under the center line of the first lock and rises to a low ridge below the parting.
+
+Render every lock in its own color and the scalp gray, from front, side, top and back.
+
+**Pass:** No gray at hairline, parting or ear. The crown has a smooth outline. The same view in final colors still reads as hair, not as a cap.
+
+**If it fails:** A smooth helmet that breaks into strips at the temple → the scalp lies above the locks. A bright slit along the parting → combed roots stand off the skull, ours by 12–25 mm. Bare skin above the ear → find where the ear leaves the skull with rays from the side; our guess was 15 mm too high. A beaded parting → roots too narrow or too thick. Corners on the crown → more rings on the head, fewer in the straight fall.
+
+<a name="avatar-layer-check"></a>
+## Count layers that come through and prove the count works
+
+**Action:** Rank the layers, for example skin < shirt < vest < coat. Cast parallel rays from eight directions at the evaluated meshes. An inner layer counts as coming through when it is hit first and an outer one follows within 6 mm. Repeat in the drawn pose and, once the springs have settled, looking aside, nodding, leaning and with raised arms.
+
+Then push one layer out by 12 mm on purpose and run the same count.
+
+**Pass:** The planted fault is found; the real figure stays under a limit set beforehand. Report rays, share and mean position, and open that spot in a render. For scale: 631 hits for a planted vest, at most 2 of about 39,600 rays on the finished figure.
+
+**If it fails:** The planted fault stays invisible → hidden object, wrong modifiers or reversed faces; no earlier result counts. A lid "cuts the eye" but no render shows it → the check measured a helper sphere; aim rays at the eye mesh that is really built, once open and once closed. Clean numbers, visible hole → this test sees order, not gaps: measure [sewn edges](#avatar-cut-in-pose).
+
 <a name="avatar-revision"></a>
 ## Keep a render tied to its exact inputs
 
