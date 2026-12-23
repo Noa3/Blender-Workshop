@@ -259,10 +259,10 @@ Then design by eye: seats face what people look at, groups share an edge, one de
 **Action:** Blender 5.3 imports splats as a point cloud and renders them in Cycles and EEVEE; older versions show only loose points. Clean the scan first, for example with SuperSplat in the browser: crop it and remove floaters. Then:
 
 - **Format:** PLY or SPZ. Compressed PLY did not load in 5.3.1, nor did one SPZ 4 file without spherical harmonics; saved as SPZ 3 it did.
-- **Axes:** most PLY scans stand upright with *Forward Z* and *Up −Y*. SPZ is turned on import.
+- **Axes:** a PLY that kept the camera axes of its reconstruction stands upright with *Forward Z* and *Up −Y*; try that first. SPZ is turned on import.
 - **Color:** set the view transform to *Standard* and leave the exposure at 0. A trained value of 0.80 stays 0.80; with AgX it became 0.74.
 - **Size:** scale and turn the *object* and leave it unapplied. *Apply* moves the centers, but every splat keeps its old size and direction; Blender lists this as a known limit.
-- **Light:** it is part of the scan. Lamps do not shade splats and no shadow darkens them, although splats throw shadows on meshes. To stand an object on captured ground, render the splats alone. Render object and shadow catcher on transparent film with the splats hidden, and lay that over the first picture. In one render the catcher cut the splats out. This layering knows no depth: splats that should stand *in front of* the object need a mask. A *Diffuse BSDF* fed by the attribute `radiance` instead of *Emission* does let shadows fall on splats, but in our test the ground turned far too dark.
+- **Light:** it is part of the scan. As imported, without a material of their own, splats are not shaded by lamps or darkened by shadows, although they throw shadows on meshes. To stand an object on captured ground, render the splats alone. Render object and shadow catcher on transparent film with the splats hidden, and lay that over the first picture. In one render the catcher cut the splats out. This layering knows no depth: splats that should stand *in front of* the object need a mask. Your own material with a *Diffuse BSDF*, fed by the attribute `radiance`, does let shadows fall on splats, but in our test the ground turned far too dark.
 
 **Pass:** Along the whole camera path there are no needles, holes or fog. The direction of the added shadow matches the capture. The original file is kept: Blender cannot export splats yet; PLY came out empty.
 
@@ -286,9 +286,9 @@ BlenderGIS (GPL-3.0) loaded an ASCII height grid in 4.5.18 and 5.3.1. In a scene
 
 **Action:** A 360° picture is right only at its center. Work out the error before you plan the move:
 
-`shift in pixels = focal length / sensor width × image width × sideways travel / depth`
+`shift in pixels = focal length / sensor width × longer side of the picture × travel / depth`
 
-*Depth* counts along the viewing direction, not straight to the object. At 35 mm on a 36 mm sensor and 1,920 px, 10 cm sideways shift an object 5 m deep by 37 px, one 100 m deep by 2 px; Cycles renders agreed within 0.3 px. Moving ahead shifts things too, the more the further they are from the middle of the picture. So build what is near as geometry and let the panorama begin where the shift stays below a pixel or two. HunyuanWorld 1.0 splits its panoramas into sky and layers of depth for the same reason; its license does not cover the EU, the UK and South Korea, results included.
+It holds for a move to the side, up or down with a perspective camera that does not turn, square pixels and sensor fit *Auto*, the default. *Depth* counts along the viewing direction, not straight to the object. At 35 mm on a 36 mm sensor and 1,920 px, 10 cm shift an object 5 m deep by 37 px, one 100 m deep by 2 px; Cycles renders agreed within 0.3 px. Moving ahead shifts things too, the more the further they are from the middle of the picture. So build what is near as geometry and let the panorama begin where the shift stays below a pixel or two. HunyuanWorld 1.0 splits its panoramas into sky and layers of depth for the same reason; its license does not cover the EU, the UK and South Korea, results included.
 
 For a panorama from your own scene use a *Panoramic*, *Equirectangular* camera with rotation 90°, 0°, −90°. In an *Environment Texture* of the world it then fits without a *Mapping* node.
 

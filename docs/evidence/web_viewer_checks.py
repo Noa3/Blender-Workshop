@@ -210,6 +210,10 @@ def build(folder):
         plain = export('camera.glb', export_anim_slide_to_zero=slide)
         times = plain['accessors'][plain['animations'][0]['samplers'][0]['input']]
         result['clip'][label] = times['min'] + times['max']
+    scene.render.fps, scene.render.fps_base = 30, 1.001
+    ntsc = export('camera_ntsc.glb')
+    result['ntsc'] = [ntsc['accessors'][ntsc['animations'][0]['samplers'][0]['input']]['max'][0], scene.frame_end * 1.001 / 30]
+    scene.render.fps, scene.render.fps_base = 24, 1
     result['zoom'] = {}
     for mode in ('ACTIONS', 'SCENE'):
         zoomed = export('camera_pointer.glb', export_pointer_animation=True, export_animation_mode=mode)
@@ -281,6 +285,9 @@ def main(folder):
                 check(three / truth > 600 and math.isinf(babylon), 'Lamp units changed')
     print('CAMERA clip on frames 1-49 at 24 fps, seconds in the file:', blender['clip'])
     check([round(v * 24) for v in blender['clip']['default']] == [1, 49] and blender['clip']['starting at 0'][0] == 0, 'Clips start elsewhere')
+    written, played = blender['ntsc']
+    print('CAMERA at 29.97 fps the last frame is written at %.4f s and played by Blender at %.4f s: %.2f%% short' % (written, played, 100 - 100 * written / played))
+    check(.19 < 100 - 100 * written / played < .21, 'Fractional frame rates are exported differently')
     print('CAMERA zoom written with Export Animation Pointer, by animation mode:', blender['zoom'])
     check(blender['zoom'] == {'ACTIONS': blender['version'].startswith('5.3'), 'SCENE': True}, 'The zoom depends on other settings now')
     for file, rows in web['camera'].items():

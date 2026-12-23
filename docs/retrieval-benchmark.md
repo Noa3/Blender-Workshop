@@ -126,7 +126,7 @@ Measured with `python3 tools/replay_lookup.py --base 4000e55` (3.1.0) and 551 qu
 
 The reviewer's 30 aimed questions first opened 25 wrong sections. Phrases such as *camera matrix* or *mountains too flat* are hints now and only suggest. *Photogrammetry* or *Meshroom* still open their section, because a search with such a word nearly always means that topic; a question about Meshroom in the text of a logo gets the wrong answer. All 1,528 phrases of 3.1 open the same topic as before.
 
-The 32 queries in [the scan tests](../tests/test_scan_workflow.py) return 300–617 tokens (median 437), counted over the whole reply. Entry content 547 → 566 tokens. A list of suggestions costs 36–83 tokens (median 59, 383 replies).
+The 32 queries in [the scan tests](../tests/test_scan_workflow.py) return 300–703 tokens (median 451), counted over the whole reply. Entry content 547 → 566 tokens. A list of suggestions costs 36–82 tokens (median 59, 384 replies).
 
 ## 3.1.0 — shots, and wording the index does not know
 

@@ -1262,6 +1262,42 @@ def carrier(key):
     return obj, bone
 
 used = set()
+# Clip space: x, y and z run from -w to w. One row per side of the view; the product is negative outside.
+SIDES = np.array([(1, 0, 0, 1), (-1, 0, 0, 1), (0, 1, 0, 1), (0, -1, 0, 1), (0, 0, 1, 1), (0, 0, -1, 1)], dtype=np.float64)
+
+def extent(rings):
+    """Length of edges, area of faces: (..., corners, axes) in space or in the picture."""
+    if rings.shape[-2] == 2:
+        return np.linalg.norm(rings[..., 1, :] - rings[..., 0, :], axis=-1)
+    a, b = rings[..., 1:-1, :] - rings[..., :1, :], rings[..., 2:, :] - rings[..., :1, :]
+    if rings.shape[-1] == 2:
+        return np.abs((a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]).sum(-1)) / 2
+    return np.linalg.norm(np.cross(a, b).sum(-2), axis=-1) / 2
+
+def cut(ring):
+    """The part of one edge or face inside the view (Sutherland-Hodgman). Rows: x, y, z, w, then the place in space."""
+    for side in SIDES:
+        depth, kept = ring[:, :4] @ side, []
+        for i in range(len(ring)):
+            j = (i + 1) % len(ring)
+            if depth[i] >= 0:
+                kept.append(ring[i])
+            if (depth[i] >= 0) != (depth[j] >= 0) and (i < j or len(ring) > 2):  # an edge has no way back
+                kept.append(ring[i] + (ring[j] - ring[i]) * (depth[i] / (depth[i] - depth[j])))
+        if len(kept) < 2:
+            return None
+        ring = np.array(kept)
+    return ring
+
+def in_view(xyzw, places, rings):
+    """The share of the carrier that the picture shows, or the share of the picture that it fills if that is more."""
+    out, corners = (xyzw @ SIDES.T < 0)[rings], np.c_[xyzw, places]
+    whole = ~out.any((1, 2))
+    pieces = [piece for ring in rings[~whole & ~out.all(1).any(1)] if (piece := cut(corners[ring])) is not None]
+    flat = xyzw[:, :2] / np.where(xyzw[:, 3:] > 0, xyzw[:, 3:], 1)
+    seen = extent(places[rings[whole]]).sum() + sum(extent(piece[:, 4:]) for piece in pieces)
+    filled = extent(flat[rings[whole]]).sum() + sum(extent(piece[:, :2] / piece[:, 3:4]) for piece in pieces)
+    return float(max(seen / extent(places[rings]).sum(), filled / (2 if rings.shape[1] == 2 else 4)))
 
 def look(target, frame):
     obj, bone = target
@@ -1272,21 +1308,24 @@ def look(target, frame):
         raise ValueError('Expected a perspective or orthographic camera at frame %d' % frame)
     used.add(scene.camera)
     seen = obj.evaluated_get(graph)
-    points, share, tris = np.zeros((1, 3)), np.ones(1), None
+    points, share, rings = np.zeros((1, 3)), np.ones(1), None
     if bone:
         points[0] = (seen.pose.bones[bone].head + seen.pose.bones[bone].tail) / 2
     elif obj.type == 'MESH' and len(seen.data.vertices):
         points = np.empty(len(seen.data.vertices) * 3, dtype=np.float32)
         seen.data.vertices.foreach_get('co', points)
         points = points.reshape(-1, 3).astype(np.float64)
-        # Weight by area: a densely meshed hand must not speak for the whole figure.
+        places, share = points @ np.array(seen.matrix_world.to_3x3()).T, np.ones(len(points))
         seen.data.calc_loop_triangles()
-        tris = np.empty(len(seen.data.loop_triangles) * 3, dtype=np.int32)
-        seen.data.loop_triangles.foreach_get('vertices', tris)
-        tris = tris.reshape(-1, 3)
-        a, b, c = (points @ np.array(seen.matrix_world.to_3x3()).T)[tris].swapaxes(0, 1)
-        area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
-        share = np.bincount(tris.reshape(-1), np.repeat(area, 3), len(points))
+        for rows, corners in ((seen.data.loop_triangles, 3), (seen.data.edges, 2)):
+            rings = np.empty(len(rows) * corners, dtype=np.int32)
+            rows.foreach_get('vertices', rings)
+            rings = rings.reshape(-1, corners)
+            size = extent(places[rings])
+            if size.sum() > 0:  # weight by area: a densely meshed hand must not speak for the whole figure
+                share = np.bincount(rings.reshape(-1), np.repeat(size, corners), len(points))
+                break
+            rings = None
     lens = camera.calc_matrix_camera(graph, x=render.resolution_x, y=render.resolution_y,
                                      scale_x=render.pixel_aspect_x, scale_y=render.pixel_aspect_y)
     clip = np.asarray(lens @ camera.matrix_world.normalized().inverted() @ seen.matrix_world, dtype=np.float64)
@@ -1294,15 +1333,11 @@ def look(target, frame):
     if not np.isfinite(xyzw).all():
         raise ValueError('Non-finite carrier at frame %d' % frame)
     front = (xyzw[:, 3] > 1e-6) & (xyzw[:, 2] >= -xyzw[:, 3])  # not behind the camera or its near clip plane
-    beyond = np.c_[xyzw[:, :3] < -xyzw[:, 3:], xyzw[:, :3] > xyzw[:, 3:]]  # which of the six sides of the view it misses
-    if tris is not None and area.sum() > 0:  # a face can fill the picture with every corner outside it
-        visible = float(area[~beyond[tris].all(1).any(1)].sum() / area.sum())
-    else:
-        visible = float((~beyond.any(1)).mean())
+    visible = in_view(xyzw, places, rings) if rings is not None else float((xyzw @ SIDES.T >= 0).all(1).mean())
     if not front.any():
         return dict(camera=scene.camera.name, visible=0.0)
     # Project the centre of the carrier and measure one unit there: a mesh that only turns neither slides nor grows.
-    share = share[front] if share[front].sum() > 0 else None  # loose edges have no area
+    share = share[front] if share[front].sum() > 0 else None
     x, y, _, depth = np.average(xyzw[front], axis=0, weights=share)
     return dict(camera=scene.camera.name, centre=np.array([x / depth * aspect / 2, y / depth / 2]),  # frame heights, +x right, +y up
                 size=float(abs(lens[1][1]) / depth), visible=visible)
@@ -1316,7 +1351,7 @@ def side(target, first, last):
     if min(a['visible'], b['visible']) < .05:
         return dict(camera=a['camera'], missing='the carrier is out of frame')
     move = (b['centre'] - a['centre']) * fps / window
-    return dict(camera=a['camera'], velocity=move.tolist(), speed=float(np.hypot(*move)),
+    return dict(camera=a['camera'], visible=min(a['visible'], b['visible']), velocity=move.tolist(), speed=float(np.hypot(*move)),
                 zoom=float(np.log(b['size'] / a['size']) * fps / window),
                 first=a['centre'].tolist(), last=b['centre'].tolist())
 
@@ -1480,31 +1515,59 @@ def hidden_alpha(obj):
     return [dict(image=name, share=share) for name, share in found.items()]
 
 
-def placeholder(bone):
-    # The glTF exporter ties vertices without weights to an extra root joint with this name.
-    return kind in ('.glb', '.gltf') and bone.name == 'neutral_bone' and not bone.parent and not bone.children
+def stand_in(rig, bone):
+    # The glTF exporter ties vertices without weights to an extra root joint of this name at the origin.
+    return (bone.name == 'neutral_bone' and len(rig.data.bones) > 1 and not bone.parent and not bone.children
+            and bone.head_local.length < 1e-6)
 
 
 def follows(obj):
+    """Which vertices follow a bone, and whether the stand-in holds any of the others."""
     rigs = [m.object for m in obj.modifiers if m.type == 'ARMATURE' and m.object and m.use_vertex_groups]
     if not rigs:
-        return None
-    bones = {b.name for rig in rigs for b in rig.data.bones if b.use_deform and not placeholder(b)}
-    groups = {g.index for g in obj.vertex_groups if g.name in bones}
-    return np.array([sum(g.weight for g in v.groups if g.group in groups) > 1e-4 for v in obj.data.vertices])
+        return None, False
+    bones = {b.name: stand_in(rig, b) for rig in rigs for b in rig.data.bones if b.use_deform}
+    real, spare = ({g.index for g in obj.vertex_groups if bones.get(g.name) is spare} for spare in (False, True))
+    bound = np.array([sum(g.weight for g in v.groups if g.group in real) > 1e-4 for v in obj.data.vertices])
+    return bound, any(g.group in spare for v in obj.data.vertices if not bound[v.index] for g in v.groups)
 
 
-meshes = {o: [o.matrix_world.copy(), 0] for o in bpy.context.scene.objects if o.type == 'MESH'}
+def at_rest(objects):
+    """Blender leaves hidden objects at zero after loading. Copies in a scratch scene, never saved, show where they belong."""
+    if not objects:
+        return {}
+    desk = bpy.data.scenes.new('workshop')
+    twins = {obj: obj.copy() for obj in objects}
+    for twin in twins.values():
+        twin.hide_viewport = False
+        desk.collection.objects.link(twin)
+    desk.frame_set(scene.frame_current)  # only a change of frame evaluates animation
+    graph = desk.view_layers[0].depsgraph
+    return {obj: twin.evaluated_get(graph).matrix_world.copy() for obj, twin in twins.items()}
+
+
+scene = bpy.context.scene
+copies = {}  # first position and number of the instances that a collection or a modifier shows
 for one in bpy.context.evaluated_depsgraph_get().object_instances:
-    source = one.object.original if one.is_instance else None  # an object that only a collection or a modifier shows
-    if source and source.type == 'MESH' and (source not in meshes or meshes[source][1]):
-        meshes.setdefault(source, [one.matrix_world.copy(), 0])[1] += 1
-shapes = {b.custom_shape for rig in bpy.data.objects if rig.pose for b in rig.pose.bones}  # drawn instead of bones, not delivered
-found = [(o, *at) for o, at in meshes.items() if o.data.polygons and o not in shapes and only in ('', o.name)]
+    source = one.object.original if one.is_instance else None
+    if source and source.type == 'MESH' and source != one.parent.original:  # the same object: made by its own modifier
+        copies.setdefault(source, [one.matrix_world.copy(), 0])[1] += 1
+meshes = [o for o in bpy.data.objects if o.type == 'MESH' and o.data.polygons]
+shapes = {b.custom_shape for rig in bpy.data.objects if rig.pose for b in rig.pose.bones}  # drawn instead of bones
+if kind != '.blend':
+    meshes = [o for o in meshes if o not in shapes]  # the importer made them
+members = {*scene.objects, *copies}
+found = [o for o in meshes if (o.name == only if only else o in members and (o in copies or o.visible_get() or o not in shapes))]
+left_out = [] if only else [o.name for o in meshes if o not in found]
 if not found:
-    raise ValueError('No mesh object named %s' % only if only else 'No mesh with faces in this file')
+    raise ValueError('No mesh object named %s' % only if only else 'No mesh with faces in this file' if not left_out else
+                     'No mesh with faces in this scene. Elsewhere in the file (--mesh NAME): ' + ', '.join(left_out[:12]))
+found.sort(key=lambda o: o not in copies and not o.visible_get())  # what the scene shows comes first
+unseen = at_rest([o for o in found if o not in copies and not o.visible_get()])
 rows = []
-for obj, matrix, instances in found:
+for obj in found:
+    first, instances = copies.get(obj, (None, 0))
+    matrix = obj.matrix_world if obj.visible_get() else first or unseen[obj]
     mesh = obj.data
     raw = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
     mesh.vertices.foreach_get('co', raw)
@@ -1567,12 +1630,12 @@ for obj, matrix, instances in found:
             for i in within:
                 probe = near[owned[i][np.linspace(0, len(owned[i]) - 1, 5).astype(int)]]
                 inside[i] = all(enclosed(tree, Vector(p), size * 1e-5) for p in probe)
-    bound = follows(obj)
-    row = dict(object=obj.name, instances=instances, triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices),
+    bound, spare = follows(obj)
+    row = dict(object=obj.name, visible=obj.visible_get(), instances=instances, triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices),
                broken=int(broken.sum()), copies=max(0, int((~broken).sum()) - len(points)), faceless=len(points) - len(np.unique(tris)),
                size=(high - low).tolist(), lowest=float(low[2]), uv_layers=len(mesh.uv_layers),
                materials=len(mesh.materials), hidden_alpha=hidden_alpha(obj), zero_area=int((~solid).sum()),
-               unweighted=None if bound is None else int((~bound).sum()), borders=borders, crowds=crowds, stray=[], parts=[])
+               unweighted=None if bound is None else int((~bound).sum()), stand_in=spare, borders=borders, crowds=crowds, stray=[], parts=[])
     loose = np.zeros(len(points), dtype=bool)
     if bound is not None:
         loose[joined[~bound]] = True
@@ -1587,8 +1650,9 @@ for obj, matrix, instances in found:
             row['stray'].append(dict(vertices=int(loose[owned[i]].sum()), centre=spot[loose[owned[i]]].mean(0).tolist()))
     row['stray'].sort(key=lambda spot: -spot['vertices'])
     rows.append(row)
-unit = bpy.context.scene.unit_settings
-print('WORKSHOP_INTAKE ' + json.dumps(dict(objects=rows, unit='m' if unit.system != 'NONE' and abs(unit.scale_length - 1) < 1e-6 else 'units')))
+home = found[0].users_scene if only and found[0] not in members else ()
+unit = (home[0] if home else scene).unit_settings
+print('WORKSHOP_INTAKE ' + json.dumps(dict(objects=rows, left_out=left_out, unit='m' if unit.system != 'NONE' and abs(unit.scale_length - 1) < 1e-6 else 'units')))
 '''
 
 
@@ -1837,15 +1901,20 @@ def intake_report(args):
         if row['faceless']:
             notes.append(many(row['faceless'], 'vertex position') + ' without a face')
         if row['unweighted']:
-            notes.append(f"{row['unweighted']} of {row['vertices']} vertices follow no bone, {where(row['stray'])}")
+            spare = ' or only neutral_bone, which the glTF exporter adds for missing weights' if row['stand_in'] else ''
+            notes.append(f"{row['unweighted']} of {row['vertices']} vertices follow no bone{spare}, {where(row['stray'])}")
         for one in row['hidden_alpha']:
             notes.append(f"{one['share']:.0%} of image {one['image']} is see-through, but Alpha is not connected")
         row['checks'] = notes
         facts = f"{row['vertices']} vertices" + ('' if row['uv_layers'] else ', no UV map')
         if row['copies']:
             facts += f"; {row['copies']} repeat{'s' * (row['copies'] == 1)} a position (UV or normal seams): merge by distance before reducing"
-        name = row['object'] + (f" (shown by {many(row['instances'], 'instance')}, positions of the first)" if row['instances'] else '')
-        blocks.append([f"{name}: {many(row['triangles'], 'triangle')}, {many(len(parts), 'part')}, "
+        shown = many(row['instances'], 'instance')
+        if row['visible']:
+            place = f' (and {shown})' if row['instances'] else ''
+        else:
+            place = f' (shown by {shown}, positions of the first)' if row['instances'] else ' (not visible in this scene)'
+        blocks.append([f"{row['object']}{place}: {many(row['triangles'], 'triangle')}, {many(len(parts), 'part')}, "
                        f"{' x '.join(f'{v:.3g}' for v in row['size'])} {report['unit']}, lowest point {row['lowest']:.3g}",
                        f'  {facts}', *(f'  CHECK {note}' for note in notes)])
     noted = [block for row, block in zip(rows, blocks) if row['checks']]
@@ -1853,6 +1922,9 @@ def intake_report(args):
     lines = [line for block in shown for line in block]
     if len(rows) > len(shown):
         lines.append(f"{len(rows)} meshes, {sum(row['triangles'] for row in rows)} triangles; {len(noted)} with a CHECK (--json, --mesh NAME)")
+    if found := report['left_out']:
+        lines.append(f"Left out (in another scene, in none, or only a bone's shape): {', '.join(found[:5])}"
+                     + (f' and {len(found) - 5} more' if len(found) > 5 else '') + '. Name one with --mesh.')
     lines.append('Stored mesh data without modifiers. A CHECK is a place to look at, not a verdict; it says nothing about likeness.')
     return report, bool(noted), lines
 
@@ -1988,7 +2060,7 @@ def main():
                       help='draw a numbered cross to check a reading; repeat for more')
     intake = actions.add_parser('intake', help='check a generated, scanned or downloaded model for hidden faults before editing it')
     intake.add_argument('file', type=Path, help='trusted local .blend, .glb, .gltf, .obj or .fbx')
-    intake.add_argument('--mesh', help='one object by its exact name (default: every mesh)')
+    intake.add_argument('--mesh', help='one object by its exact name, also from another scene (default: every mesh of the active scene)')
     for probe in (strain, cuts, grid, intake):
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')

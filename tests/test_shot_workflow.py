@@ -476,9 +476,16 @@ for point in list(wave.data)[4:]:                      # 144 of 148 vertices mov
 for frame, value in ((97, 0), (108, 1)):
     wave.value = value
     wave.keyframe_insert('value', frame=frame)
-wall = bpy.data.objects.new('Wall', bpy.data.meshes.new('Wall'))         # fills the picture with every corner outside it
-wall.data.from_pydata([(-90, 1, -90), (90, 1, -90), (90, 1, 90), (-90, 1, 90)], [], [(0, 1, 2, 3)])
-scene.collection.objects.link(wall)
+def flat(name, *corners):                              # x and z; Front shows 4 x 2.25
+    obj = bpy.data.objects.new(name, bpy.data.meshes.new(name))
+    pair = len(corners) == 2
+    obj.data.from_pydata([(x, 1, z) for x, z in corners], [(0, 1)] if pair else [], [] if pair else [tuple(range(len(corners)))])
+    scene.collection.objects.link(obj)
+flat('Wall', (-90, -90), (90, -90), (90, 90), (-90, 90))       # fills the picture with every corner outside it
+flat('Wire', (-9, 0), (9, 0))                                  # crosses it, both ends outside
+flat('Half', (1, -.5), (3, -.5), (3, .5), (1, .5))
+flat('Sliver', (1.9, -.5), (11.9, -.5), (11.9, .5), (1.9, .5))
+flat('Past the corner', (4, 0), (4.5, .5), (.5, 3), (0, 2.5))  # beyond the right side and beyond the top, never inside
 ball('Lost').location.y = -12                          # behind the orthographic Front camera, on its axis
 for frame, cam in ((1, front), (12, wide), (18, far), (24, behind), (36, follow), (40, follow), (48, push), (72, pull),
                    (97, still), (109, creep), (121, dash), (133, zoom)):
@@ -542,8 +549,16 @@ class CutsTest(unittest.TestCase):
     def test_a_densely_meshed_part_does_not_speak_for_the_whole_carrier(self):
         self.assertEqual(self.cuts('Flag', '--at', '102', code=0)[102]['status'], 'HOLD')
 
-    def test_a_surface_that_fills_the_picture_is_not_out_of_frame(self):
+    def test_the_view_is_cut_exactly(self):
         self.assertEqual(self.cuts('Wall', '--at', '102', code=0)[102]['status'], 'HOLD')
+        for name, share in (('Wall', 1), ('Wire', 1), ('Half', .5)):
+            with self.subTest(carrier=name):
+                row = self.cuts(name, '--at', '6', code=0)[6]
+                self.assertEqual(row['status'], 'HOLD')
+                self.assertAlmostEqual(row['out']['visible'], share, places=5)
+        for name in ('Sliver', 'Past the corner'):
+            with self.subTest(carrier=name):
+                self.assertIn('out of frame', self.cuts(name, '--at', '6', code=2))
 
     def test_only_cameras_that_were_looked_through_can_block_the_result(self):
         for frame, blocked in (('12', []), ('18', ['Far: lens'])):

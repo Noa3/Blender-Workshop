@@ -232,8 +232,60 @@ bpy.ops.object.mode_set(mode='EDIT')
 rig.data.edit_bones.new('neutral_bone').tail = (0, 0, 1)
 bpy.ops.object.mode_set(mode='OBJECT')
 bound.modifiers.new('Armature', 'ARMATURE').object = rig
-rig.pose.bones[0].custom_shape = cube('Bone shape', 30)
+shape = cube('Bone shape', 30)
+rig.pose.bones[0].custom_shape = shape
+shape.hide_set(True)
 save('lookalikes')
+
+# Meshes that are hidden, repeated, in another scene, or shown although a bone uses them. All are 0.2 m wide.
+fresh()
+scene = bpy.context.scene
+def small(name, x):
+    obj = cube(name, x)
+    obj.scale = (.2,) * 3
+    return obj
+def repeat(shelf, *places):
+    for place in places:
+        holder = bpy.data.objects.new('Holder', None)
+        holder.instance_type, holder.instance_collection, holder.location.z = 'COLLECTION', shelf, place
+        scene.collection.objects.link(holder)
+small('Monitor off', 1).hide_viewport = True
+small('Eye off', 2).hide_set(True)
+excluded = shelve(small('Excluded', 3), 'Backup')
+scene.collection.children.link(excluded)
+bpy.context.view_layer.layer_collection.children['Backup'].exclude = True
+moving = small('Moving', 0)
+for frame, x in ((1, 0), (21, 8)):
+    moving.location.x = x
+    moving.keyframe_insert('location', frame=frame)
+scene.frame_set(11)
+moving.hide_viewport = True
+stone = small('Stone', 5)                               # stands in the scene and is repeated
+shelf = bpy.data.collections.new('Stones')
+shelf.objects.link(stone)
+repeat(shelf, 10, 20, 30)
+template = small('Template', 6)                         # hidden, only its copies are seen
+shelf = bpy.data.collections.new('Templates')
+shelf.objects.link(template)
+repeat(shelf, 40, 50)
+template.hide_set(True)
+rig = bpy.data.objects.new('Rig', bpy.data.armatures.new('Rig'))
+scene.collection.objects.link(rig)
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode='EDIT')
+for k in range(2):
+    rig.data.edit_bones.new('Bone').tail = (0, 0, 1)
+bpy.ops.object.mode_set(mode='OBJECT')
+rig.pose.bones[0].custom_shape, rig.pose.bones[1].custom_shape = small('Handle', 7), small('Widget', 8)
+bpy.data.objects['Widget'].hide_set(True)
+other = small('Other scene', 9)
+bpy.data.scenes.new('Other').collection.objects.link(other)
+scene.collection.objects.unlink(other)
+save('places')
+
+fresh()
+bpy.ops.import_scene.gltf(filepath=sys.argv[-1] + '/skipped.glb')
+save('skipped again')
 '''
 
 
@@ -349,9 +401,11 @@ class IntakeTest(unittest.TestCase):
         row = self.intake('skipped.blend')['Arm']
         self.assertEqual(row['unweighted'], skipped)
         self.assertEqual([p['unweighted'] for p in row['parts']], [0, 16 * 11, 8])
-        row = self.intake('skipped.glb')['Arm']     # the exporter ties them to neutral_bone
-        self.assertEqual([p['unweighted'] for p in row['parts']], [0, 16 * 11, 8])
-        self.assertTrue(any('follow no bone' in note for note in row['checks']))
+        for name in ('skipped.glb', 'skipped again.blend'):     # the exporter ties them to neutral_bone
+            with self.subTest(file=name):
+                row = self.intake(name)['Arm']
+                self.assertEqual([p['unweighted'] for p in row['parts']], [0, 16 * 11, 8])
+                self.assertTrue(any('follow no bone or only neutral_bone' in note for note in row['checks']))
         for name in ('followed.blend', 'followed.glb'):
             with self.subTest(file=name):
                 rows = self.intake(name)
@@ -399,6 +453,28 @@ class IntakeTest(unittest.TestCase):
         text = cli('intake', self.dir / 'lookalikes.blend').stdout
         self.assertIn('Leaves\\n  CHECK forged: 12 triangles', text, 'a name cannot add a line to the report')
         self.assertIn('Library (shown by 2 instances', cli('intake', self.dir / 'lookalikes.blend', '--mesh', 'Library').stdout)
+
+    def test_hidden_and_repeated_meshes_are_measured_where_they_are(self):
+        run = cli('intake', self.dir / 'places.blend', '--json')
+        report = json.loads(run.stdout)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        rows = {row['object']: row for row in report['objects']}
+        middle = lambda name: [round(v, 3) for v in rows[name]['parts'][0]['centre']]
+        self.assertEqual({name: middle(name)[0] for name in rows}, {'Monitor off': 1, 'Eye off': 2, 'Excluded': 3, 'Moving': 4,
+                                                                    'Stone': 5, 'Template': 6, 'Handle': 7})
+        self.assertEqual({round(v, 3) for row in rows.values() for v in row['size']}, {.2})
+        self.assertEqual([(row['object'], row['instances']) for row in rows.values() if row['visible'] or row['instances']],
+                         [('Handle', 0), ('Stone', 3), ('Template', 2)])
+        self.assertEqual((middle('Stone')[2], middle('Template')[2]), (0, 40))
+        self.assertEqual(sorted(report['left_out']), ['Other scene', 'Widget'])
+        self.assertIn("Left out (in another scene, in none, or only a bone's shape): Other scene, Widget. Name one with --mesh.",
+                      cli('intake', self.dir / 'places.blend').stdout)
+        for name, place, words in (('Other scene', 9, '(not visible in this scene)'), ('Widget', 8, '(not visible in this scene)'),
+                                   ('Stone', 5, '(and 3 instances)'), ('Template', 6, '(shown by 2 instances, positions of the first)')):
+            with self.subTest(mesh=name):
+                row = self.intake('places.blend', '--mesh', name)[name]
+                self.assertAlmostEqual(row['parts'][0]['centre'][0], place, places=4)
+                self.assertTrue(cli('intake', self.dir / 'places.blend', '--mesh', name).stdout.startswith(f'{name} {words}: '))
 
     def test_text_is_short_and_names_only_what_needs_a_look(self):
         run = cli('intake', self.dir / 'faults.blend')

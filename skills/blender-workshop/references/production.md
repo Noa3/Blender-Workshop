@@ -311,25 +311,30 @@ Leave animation on twos or threes alone. Interpolation invents drawings between 
 | COLMAP, VGGT | world to camera | x right, y down, z forward |
 | nerfstudio, Blender | camera to world | x right, y up, view along −z |
 
-For the first row, with the 3 × 4 matrix and the intrinsics `K` of an undistorted picture of W × H pixels:
+For the first row, with the 3 × 4 matrix and the intrinsics `K` of an undistorted picture of W × H pixels, without skew (`K[0][1]` is 0):
 
 ```python
+import bpy
 from mathutils import Matrix
+scene = bpy.context.scene
+cam = bpy.data.objects.new('Solved', bpy.data.cameras.new('Solved'))  # new: a parent could bend it
+scene.collection.objects.link(cam)
+scene.camera = cam
 fx, fy, cx, cy = K[0][0], K[1][1], K[0][2], K[1][2]
 r = scene.render
 r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, 100
 r.pixel_aspect_x, r.pixel_aspect_y = max(1, fy / fx), max(1, fx / fy)
-cam.data.type, cam.data.sensor_fit = 'PERSP', 'HORIZONTAL'
+cam.data.sensor_fit = 'HORIZONTAL'
 cam.data.lens = fx * cam.data.sensor_width / W
 cam.data.shift_x, cam.data.shift_y = (W / 2 - cx) / W, (cy - H / 2) / W * fx / fy
 flip = Matrix.Diagonal((1, -1, -1, 1))
 cam.matrix_world = Matrix((*world_to_camera, (0, 0, 0, 1))).inverted() @ flip
 ```
 
-This block was at most 0.0005 px off for five test cameras, two of them with fx ≠ fy. With sensor fit *Auto* a portrait picture was 535 px off.
+This block was at most 0.0005 px off for five test cameras, two of them with fx ≠ fy. With sensor fit *Auto* a portrait picture was 535 px off. For a sequence create the camera once, then set the matrix and insert keyframes for each picture.
 
-- **`K` belongs to the picture the tool worked on.** VGGT resizes to 518 px, rounds the height to a multiple of 14 and can crop or pad. First take crop or padding back out of cx and cy, then scale fx and cx by the width, fy and cy by the height.
-- **nerfstudio moves and scales the scene for training.** Take both values from `dataparser_transforms.json`: divide the position by `scale`, then multiply the pose from the left by the inverse of `transform`.
+- **`K` belongs to one picture size.** VGGT's `demo_colmap.py` writes COLMAP files for the original pictures; use those. `K` straight from the model belongs to a copy that was resized and cropped or padded. Then W, H and the picture behind the camera have to be that copy.
+- **nerfstudio moves and scales the scene for training.** The input file `transforms.json` holds the poses before that. `ns-export cameras` writes them after it. Their way back is in `dataparser_transforms.json`: divide the position by `scale`, then multiply the pose from the left by the inverse of `transform`.
 - **Pictures alone hold no real size.** Fix it with one known distance.
 
 **Pass:** Three known points far apart sit on the picture in the first, middle and last frame. A cube on the ground stays where it is.
@@ -346,7 +351,7 @@ This block was at most 0.0005 px off for five test cameras, two of them with fx 
 3. Read the result back: the object exists, has the right size and material. "Success" only means that the code ran.
 4. Save, then run the workshop checks on the saved file.
 
-What MCP for Blender sends: by default an anonymous record of tool names, success, duration, versions and operating system. `DISABLE_TELEMETRY=true` stops it. Prompts, code and screenshots follow only after someone opts in, and may then train AI models. `BLENDER_MCP_SAFE_MODE=1` blocks scripts that touch files, other programs or the network. Some generators and the cloud render cost money: ask before the first paid call and before a scene or picture goes to another company, even for free.
+What MCP for Blender sends: by default a record without your content, namely a random ID that stays with the installation, a session ID, tool name, success, duration, time, versions and operating system. `DISABLE_TELEMETRY=true` stops it. Prompts, code and screenshots follow only after someone opts in, and may then train AI models. `BLENDER_MCP_SAFE_MODE=1` blocks scripts that touch files, other programs or the network. Some generators and the cloud render cost money: ask before the first paid call and before a scene or picture goes to another company, even for free.
 
 **Pass:** The saved file opened in a fresh Blender shows the same state. The person can follow every step, and the numbered copy brings the start back. Uploads and paid jobs cannot be undone.
 

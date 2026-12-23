@@ -438,7 +438,7 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 **Action:** Show only the base color: *Viewport Shading ▸ Solid ▸ Color ▸ Texture*. A shadow under the chin, a highlight or one bright side is painted light. Then light the model once from the left and once from the right. What does not move is paint.
 
 - **Remove it at the source:** photograph in even light, or use a tool that takes the light out before painting; Hunyuan3D 2 and Stable Fast 3D are built to do so. Otherwise clone from clean areas of the same material.
-- **Channels:** glTF keeps roughness in green and metallic in blue. Both images are *Non-Color*.
+- **Channels:** glTF keeps roughness in the green and metallic in the blue channel of one picture. Set it to *Non-Color*.
 - **One value for everything:** Stable Fast 3D writes a single roughness and a single metallic value. Skin, cloth and buckle need their own: split the material or paint a mask.
 - **Opacity:** TRELLIS.2 exports its GLB as opaque and leaves the alpha in the color image. Connect *Alpha* to the Principled BSDF. `workshop.py intake` reports this when the image sits directly on *Base Color*. Alpha is for cut-outs such as lace and leaves; glass needs *Transmission*.
 
@@ -452,8 +452,10 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 **Action:** Find out how many meters one repeat covers. Poly Haven shows it on the page of the texture, such as *3m wide* for Brick Wall 001. Apply the object's scale. Then choose one way:
 
 - **Flat face with UVs from 0 to 1:** set the *Mapping* scale to `wall width / texture width` and `wall height / texture height`. A 4 × 3 m wall with a 2 × 2 m texture needs 2 and 1.5. One shared factor cannot be right for both: the one that keeps the area, 1.73, repeats every 2.31 × 1.73 m.
-- **Many walls and boxes:** *UV ▸ Cube Projection* with *Cube Size* equal to the texture size. A 4 × 3 m wall and size 2 gave UVs of 2 × 1.5, so *Mapping* stays at 1. For a texture that is not square take its width as the size and set the *Mapping* scale of Y to `width / height`.
-- **No UVs:** *Object* coordinates and *Box* projection, scale `1 / texture size` on every axis. On floors *Box* turns the picture by 90°; check the direction of boards.
+- **Many walls and boxes:** assign the material first, then *UV ▸ Cube Projection* with *Cube Size* equal to the shorter side of the texture. *Correct Aspect*, on by default, takes the other side from the picture: size 1 and a picture of 2:1 gave repeats of 2 × 1 m. *Mapping* stays at 1.
+- **No UVs:** for a square texture *Object* coordinates and *Box* projection, scale `1 / texture size` on every axis.
+
+Both projections keep the picture upright on walls along the X and Y axes. On floors its top points to +Y with *Cube Projection* and to +X with *Box*, which matters for boards. *Cube Projection* mirrors it on faces that look to −X, +Y or −Z; lettering shows it. Both stretch it on slopes, at 45° by 1.4: unwrap roofs instead.
 
 **Pass:** Next to a figure of known height one brick, tile or board has its real size. Two neighboring objects show the same size.
 

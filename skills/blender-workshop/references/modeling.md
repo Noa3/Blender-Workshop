@@ -265,18 +265,18 @@ When evaluating a failed test, name the **cheapest correction that changes that 
 <a name="mesh-intake"></a>
 ## Check a scanned, generated or downloaded mesh before editing it
 
-**Action:** Keep the file as it came. Run `python3 scripts/workshop.py intake model.glb` (also .gltf, .obj, .fbx, .blend). It reads the stored meshes without modifiers. With a position it names open rims, doubled surfaces, shells hidden inside, crumbs, parts facing inwards and vertices without a bone. It counts invalid vertices and triangles without area, and names images whose transparency is not connected. Then work on a copy in this order:
+**Action:** Keep the file as it came. Run `python3 scripts/workshop.py intake model.glb` (also .gltf, .obj, .fbx, .blend). It reads the stored meshes of the active scene, hidden ones too, without modifiers, and lists what it left out. With a position it names open rims, doubled surfaces, shells hidden inside, crumbs, parts facing inwards and vertices without a bone. It counts invalid vertices and triangles without area, and names images whose transparency is not connected. Then work on a copy in this order:
 
-1. *Merge by Distance* in Edit Mode with 0.000001, the smallest value. glTF stores a vertex twice at every UV or shading seam, so one body arrives in pieces; these copies share the exact position. The distance counts in the mesh's own units: on an object scaled by 1,000 the default 0.0001 joins points 10 cm apart.
+1. Rejoin what the export cut apart. glTF stores a vertex again at every UV or shading seam, in exactly the same place, so one body arrives in pieces. *Merge by Distance* in Edit Mode with 0.000001, the smallest value, is enough for that. The distance counts in the mesh's own units: at an object scale of 1,000 it is 1 mm, and the default 0.0001 is 10 cm. Where `intake` names edges with three or more faces, parts may touch: select and merge those one at a time, or they grow together.
 2. Delete hidden shells and crumbs. Look first: a button is small too.
-3. Scale by one length you know, put the lowest point on the floor, turn the front to −Y, apply rotation and scale. Generators normalize the size: two published samples were about 1 m high with the origin in the middle.
+3. Scale by one length you know, put the lowest point on the floor, turn the front to −Y, apply rotation and scale. Do not trust the size that arrives: the sample files `assets/1.glb` of Hunyuan3D 2 and `examples/tripo_carrot.glb` of UniRig are 1.08 m and 1.00 m high, with the origin in the middle.
 4. Only then reduce or rebuild (`mesh-rebuild`).
 
 In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, more than 200 edges gaped along its seams. Merged first, it stayed closed.
 
 **Pass:** You can name the reason for every CHECK that is left, such as an open sleeve. Known length, floor and front are right. UVs and shading look like the source.
 
-**If it fails:** Lips or eyelids close → the distance was too large. Hard edges turn soft → a script merged with `bmesh.ops.remove_doubles`, which bent stored normals by 6°; the operator kept them. No CHECK, but the shape is wrong → `intake` cannot judge likeness; compare reference views. A scan from Meshroom that still needs its texture must not be moved or scaled yet (`photo-scan`).
+**If it fails:** Lips or eyelids close → the distance was too large. Hard edges turn soft → look at how they were merged. On a cylinder from a GLB the operator kept the stored normals, while `bmesh.ops.remove_doubles` in a script bent them by 6°. No CHECK, but the shape is wrong → `intake` cannot judge likeness; compare reference views. A scan from Meshroom that still needs its texture must not be moved or scaled yet (`photo-scan`).
 
 <a name="mesh-rebuild"></a>
 ## Give a generated or scanned mesh new topology and keep its look
@@ -285,12 +285,12 @@ In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, mor
 
 - **Closed volumes:** *Voxel Remesh* fuses overlapping shells. Start near 1/100 to 1/200 of the longest side, but stay below the thinnest finger or strap and below every gap that must stay open. Then use *QuadriFlow*, or retopologize by hand with loops at the joints.
 - **Cloth, leaves, capes:** on the copy add *Solidify* **and apply it**, or rebuild them by hand. A voxel remesh turned an open tube into 16 shreds without thickness, also with the modifier not yet applied. With an applied wall of 1 cm it stayed one piece.
-- **UVs:** unwrap again. *QuadriFlow* removes them, *Voxel Remesh* may keep a layer that no longer fits.
-- **Look:** bake with *Selected to Active*: select the original, then the new mesh, and make the target image the active node of its material. Color image in sRGB; roughness and normals as *Non-Color*. *Extrusion* must be larger than the distance between both surfaces and smaller than the gap to the next part. On a 1 m figure with an arm 4 cm beside the body 1–3 cm worked; at 0 85% of the texels were empty or taken from more than 3 cm away, at 10 cm 4%.
+- **UVs:** unwrap again. *QuadriFlow* removes them, *Voxel Remesh* with *Preserve ▸ Attributes* keeps a torn map.
+- **Look:** bake with *Selected to Active*: select the original, then the new mesh, and make the target image the active node of its material. Color image in sRGB; roughness and normals as *Non-Color*. The rays start *Extrusion* above the new mesh and run inwards. So it must be larger than the original sticks out of the new mesh, and smaller than the gap to the next part. *Max Ray Distance* counts from the same start and stops a ray that would run on into another part. On a 1 m figure with an arm 4 cm beside the body 1–3 cm worked without that limit; at 0, 85% of the texels were empty or taken from more than 3 cm away, at 10 cm 4%.
 
 **Pass:** Front, side and back silhouettes cover the original. Every color sits on its part, also inside armpits and between fingers. A bent elbow keeps its volume.
 
-**If it fails:** Fingers or legs fuse → smaller voxels, or separate the parts first. Patches from a neighbor → less extrusion, or bake the parts apart. Holes in the texture → more extrusion. *QuadriFlow* refuses → faces point in different directions, or three share an edge; open sheets are fine.
+**If it fails:** Fingers or legs fuse → smaller voxels, or separate the parts first. Patches from a neighbor → less extrusion, a ray limit, or bake the parts apart. Holes in the texture → more extrusion or a longer limit. *QuadriFlow* refuses → faces point in different directions, or three share an edge; open sheets are fine.
 
 <a name="ai-3d-models"></a>
 ## Choose an image-to-3D model and know what it invents
@@ -304,7 +304,7 @@ In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, mor
 | Stable Fast 3D | UVs, color, *one* roughness and metallic value per object | about 6 GB | [Stability AI](https://github.com/Stability-AI/stable-fast-3d/blob/ff21fc4/LICENSE.md): register for commercial use; it ends once you and affiliated companies earn over 1 million USD a year, from any source |
 | TripoSR | quick draft, color per vertex or baked | about 6 GB | MIT |
 
-Both restricted licenses also forbid improving other generative models with the results; Tencent's asks services with over 1 million monthly users for a separate one.
+Results have limits too. Tencent forbids using them to improve any other AI model, Stability AI to create or improve foundational generative models other than its own. A licensee whose products and services had more than 1 million monthly users in the month before Hunyuan3D 2.0 was released needs a separate license from Tencent.
 
 Then `mesh-intake`, `generated-textures` and, if it has to move, `mesh-rebuild` and `skipped-weights`.
 

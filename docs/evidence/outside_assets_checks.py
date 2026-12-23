@@ -223,6 +223,21 @@ def gltf_seams():
     check(left == {1: 1, 1000: 1}, 'The merge distance follows the object scale now')
 
 
+    # Two closed boxes that share the place of one face: merged as a whole they grow together.
+    fresh()
+    bm = bmesh.new()
+    for x in (0, 1):
+        bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((x, 0, 0)))
+    obj = from_bmesh('Touching', bm)
+    merge(obj)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    crowded = sum(len(e.link_faces) > 2 for e in bm.edges)
+    bm.free()
+    print('SEAMS two touching boxes after merging the whole object: %d part, %d edges with more than two faces' % (shape(obj.data)[1], crowded))
+    check((shape(obj.data)[1], crowded) == (1, 4), 'Touching parts are merged differently')
+
+
 def cloth_voxels():
     parts = {}
     for case in ('no wall', 'wall as a modifier', 'wall applied'):
@@ -267,6 +282,57 @@ def quadriflow():
         seen[name] = bpy.ops.object.quadriflow_remesh(target_faces=225, seed=1) == {'FINISHED'}, len(obj.data.uv_layers)
         print('QUADRIFLOW %s: %s, %d UV layers left' % (name, 'accepted' if seen[name][0] else 'refused', seen[name][1]))
     check(list(seen.values()) == [(True, 0), (False, 1), (False, 1)], 'QuadriFlow accepts other meshes now')
+
+    widest = {}
+    for keep in (True, False):
+        fresh()
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.5)
+        mesh = bpy.context.object.data
+        mesh.remesh_voxel_size, mesh.use_remesh_preserve_attributes = .05, keep
+        bpy.ops.object.voxel_remesh()
+        spans = [[mesh.uv_layers[0].uv[i].vector.x for i in p.loop_indices] for p in mesh.polygons] if len(mesh.uv_layers) else [[0, 0]]
+        widest[keep] = max(max(span) - min(span) for span in spans)
+    print('VOXELS UV map after a voxel remesh: with Preserve Attributes one face of 5 cm spans %.0f%% of the picture, without there is none' % (100 * widest[True]))
+    check(widest[True] > .9 and widest[False] == 0, 'Voxel Remesh treats UV maps differently')
+
+
+def bake_rays():
+    """Where the rays of Selected to Active start and end. The original glows red, the next part green."""
+    def hit(original, extrusion, limit=0, beyond=None):
+        scene = fresh()
+        low = quad('Low', 2, 2)
+        unwrap(low)
+        sources = []
+        for height, color in ((original, (1, 0, 0, 1)), (beyond, (0, 1, 0, 1))):
+            if height is not None:
+                sources.append(quad('Source', 2, 2, Matrix.Translation((0, 0, height))))
+                emission(sources[-1])
+                next(n for n in sources[-1].active_material.node_tree.nodes if n.type == 'EMISSION').inputs['Color'].default_value = color
+        image = bpy.data.images.new('Bake', 8, 8, float_buffer=True, is_data=True)
+        tree = material(low, 'Target')
+        node = tree.nodes.new('ShaderNodeTexImage')
+        node.image = image
+        tree.nodes.active = node
+        scene.render.engine = 'CYCLES'
+        scene.cycles.device, scene.cycles.samples = 'CPU', 1
+        bake = scene.render.bake
+        bake.use_selected_to_active, bake.cage_extrusion, bake.max_ray_distance, bake.margin = True, extrusion, limit, 0
+        bpy.context.view_layer.update()
+        pick(*sources, low)
+        bpy.ops.object.bake(type='EMIT')
+        red, green = np.array(image.pixels[:]).reshape(8, 8, 4)[3:5, 3:5, :2].mean((0, 1))
+        return 'original' if red > .9 else 'next part' if green > .9 else 'nothing'
+    seen = {'original 5 cm behind the new mesh, extrusion 0': hit(-.05, 0),
+            'original 5 cm in front, extrusion 4 cm': hit(.05, .04),
+            'original 5 cm in front, extrusion 6 cm': hit(.05, .06),
+            'original 5 cm and next part 8 cm in front, extrusion 10 cm': hit(.05, .1, beyond=.08),
+            'original missing, next part 50 cm behind': hit(None, .06, beyond=-.5),
+            'the same with a limit of 20 cm': hit(None, .06, .2, beyond=-.5),
+            'original 5 cm behind, extrusion 6 cm, limit 8 cm': hit(-.05, .06, .08),
+            'original 5 cm behind, extrusion 6 cm, limit 12 cm': hit(-.05, .06, .12)}
+    for case, found in seen.items():
+        print('BAKE', case + ':', found)
+    check(list(seen.values()) == ['original', 'nothing', 'original', 'next part', 'next part', 'nothing', 'nothing', 'original'], 'Bake rays start or end elsewhere')
 
 
 def bake_extrusion():
@@ -407,13 +473,14 @@ def solved_camera():
     recipe = re.search(r'<a name="solved-camera"></a>.*?```python\n(.*?)```', CHAPTER.read_text(encoding='utf-8'), re.S)[1]
     scene, rng = fresh(), np.random.default_rng(3)
     scene.render.resolution_percentage = 50          # a setting the block has to put right
-    cam = camera(Matrix())
 
     def error(K, size, fit='HORIZONTAL'):
         turn, _ = np.linalg.qr(rng.normal(size=(3, 3)))
         pose = np.column_stack([turn * np.sign(np.linalg.det(turn)), rng.normal(size=3)])
-        exec(recipe, dict(scene=scene, cam=cam, K=K, world_to_camera=pose.tolist(), W=size[0], H=size[1]))
-        check(scene.render.resolution_percentage == 100, 'The printed block leaves the picture size reduced')
+        names = dict(K=K, world_to_camera=pose.tolist(), W=size[0], H=size[1])
+        exec(recipe, names)
+        cam = names['cam']
+        check(scene.camera == cam and scene.render.resolution_percentage == 100, 'The printed block leaves another camera or a reduced picture')
         cam.data.sensor_fit = fit
         bpy.context.view_layer.update()
         worst = 0
@@ -466,26 +533,80 @@ def texture_size():
     print('TILES 4 x 3 m wall, 2 x 2 m texture: scale per axis repeats every %.2f x %.2f m, one shared factor every %.2f x %.2f m' % (*each, *one))
     check(each == [2, 2] and one[0] > 2.3 and one[1] < 1.74, 'Texture scale arithmetic changed')
 
-    # Which way does Box projection turn a picture? Its lines run upwards, along V.
-    runs, upright = {}, Matrix.Rotation(math.radians(90), 4, 'X')
-    for face, turn in (('wall', upright), ('floor', Matrix())):
+    # Cube Projection reads the proportions of the picture in the material.
+    def covered(size, pixels, **options):
         fresh()
-        obj = quad('Face', 2, 2)
-        obj.data.transform(turn)
-        lines = bpy.data.images.new('Lines', 64, 64)
-        lines.pixels = [1 if i % 16 < 2 else 0 for _ in range(64) for i in range(64) for _ in range(4)]
+        obj = quad('Wall', *wall)
+        obj.data.transform(Matrix.Rotation(math.radians(90), 4, 'X'))
+        tree = material(obj, 'Bricks')
+        tree.nodes.new('ShaderNodeTexImage').image = bpy.data.images.new('Bricks', *pixels)
+        pick(obj)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.cube_project(cube_size=size, **options)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        span = np.ptp([uv.vector[:] for uv in obj.data.uv_layers.active.uv], axis=0)
+        return tuple(round(float(w / s), 3) for w, s in zip(wall, span))
+    seen = {'square picture, size 2': covered(2, (64, 64)), 'picture 2:1, size 1': covered(1, (128, 64)), 'picture 1:2, size 1': covered(1, (64, 128)),
+            'picture 2:1, size 2, Correct Aspect off': covered(2, (128, 64), correct_aspect=False)}
+    for case, size in seen.items():
+        print('TILES Cube Projection, %s: one repeat covers %g x %g m' % (case, *size))
+    check(list(seen.values()) == [(2, 2), (2, 1), (1, 2), (2, 2)], 'Cube Projection measures pictures differently')
+
+    # Where do the right side and the top of a picture of 2 x 2 m point, on faces that look along each axis or stand oblique?
+    axes = {'+X': (1, 0, 0), '-X': (-1, 0, 0), '+Y': (0, 1, 0), '-Y': (0, -1, 0), '+Z': (0, 0, 1), '-Z': (0, 0, -1)}
+
+    def projected(normal):
+        normal = Vector(normal).normalized()
+        up = Vector((0, 1, 0)) if abs(normal.z) > .7 else Vector((0, 0, 1))
+        right = up.cross(normal).normalized()            # as seen from outside
+        up = normal.cross(right)
+        fresh()
+        mesh = bpy.data.meshes.new('Face')
+        mesh.from_pydata([-right - up, right - up, right + up, up - right], [], [(0, 1, 2, 3)])
+        obj = link('Face', mesh)
+        pick(obj)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.cube_project(cube_size=2)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        corners = [mesh.uv_layers.active.uv[i].vector for i in range(4)]
+        across, along = (corners[1] - corners[0]) / 2, (corners[3] - corners[0]) / 2          # change per metre
+        cube = [right * across[i] + up * along[i] for i in range(2)]
+
+        ramp = np.ones((64, 64, 4), np.float32)                                               # red grows with U, green with V
+        ramp[..., 0], ramp[..., 1] = np.arange(64) / 64, np.arange(64)[:, None] / 64
+        image = bpy.data.images.new('Ramp', 64, 64, float_buffer=True, is_data=True)
+        image.pixels.foreach_set(ramp.ravel())
 
         def boxed(tree):
-            place, picture = tree.nodes.new('ShaderNodeTexCoord'), tree.nodes.new('ShaderNodeTexImage')
-            picture.image, picture.projection, picture.interpolation = lines, 'BOX', 'Closest'
-            tree.links.new(place.outputs['Object'], picture.inputs[0])
+            place, size, picture = (tree.nodes.new('ShaderNode' + n) for n in ('TexCoord', 'Mapping', 'TexImage'))
+            size.inputs['Scale'].default_value = size.inputs['Location'].default_value = (.5, .5, .5)
+            picture.image, picture.projection = image, 'BOX'
+            tree.links.new(place.outputs['Object'], size.inputs[0])
+            tree.links.new(size.outputs[0], picture.inputs[0])
             return picture.outputs[0]
         emission(obj, boxed)
-        camera(turn @ Matrix.Translation((0, 0, 5)), type='ORTHO', ortho_scale=1.9)
-        seen = render(96, 96, 4)[..., 0]
-        runs[face] = 'along V' if seen.mean(0).std() > seen.mean(1).std() else 'along U'
-    print('TILES Box projection, lines along V of the picture run', runs)
-    check(runs == {'wall': 'along V', 'floor': 'along U'}, 'Box projection turns pictures differently')
+        view = Matrix((right, up, normal)).transposed().to_4x4()
+        camera(Matrix.Translation(normal * 5) @ view, type='ORTHO', ortho_scale=1.6)
+        seen = render(32, 32, 4)
+        box = [right * float(seen[:, 24, i].mean() - seen[:, 8, i].mean()) / .8 + up * float(seen[24, :, i].mean() - seen[8, :, i].mean()) / .8
+               for i in range(2)]
+        return cube, box
+
+    def side(direction):
+        return max(axes, key=lambda name: Vector(axes[name]).dot(direction))
+    ways = {name: [tuple(map(side, kind)) for kind in projected(normal)] for name, normal in axes.items()}
+    for name, (cube, box) in ways.items():
+        print('TILES face looking %s: right side and top of the picture point to %s, %s with Cube Projection, to %s, %s with Box' % (name, *cube, *box))
+    check(all(way[1] == '+Z' for name in ('+X', '-X', '+Y', '-Y') for way in ways[name]), 'A wall no longer shows the picture upright')
+    check([ways[name][k][1] for name in ('+Z', '-Z') for k in (0, 1)] == ['+Y', '+X'] * 2, 'Floors show the picture differently')
+    mirrored = {k: [name for name, way in ways.items() if Vector(axes[way[k][1]]).cross(Vector(axes[name])).dot(Vector(axes[way[k][0]])) < 0] for k in (0, 1)}
+    print('TILES mirrored by Cube Projection: %s; by Box: %s' % (', '.join(mirrored[0]), ', '.join(mirrored[1]) or 'none'))
+    check(mirrored == {0: ['-X', '+Y', '-Z'], 1: []}, 'Other faces are mirrored now')
+    slope = [.5 / min(v.length for v in kind) for kind in projected((0, -math.sin(math.radians(44)), math.cos(math.radians(44))))]
+    print('TILES on a slope of 44 degrees one repeat is %.2f times too long with Cube Projection, %.2f times with Box' % tuple(slope))
+    check(all(abs(s - 1 / math.cos(math.radians(44))) < .03 for s in slope), 'Slopes are treated differently')
 
 
 def stable_seeds():
@@ -611,6 +732,22 @@ def panorama_shift():
                   % (lens, side, depth, right, ahead, shift, wanted))
             check(abs(shift - wanted) < .3, 'The panorama formula does not hold')
 
+    # With sensor fit Auto the sensor width belongs to the longer side. Moves to the side and upwards count alike.
+    scene, shifts = fresh(), []
+    cam = camera(Matrix(), lens=35)
+    check(cam.data.sensor_fit == 'AUTO', 'New cameras have another sensor fit')
+    for size in ((1920, 1080), (1080, 1920)):
+        scene.render.resolution_x, scene.render.resolution_y = size
+        for move in ((.1, 0, 0), (0, .1, 0)):
+            seen = []
+            for matrix in (Matrix(), Matrix.Translation(move)):
+                cam.matrix_world = matrix
+                bpy.context.view_layer.update()
+                seen.append(world_to_camera_view(scene, cam, Vector((.5, .3, -5))))
+            shifts.append(math.hypot((seen[1].x - seen[0].x) * size[0], (seen[1].y - seen[0].y) * size[1]))
+    print('PANORAMA 35 mm, 5 m deep, 10 cm to the side or up, 1920 x 1080 and 1080 x 1920:', ', '.join('%.1f px' % s for s in shifts))
+    check(max(abs(s - 35 / 36 * 1920 * .1 / 5) for s in shifts) < .1, 'The longer side no longer sets the scale')
+
 
 def write_splats(name, splats):
     names = ['x', 'y', 'z', 'nx', 'ny', 'nz', 'f_dc_0', 'f_dc_1', 'f_dc_2', 'opacity',
@@ -715,7 +852,7 @@ def splats():
 if __name__ == '__main__':
     check(bpy.app.background and not bpy.data.filepath, 'Run only in a fresh Blender background process, without a scene file')
     try:
-        for run in (gltf_seams, cloth_voxels, quadriflow, bake_extrusion, skipped_weights, solved_camera, far_from_origin,
+        for run in (gltf_seams, cloth_voxels, quadriflow, bake_rays, bake_extrusion, skipped_weights, solved_camera, far_from_origin,
                     texture_size, stable_seeds, mirror_focus, panorama_shift, splats):
             run()
     finally:
