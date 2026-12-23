@@ -1074,7 +1074,7 @@
     "route": "game", "anchor": "engine-matrix", "target": ["game", "godot", "unity", "web"],
     "terms": ["engine import", "import check", "glb wrong in engine", "fbx import", "asset sideways", "import skaliert falsch", "modell seitenverkehrt", "koordinaten", "unit conversion", "glb oder fbx", "pink material", "engine matrix"],
     "symptoms": ["asset wrong after import", "imported model sideways", "material pink in engine", "modell zu groß nach import"],
-    "related": ["godot-export", "unity-export", "game-budget"]
+    "related": ["godot-export", "unity-export", "web-viewer", "game-budget"]
   },
   "build-spec": {
     "route": "model", "anchor": "build-spec",
@@ -1347,5 +1347,111 @@
     "symptoms": ["ghost frames cut", "interpolation ghosts", "geisterbilder schnitt", "geisterbilder interpolation", "lines thicker upscaling", "linien dicker hochskalieren", "upscale video", "upscale footage", "video hochskalieren", "animation hochskalieren", "increase frame rate video", "bildrate video erhöhen", "real esrgan video"],
     "hints": ["frame interpolation", "ghosting at cut", "upscale animation"],
     "related": ["video-control-pass", "cut-match", "anime-90s-motion"]
+  },
+  "mesh-intake": {
+    "route": "model", "anchor": "mesh-intake", "diagnostic": true,
+    "terms": ["clean up a scan", "scan cleanup", "scan aufräumen", "photogrammetry cleanup", "downloaded model check", "loose parts glb", "workshop intake", "ai model cleanup"],
+    "symptoms": ["glb pieces import", "glb parts seams", "decimate cracks", "decimate opens seams", "reduzieren risse nähte", "modell zerfällt import", "hidden inner shell", "floating bits scan", "floating pieces mesh", "innere hülle versteckt", "clean generated model", "clean generated mesh", "check generated model", "check generated mesh", "fix generated mesh", "clean scan", "clean photogrammetry", "scan aufräumen", "generiertes modell prüfen", "generiertes mesh prüfen", "generiertes modell aufräumen", "generiertes mesh aufräumen", "check downloaded model", "heruntergeladenes modell prüfen"],
+    "hints": ["ai generated model", "ai generated mesh", "ki generiertes modell", "ki generiertes mesh", "heruntergeladenes modell", "generated mesh", "generiertes mesh", "generated model", "generiertes modell", "downloaded model"],
+    "related": ["mesh-rebuild", "generated-textures", "skipped-weights", "ai-3d-models"]
+  },
+  "mesh-rebuild": {
+    "route": "model", "anchor": "mesh-rebuild", "diagnostic": true,
+    "terms": ["retopologize a scan", "retopo scan", "scan retopologie", "retopology generated mesh", "remesh generated model", "voxel remesh cloth", "bake extrusion", "cage extrusion", "selected to active extrusion", "bake from scan"],
+    "symptoms": ["voxel remesh shreds", "voxel remesh destroys cloth", "remesh loses uvs", "quadriflow removes uvs", "remesh löscht uvs", "fingers fuse remesh", "finger verschmelzen remesh", "bake picks neighbor", "bake wrong arm", "backen falsche stelle"],
+    "hints": ["clean topology", "new topology same look", "transfer the look to a new mesh", "saubere topologie", "neu aufbauen", "optik auf neues mesh übertragen", "unordentliches modell"],
+    "related": ["mesh-intake", "generated-textures", "skipped-weights"]
+  },
+  "ai-3d-models": {
+    "route": "model", "anchor": "ai-3d-models", "diagnostic": true,
+    "terms": ["trellis 2", "microsoft trellis", "hunyuan3d", "triposr", "stable fast 3d", "3d model from one image", "3d modell aus einem bild", "ai 3d generator", "ki 3d generator", "image to 3d model", "image to 3d generator", "bild zu 3d modell", "bild in 3d modell umwandeln", "text to 3d generator", "text to 3d ai"],
+    "symptoms": ["generate 3d model picture", "3d modell bild generieren", "3d modell foto generieren"],
+    "related": ["mesh-intake", "generated-textures", "photo-scan"]
+  },
+  "photo-scan": {
+    "route": "model", "anchor": "photo-scan", "diagnostic": true,
+    "terms": ["photogrammetry", "fotogrammetrie", "photogrammetrie", "meshroom", "3d scan from photos", "3d scan aus fotos", "scan an object with photos", "objekt mit fotos scannen", "gegenstand mit fotos scannen"],
+    "symptoms": ["photogrammetry holes", "scan holes photos", "scan löcher fotos", "fotogrammetrie löcher"],
+    "related": ["mesh-intake", "mesh-rebuild", "solved-camera", "splat-scene"]
+  },
+  "generated-textures": {
+    "route": "material", "anchor": "generated-textures", "diagnostic": true,
+    "terms": ["light baked into the texture", "baked in light texture", "delight texture", "remove shadows from texture", "schatten aus textur entfernen", "schatten aus der textur entfernen", "licht in der textur", "eingebackenes licht"],
+    "symptoms": ["shadow baked color texture", "highlight painted texture", "alpha not connected glb", "glb opaque transparent", "transparency missing glb import", "transparenz fehlt glb import", "photo texture already shadows", "textur schon schatten"],
+    "hints": ["painted light"],
+    "related": ["mesh-intake", "mesh-rebuild", "metal-plastic", "game-texture-maps"]
+  },
+  "texture-real-size": {
+    "route": "material", "anchor": "texture-real-size", "diagnostic": true,
+    "terms": ["real texture size", "texture scale in meters", "texture real world scale", "physical texture size", "texturgröße in metern", "reale texturgröße", "echte texturgröße"],
+    "symptoms": ["bricks too big", "bricks too large", "ziegel zu groß", "backsteine zu groß", "tiles too big wall", "fliesen zu groß", "texture stretched wall", "textur wand verzerrt", "texture looks huge", "pattern too big", "pattern too large", "muster zu groß", "muster zu klein"],
+    "hints": ["poly haven texture", "poly haven textures", "poly haven textur", "texture too big", "texture too large", "textur zu groß", "textur zu klein", "real proportions", "größe in metern"],
+    "related": ["material-textures", "floor-layouts", "wood-species"]
+  },
+  "skipped-weights": {
+    "route": "rigging", "anchor": "skipped-weights", "diagnostic": true,
+    "terms": ["automatic weights fail", "automatic weights failed", "bone heat", "bone heat weighting", "heat weighting failed", "neutral bone", "vertices without weights", "vertices ohne gewichte", "transfer weights from body", "unirig", "skintokens"],
+    "symptoms": ["button stays behind rig", "sleeve stays behind", "clothes stay behind rig", "kleidung bleibt zurück rig", "knopf bleibt stehen", "part does not follow bone", "part not follow bones", "teil folgt knochen nicht", "unweighted vertices", "ungewichtete vertices", "automatische gewichte fehlen", "automatische gewichte vergessen", "automatisch gewichtet"],
+    "hints": ["automatische gewichte", "automatic weights", "automatically weighted", "auto weights"],
+    "related": ["mesh-intake", "pose-strain", "garment-accessories", "joint-contact"]
+  },
+  "room-walk": {
+    "route": "architecture", "anchor": "room-walk", "diagnostic": true,
+    "terms": ["furnish a room", "furnish an apartment", "raum einrichten", "zimmer einrichten", "wohnung einrichten", "möbel platzieren", "möbel verteilen", "furniture layout", "furniture placement", "interior layout"],
+    "symptoms": ["furniture blocks door", "furniture door blocked", "möbel blockieren tür", "möbel stehen im weg", "cannot walk room", "zimmer zu voll"],
+    "hints": ["infinigen"],
+    "related": ["build-spec", "stable-seeds", "scatter-exclusion"]
+  },
+  "splat-scene": {
+    "route": "composite", "anchor": "splat-scene", "diagnostic": true,
+    "terms": ["gaussian splat", "gaussian splats", "gaussian splatting", "3dgs", "splat import", "supersplat", "splat scan"],
+    "symptoms": ["splat colors wrong", "splats no shadow", "splat farben falsch", "splats kein schatten", "splat ply points", "splat scale apply"],
+    "related": ["photo-scan", "panorama-world", "solved-camera"]
+  },
+  "real-terrain": {
+    "route": "architecture", "anchor": "real-terrain", "diagnostic": true,
+    "terms": ["real terrain", "echtes gelände", "terrain from a map", "digital elevation model", "höhenmodell", "höhendaten", "elevation data", "blendergis", "geodata", "geodaten", "web mercator", "geotiff", "real landscape from map data", "terrain from elevation data"],
+    "symptoms": ["mountains too flat", "berge zu flach", "mesh jitters origin", "far from origin jitter", "weit vom ursprung zittert", "terrain stepped origin", "gelände treppig", "gelände stufig"],
+    "related": ["panorama-world", "scatter-exclusion", "stable-seeds"]
+  },
+  "panorama-world": {
+    "route": "composite", "anchor": "panorama-world", "diagnostic": true,
+    "terms": ["panorama world", "360 panorama", "equirectangular", "hdri parallax", "skybox parallax", "panorama als hintergrund", "360 grad bild", "hunyuanworld"],
+    "symptoms": ["hdri ground slides", "hdri floor slides", "hdri background slides", "hintergrund rutscht hdri", "boden rutscht hdri", "panorama camera slides"],
+    "related": ["layered-cutout", "splat-scene", "real-terrain"]
+  },
+  "stable-seeds": {
+    "route": "procedural", "anchor": "stable-seeds", "diagnostic": true,
+    "terms": ["random seed per object", "stable seed", "stable random", "reproducible script", "deterministic script", "reproduzierbares skript", "zufall pro objekt"],
+    "symptoms": ["script different every run", "script different every time", "layout changes every run", "skript jedes mal anders", "anordnung jedes mal anders"],
+    "hints": ["objects move adding one"],
+    "related": ["scatter-exclusion", "room-walk", "build-spec"]
+  },
+  "solved-camera": {
+    "route": "composite", "anchor": "solved-camera", "diagnostic": true,
+    "terms": ["solved camera", "colmap", "vggt", "nerfstudio", "camera pose import", "camera intrinsics", "camera extrinsics", "opencv camera", "camera matrix", "kameramatrix"],
+    "symptoms": ["camera backwards import", "imported camera wrong direction", "kamera import falsche richtung"],
+    "hints": ["camera solve slides", "reconstructed camera", "camera pose", "camera position from photos", "photo reconstruction camera", "kameraposition", "kamera aus fotos", "fotorekonstruktion"],
+    "related": ["photo-scan", "splat-scene", "layered-cutout"]
+  },
+  "live-blender": {
+    "route": "render", "anchor": "live-blender", "diagnostic": true,
+    "terms": ["blender mcp", "mcp for blender", "mcp server", "mcp bridge", "control a running blender", "live blender session", "laufendes blender steuern", "blender fernsteuern"],
+    "symptoms": ["mcp connection blender", "mcp timeout blender"],
+    "hints": ["assistant controls blender", "agent controls blender", "open blender window", "assistent steuert blender", "agent steuert blender", "geöffnetes blender"],
+    "related": ["critic-loop", "version-compat", "build-spec"]
+  },
+  "mirror-focus": {
+    "route": "render", "anchor": "mirror-focus", "diagnostic": true,
+    "terms": ["mirror focus", "focus in a mirror", "focus on a reflection", "rack focus mirror", "fokus im spiegel", "schärfe im spiegel", "spiegelbild scharf"],
+    "symptoms": ["reflection out of focus", "reflection blurry depth field", "spiegelbild unscharf", "mirror empty eevee", "reflection missing eevee", "spiegel leer eevee", "focus reflected", "focus reflection", "fokus spiegelbild", "schärfe spiegelbild"],
+    "hints": ["spiegel unscharf", "mirror blurry", "depth of field mirror"],
+    "related": ["chapter-light-field-study", "chapter-cinema-and-delivery"]
+  },
+  "web-viewer": {
+    "route": "game", "anchor": "web-viewer", "target": ["web"], "diagnostic": true,
+    "terms": ["three.js", "threejs", "babylon.js", "babylonjs", "web viewer", "webgl", "3d model on a website", "3d modell auf einer webseite", "theatre.js", "react three fiber"],
+    "symptoms": ["glb too bright browser", "glb overexposed web", "lights too bright threejs", "glb zu hell browser", "farben anders browser", "colors differ browser", "glb washed out browser", "lights too bright three js", "website colors differ blender", "webseite farben anders"],
+    "related": ["engine-matrix", "game-texture-maps", "version-compat"]
   }
 }

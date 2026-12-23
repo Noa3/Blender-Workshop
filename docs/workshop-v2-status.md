@@ -1,6 +1,17 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 3.1.0 — shots and moving surfaces
+## Current checkpoint: 3.2.0 — outside models, places and web viewers
+
+Sixteen topics and one local check, `intake`, for things that were not built in Blender: generated, scanned and downloaded meshes, foreign textures, splats, real terrain, panoramas, solved cameras and pages in three.js or Babylon.js. Content was selected from 20 public repositories and one more that their list points to; [the workflow](outside-assets.md) names revisions, licenses, every measurement with its limit and what was not run. The skill stays at 50 files. The catalog has 123 entries.
+
+Fixed along the way:
+
+- `intake` answered a mesh without extent or with an invalid vertex position with a bare math error. Both are now reported in words.
+- The web comparison found that Blender 5.2.6 writes a sun of 3 as 1 while Cycles is active. The section says how to avoid it.
+
+Gates: 128 tests in the system Python with Blender 5.3.1. The 42 scan and shot tests also pass on 4.5.18 LTS and 5.2.6 LTS, and so do both evidence scripts that use Blender. The isolated install is `safe`.
+
+## 3.1.0 — shots and moving surfaces
 
 Thirteen focused topics, three local checks (`strain`, `cuts`, `grid`) and suggestions when `find` has no exact match. Content was selected from 20 public repositories; [the shot workflow](shot-workflow.md) lists revisions, licenses, what was used, what was left out and every measurement with its limit. The skill stays at 50 files. The catalog has 107 entries.
 

@@ -150,12 +150,12 @@ def aliases_score(query, key, aliases, symptoms=()):
 
 # Words that carry no topic, for the fallback when no listed phrase matches.
 STOP = frozenset('''a an and are as at be but by can do does for from get got has have how i if in into is it its just like
-look looks make makes me my no not of off on one or our should so than that the their them then there these they this to too up use
-want was we what when where which while who why will with without you your
-aber alle als also am an auf aus bei beim bin bis da damit dann das dass dem den der des die dies diese doch du durch ein eine
-einem einen einer er es etwas fur geht hat habe ich ihr im in ins ist ja kann kein keine machen mal man mehr mein meine meinem
-meinen mich mir mit muss nach nicht noch nur ob oder ohne schon sehr sein sich sie sieht sind so soll sollen uber um und uns viel
-vom von vor war was weil welche wenn wer werden wie wieder will wird wo zu zum zur blender'''.split())
+look looks make makes me my new no not of off on one or our should so than that the their them then there these they this to
+too up use want was we what when where which while who why will with without you your
+aber alle als also am an auf aus bei beim bin bis da damit dann das dass dem den der des die dies diese doch du durch ein
+eine einem einen einer er es etwas fur geht hat habe ich ihr im in ins ist ja kann kein keine machen mal man mehr mein meine
+meinem meinen mich mir mit muss nach neu neue neuen neues nicht noch nur ob oder ohne schon sehr sein sich sie sieht sind so
+soll sollen uber um und uns viel vom von vor war was weil welche wenn wer werden wie wieder will wird wo zu zum zur blender'''.split())
 ENDINGS = ('ings', 'ing', 'ern', 'ed', 'en', 'er', 'es', 'em', 'e', 's', 'n', 't')
 
 
@@ -1399,6 +1399,162 @@ print('WORKSHOP_GRID ' + json.dumps(dict(image=[width, height], region=[x0, y0, 
 '''
 
 
+INTAKE_PROBE = r'''
+import bpy, json, os, sys
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+path, only = sys.argv[sys.argv.index('--') + 1:]
+kind = os.path.splitext(path)[1].lower()
+if kind != '.blend':
+    for item in list(bpy.data.objects):  # the startup cube is not part of the delivery
+        bpy.data.objects.remove(item)
+    {'.glb': bpy.ops.import_scene.gltf, '.gltf': bpy.ops.import_scene.gltf, '.obj': bpy.ops.wm.obj_import,
+     '.fbx': bpy.ops.wm.fbx_import}[kind](filepath=path)
+bpy.context.view_layer.update()
+
+
+def components(count, edges):
+    root = np.arange(count)
+    while True:
+        a, b = root[edges[:, 0]], root[edges[:, 1]]
+        if (a == b).all():
+            return root
+        np.minimum.at(root, np.maximum(a, b), np.minimum(a, b))
+        while (root[root] != root).any():
+            root = root[root]
+
+
+def spots(points, edges):
+    # Connected edges form one place: the rim of a hole, or the outline of a sheet.
+    if not len(edges):
+        return []
+    names, group = np.unique(components(len(points), edges)[edges[:, 0]], return_inverse=True)
+    group, middle = group.reshape(-1), points[edges].mean(1)
+    count = np.bincount(group)
+    centre = np.stack([np.bincount(group, middle[:, axis]) / count for axis in range(3)], axis=1)
+    return [dict(edges=int(count[i]), centre=centre[i].tolist()) for i in np.argsort(-count, kind='stable')]
+
+
+def enclosed(tree, origin, step):
+    # An oblique ray leaves a closed surface an odd number of times from inside.
+    way, count, last = Vector((.5773, .6211, .5301)).normalized(), 0, None
+    for _ in range(500):
+        point, _, face, _ = tree.ray_cast(origin, way)
+        if point is None:
+            break
+        count, last, origin = count + (face != last), face, point + way * step
+    return count % 2 == 1
+
+
+def hidden_alpha(mesh):
+    for material in mesh.materials:
+        tree = material and material.node_tree
+        for node in tree.nodes if tree else ():
+            source = node.type == 'BSDF_PRINCIPLED' and node.inputs['Base Color'].links
+            image = source and source[0].from_node.type == 'TEX_IMAGE' and source[0].from_node.image
+            if image and image.channels == 4 and image.size[0] and not node.inputs['Alpha'].links:
+                pixels = np.empty(image.size[0] * image.size[1] * 4, dtype=np.float32)
+                image.pixels.foreach_get(pixels)
+                share = float((pixels[3::4] < .9).mean())
+                if share > .001:
+                    return dict(image=image.name, share=share)
+
+
+def follows(obj):
+    rigs = [m.object for m in obj.modifiers if m.type == 'ARMATURE' and m.object and m.use_vertex_groups]
+    if not rigs:
+        return None
+    # The glTF exporter ties vertices without weights to an extra joint called neutral_bone.
+    bones = {b.name for rig in rigs for b in rig.data.bones if b.use_deform and b.name != 'neutral_bone'}
+    groups = {g.index for g in obj.vertex_groups if g.name in bones}
+    return np.array([sum(g.weight for g in v.groups if g.group in groups) > 1e-4 for v in obj.data.vertices])
+
+
+found = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.data.polygons
+         and not any(c.name == 'glTF_not_exported' for c in o.users_collection) and only in ('', o.name)]
+if not found:
+    raise ValueError('No mesh object named %s' % only if only else 'No mesh with faces in this file')
+rows = []
+for obj in found:
+    mesh = obj.data
+    raw = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.vertices.foreach_get('co', raw)
+    raw = raw.reshape(-1, 3)
+    broken = ~np.isfinite(raw).all(1)
+    raw[broken] = raw[~broken][0] if not broken.all() else 0
+    matrix = np.array(obj.matrix_world, dtype=np.float64)  # single precision flips the volume sign of tiny parts
+    if not np.isfinite(matrix).all():
+        raise ValueError('Object %s has no valid position, rotation or scale' % obj.name)
+    points, joined = np.unique(raw, axis=0, return_inverse=True)  # seam copies share the exact position
+    joined = joined.reshape(-1)
+    points = points.astype(np.float64) @ matrix[:3, :3].T + matrix[:3, 3]
+    mesh.calc_loop_triangles()
+    tris = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
+    mesh.loop_triangles.foreach_get('vertices', tris)
+    tris = tris.reshape(-1, 3)
+    sound = ~broken[tris].any(1)
+    tris = joined[tris[sound] if sound.any() else tris]
+    if np.linalg.det(matrix[:3, :3]) < 0:
+        tris = tris[:, ::-1]
+    low, high = points[tris].reshape(-1, 3).min(0), points[tris].reshape(-1, 3).max(0)
+    size = float((high - low).max()) or 1.0
+    a, b, c = (points[tris[:, i]] - low for i in range(3))
+    normal = np.cross(b - a, c - a)
+    area = np.linalg.norm(normal, axis=1) / 2
+    solid = area > size * size * 1e-12
+    pairs = np.sort(np.concatenate([tris[solid][:, [0, 1]], tris[solid][:, [1, 2]], tris[solid][:, [2, 0]]]), axis=1)
+    edges, uses = np.unique(pairs, axis=0, return_counts=True)
+    root = components(len(points), edges)
+    names, part = np.unique(root[tris[:, 0]], return_inverse=True)
+    part = part.reshape(-1)
+    share = np.bincount(part, area, len(names))
+    share = share / (share.sum() or 1)
+    owner = np.searchsorted(names, root[edges[:, 0]])
+    opened, crowded = (np.bincount(owner[mask], minlength=len(names)) for mask in (uses == 1, uses > 2))
+    borders, crowds = (spots(points, edges[mask]) for mask in (uses == 1, uses > 2))
+    volume = np.bincount(part, (a * np.cross(b, c)).sum(1) / 6, len(names))
+    closed = (opened == 0) & (crowded == 0)
+    main = int(share.argmax())
+    sort = np.argsort(part, kind='stable')
+    piles = np.split(tris[sort], np.searchsorted(part[sort], np.arange(1, len(names))))
+    owned = [np.unique(pile) for pile in piles]
+    inside = np.zeros(len(names), dtype=bool)
+    if closed[main] and len(names) > 1:
+        body = part == main
+        near = points - low
+        tree = BVHTree.FromPolygons(near.tolist(), tris[body & solid].tolist())
+        floor, roof = near[owned[main]].min(0), near[owned[main]].max(0)
+        for i in range(len(names)):
+            own = near[owned[i]]
+            if i != main and (own.min(0) > floor).all() and (own.max(0) < roof).all():
+                probe = own[np.linspace(0, len(own) - 1, 5).astype(int)]
+                inside[i] = all(enclosed(tree, Vector(p), size * 1e-5) for p in probe)
+    bound = follows(obj)
+    row = dict(object=obj.name, triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices), broken=int(broken.sum()),
+               copies=max(0, int((~broken).sum()) - len(points)), faceless=len(points) - len(np.unique(tris)),
+               size=(high - low).tolist(), lowest=float(low[2]), uv_layers=len(mesh.uv_layers),
+               materials=len(mesh.materials), hidden_alpha=hidden_alpha(mesh), zero_area=int((~solid).sum()),
+               unweighted=None if bound is None else int((~bound).sum()), borders=borders, crowds=crowds, stray=[], parts=[])
+    loose = np.zeros(len(points), dtype=bool)
+    if bound is not None:
+        loose[joined[~bound]] = True
+    for i in np.argsort(-share):
+        own = points[owned[i]]
+        row['parts'].append(dict(share=float(share[i]), centre=((own.min(0) + own.max(0)) / 2).tolist(), triangles=len(piles[i]),
+                                 open_edges=int(opened[i]), crowded_edges=int(crowded[i]),
+                                 inside=bool(inside[i]), inverted=bool(closed[i] and not inside[i] and volume[i] < 0),
+                                 unweighted=int(loose[owned[i]].sum())))
+        if loose[owned[i]].any():
+            row['stray'].append(dict(vertices=int(loose[owned[i]].sum()), centre=points[owned[i]][loose[owned[i]]].mean(0).tolist()))
+    row['stray'].sort(key=lambda spot: -spot['vertices'])
+    rows.append(row)
+unit = bpy.context.scene.unit_settings
+print('WORKSHOP_INTAKE ' + json.dumps(dict(objects=rows, unit='m' if unit.system != 'NONE' and abs(unit.scale_length - 1) < 1e-6 else 'units')))
+'''
+
+
 def scene_probe(args, marker, script, values, target=None):
     exe = args.exe or shutil.which('blender')
     if not exe:
@@ -1589,6 +1745,73 @@ def grid_report(args):
     return report, False, text
 
 
+SPECK = .005  # parts below this share of the area: crumbs of a generated or scanned mesh, or buttons
+
+
+def intake_report(args):
+    exe = args.exe or shutil.which('blender')
+    if not exe:
+        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    file = args.file.resolve(strict=True)
+    if not file.is_file() or file.suffix.lower() not in ('.blend', '.glb', '.gltf', '.obj', '.fbx'):
+        raise ValueError('Expected a local .blend, .glb, .gltf, .obj or .fbx file')
+    scene = [str(file)] if file.suffix.lower() == '.blend' else []
+    report = _probe(exe, 'WORKSHOP_INTAKE ', [*scene, '--python-expr', INTAKE_PROBE, '--', str(file), args.mesh or ''])
+    rows, blocks = report['objects'], []
+
+    def many(number, noun):
+        return f"{number} {noun}{'' if number == 1 else 's'}"
+
+    for row in rows:
+        parts, notes = row['parts'], []
+        digits = 3 - math.floor(math.log10(max(row['size']) or 1))
+
+        def tell(key):
+            return [part for part in parts if part[key]]
+
+        def where(found):
+            shown = [f"({', '.join(f'{round(v, digits) + 0.:g}' for v in part['centre'])})" for part in found[:3]]
+            return 'near ' + ' '.join(shown) + (f' and {len(found) - 3} more' if len(found) > 3 else '')
+
+        if found := row['borders']:
+            notes.append(f"{many(sum(p['edges'] for p in found), 'open edge')} in {many(len(found), 'rim')}, {where(found)}: "
+                         'a hole, or a sheet such as cloth')
+        if found := row['crowds']:
+            notes.append(f"{many(sum(p['edges'] for p in found), 'edge')} where three or more faces meet, {where(found)}: "
+                         'doubled or touching surfaces')
+        if found := tell('inside'):
+            notes.append(f"{many(len(found), 'part')} hidden inside the largest one, {where(found)}")
+        if found := tell('inverted'):
+            notes.append(f"{many(len(found), 'closed part')} facing inwards, {where(found)}")
+        if found := [p for p in parts if 0 < p['share'] < SPECK and not p['inside']]:
+            notes.append(f"{many(len(found), 'part')} below {SPECK:.1%} of the area, {where(found)}: crumbs, or small details to keep")
+        if row['broken']:
+            notes.append(many(row['broken'], 'vertex position') + ' not a number: automatic weights fail for the whole mesh')
+        if row['zero_area']:
+            notes.append(many(row['zero_area'], 'triangle') + ' without area')
+        if row['faceless']:
+            notes.append(many(row['faceless'], 'vertex position') + ' without a face')
+        if row['unweighted']:
+            notes.append(f"{row['unweighted']} of {row['vertices']} vertices follow no bone, {where(row['stray'])}")
+        if row['hidden_alpha']:
+            notes.append(f"{row['hidden_alpha']['share']:.0%} of image {row['hidden_alpha']['image']} is see-through, but Alpha is not connected")
+        row['checks'] = notes
+        facts = f"{row['vertices']} vertices" + ('' if row['uv_layers'] else ', no UV map')
+        if row['copies']:
+            facts += f"; {row['copies']} repeat a position (UV or normal seams): merge by distance before reducing"
+        blocks.append('\n'.join([
+            f"{row['object']}: {many(row['triangles'], 'triangle')}, {many(len(parts), 'part')}, "
+            f"{' x '.join(f'{v:.3g}' for v in row['size'])} {report['unit']}, lowest point {row['lowest']:.3g}",
+            f'  {facts}', *(f'  CHECK {note}' for note in notes)]))
+    noted = [block for row, block in zip(rows, blocks) if row['checks']]
+    shown = noted[:12] or blocks[:1]
+    text = '\n'.join(shown)
+    if len(rows) > len(shown):
+        text += f"\n{len(rows)} meshes, {sum(row['triangles'] for row in rows)} triangles; {len(noted)} with a CHECK (--json, --mesh NAME)"
+    text += '\nStored mesh data without modifiers. A CHECK is a place to look at, not a verdict; it says nothing about likeness.'
+    return report, bool(noted), text
+
+
 def keys_report(args):
     names = ARKIT_KEYS if args.arkit else args.key
     if len(names) != len(set(names)) or not all(n.strip() for n in names):
@@ -1718,7 +1941,10 @@ def main():
     grid.add_argument('--step', type=int, default=0, help='pixels between lines (default: chosen for the view)')
     grid.add_argument('--mark', nargs=2, type=float, action='append', default=[], metavar=('X', 'Y'),
                       help='draw a numbered cross to check a reading; repeat for more')
-    for probe in (strain, cuts, grid):
+    intake = actions.add_parser('intake', help='check a generated, scanned or downloaded model for hidden faults before editing it')
+    intake.add_argument('file', type=Path, help='trusted local .blend, .glb, .gltf, .obj or .fbx')
+    intake.add_argument('--mesh', help='one object by its exact name (default: every mesh)')
+    for probe in (strain, cuts, grid, intake):
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
@@ -1787,9 +2013,10 @@ def main():
             print(f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}")
             print(report['scope'], *failures, sep='\n')
         raise SystemExit(int(bool(failures)))
-    elif args.command in ('strain', 'cuts', 'grid'):
+    elif args.command in ('strain', 'cuts', 'grid', 'intake'):
         try:
-            report, failed, text = dict(strain=strain_report, cuts=cuts_report, grid=grid_report)[args.command](args)
+            report, failed, text = dict(strain=strain_report, cuts=cuts_report, grid=grid_report,
+                                        intake=intake_report)[args.command](args)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
             parser.exit(2, f'{exc}\n')
         print(json.dumps(report, indent=2) if args.json else text)

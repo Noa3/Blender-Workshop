@@ -5,6 +5,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Design the game asset from the player camera backwards](#chapter-game-art)
 - [Retro graphics, reimaginings and machinery that belongs in its world](#chapter-retro-and-machines)
 - [The import check before the first fix](#engine-matrix)
+- [Make a three.js or Babylon.js page look like Blender](#web-viewer)
 
 <a name="chapter-game-art"></a>
 
@@ -104,3 +105,24 @@ Choose industrial manipulator, humanoid service robot, toy, or graphic mecha. Na
 [376] https://www.copetti.org/writings/consoles/playstation — PlayStation Architecture | A Practical Analysis
 [377] https://www.copetti.org/writings/consoles/playstation-2 — PlayStation 2 Architecture
 [387] https://docs.blender.org/manual/en/4.5/render/shader_nodes/textures/image.html — Image Texture Node - Blender 4.5 LTS Manual
+
+<a name="web-viewer"></a>
+## Make a three.js or Babylon.js page look like Blender
+
+**Action:** Settle the view transform first. Blender starts with AgX, both viewers with none.
+
+| Blender view | three.js r188 | Babylon.js 9.40 | Largest difference of 255 |
+|---|---|---|---|
+| Standard | `NoToneMapping`, its default | its default | 1 / 5 |
+| Khronos PBR Neutral | `NeutralToneMapping` | `TONEMAPPING_KHR_PBR_NEUTRAL` | 6 / 9 |
+| ACES 1.3 | `ACESFilmicToneMapping` | `TONEMAPPING_ACES` | 48 / 11 |
+| AgX | `AgXToneMapping` | not built in | 32 |
+
+- **Lamps:** export with *Lighting Mode ▸ Unitless*. Sun, point and spot then match within 2%; the default is about 690 times brighter in three.js. In 5.2.6 LTS switch the scene to EEVEE before exporting: with Cycles active a sun of 3 was written as 1.
+- **Missing:** area lights, the world and procedural nodes are not exported. Noise on *Roughness* vanished without a warning. Bake it, and rebuild lights in the page.
+- **Camera move:** frame `f` plays at `f / fps`, not `(f - 1) / fps`. A zoom is left out unless you export with animation mode *Scene* and *Export Animation Pointer*. Babylon.js then plays it. three.js keeps the lens fixed: move the camera or set `fov` in code.
+- **Effects:** the `postprocessing` package maps tones in its own `ToneMappingEffect`, by default AgX. Leave the renderer at `NoToneMapping` and use half-float buffers.
+
+**Pass:** At the same frame and size, gray, skin and brand color differ by no more than the table says. It also holds on a phone.
+
+**If it fails:** All white → lamp units. Dull and gray → tone mapping runs twice. Black → only area lights. Exact light in a still page → three-gpu-pathtracer, which knows area lights. Theatre.js offers a camera timeline in the browser, but its public repository has rested since April 2024.

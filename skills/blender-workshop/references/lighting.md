@@ -5,6 +5,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Choose light, renderer and proof together](#chapter-render-choices)
 - [A light on a surface, a beam in air, or a reflection?](#chapter-light-field-study)
 - [Two bench tests: relight a quay and keep glass in its frame](#chapter-tram-light-lab)
+- [Focus on what the mirror shows](#mirror-focus)
 
 <a name="chapter-render-choices"></a>
 
@@ -113,3 +114,16 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/roof_pane_lab.py --
 [156] https://www.youtube.com/watch?v=LraQIwC6uBo — How you can paint broken low poly glass in Blender. #b3d #blender3d
 [165] https://docs.blender.org/manual/en/4.5/modeling/modifiers/generate/mask.html — Mask Modifier - Blender 4.5 LTS Manual
 [166] https://docs.blender.org/manual/en/4.5/modeling/modifiers/deform/smooth.html — Smooth Modifier - Blender 4.5 LTS Manual
+
+<a name="mirror-focus"></a>
+## Focus on what the mirror shows
+
+**Action:** A reflection is sharp at the *sum* of two distances: camera to mirror plus mirror to subject. A focus object on the glass or on the person gives the wrong value. Place an Empty behind the glass, where the mirrored subject appears, and choose it under *Focus on Object*.
+
+With the mirror 2 m away and the subject 5 m from it, focus at 7 m gave a stripe contrast of 0.43. Focus on the glass gave 0.05, on the straight distance of 3 m 0.04 (Cycles, 85 mm, f/1).
+
+For a rack focus from the glass to the face, let `1 / distance` run evenly instead of the distance; otherwise the pull seems to rush at the start (idea: C++ 3D Styles, MIT).
+
+**Pass:** The eyes in the mirror are sharp while frame and dust on the glass are soft. Neither camera nor lamp shows up in the mirror.
+
+**If it fails:** EEVEE leaves the mirror empty → its screen tracing only knows what is in the picture. A *Light Probe ▸ Plane* brought the subject back, but the focus distance hardly changed its sharpness; use Cycles for this shot. Everything is soft → the aperture is wider than the subject is deep; raise the f-stop.

@@ -19,6 +19,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Dirt and wear maps: author rules, then bake](#dirt-wear-game-masks)
 - [Parallax in games: height, POM and fallbacks](#parallax-game-delivery)
 - [Game texture examples: three asset recipes](#game-texture-examples)
+- Outside textures: [painted light and dead channels](#generated-textures) · [real size of a tile](#texture-real-size)
 
 <a name="chapter-materials-light"></a>
 
@@ -430,3 +431,32 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 3. **Worn wooden floor (Normal + Roughness + Dirt/AO).** Build the staggered board layout as geometry (see [floors](#floor-layouts)); run grain along each board, add pores through small Bump or Normal only where close-up light shows them, and bake AO for board gaps. Use a world-space footpath mask to lower roughness and dry or desaturate traffic lanes; add dust to corners with inverted AO × Noise. **Check:** a single low grazing light breaks at each bevel, board grain turns per board, wear follows the walked path without changing the albedo everywhere, and a 3×3 tiled test shows no seam at the lowest mip.
 
 **Pass:** Each recipe holds at the delivery camera and one grazing-light view; muting a map changes only its intended property; a 3×3 tile or lowest mip has no seam. **If it fails:** muting the normal changes the silhouette or does nothing → check tangent and wiring; dirt looks painted-on → rebuild from AO, curvature and painted masks; POM swims → reduce the offset or fall back to the normal map.
+
+<a name="generated-textures"></a>
+## Textures from a photo or generator: find painted light and dead channels
+
+**Action:** Show only the base color: *Viewport Shading ▸ Solid ▸ Color ▸ Texture*. A shadow under the chin, a highlight or one bright side is painted light. Then light the model once from the left and once from the right. What does not move is paint.
+
+- **Remove it at the source:** photograph in even light, or use a tool that takes the light out before painting; Hunyuan3D 2 and Stable Fast 3D are built to do so. Otherwise clone from clean areas of the same material.
+- **Channels:** glTF keeps roughness in green and metallic in blue. Both images are *Non-Color*.
+- **One value for everything:** Stable Fast 3D writes a single roughness and a single metallic value. Skin, cloth and buckle need their own: split the material or paint a mask.
+- **Opacity:** TRELLIS.2 exports its GLB as opaque and leaves the alpha in the color image. Connect *Alpha* to the Principled BSDF. `workshop.py intake` reports it as see-through but not connected.
+
+**Pass:** With the lamp left and right the shading mirrors. Metal, cloth and skin answer the light differently. Lace, leaves or glass are see-through and nothing else is.
+
+**If it fails:** Everything looks like plastic → one roughness for all; compare `metal-plastic`. The whole object sorts wrongly after connecting alpha → give the see-through part its own material. The seam shows after repainting → paint in 3D across it, not on the flat image.
+
+<a name="texture-real-size"></a>
+## Give a tiling texture its real size
+
+**Action:** Find out how many meters one repeat covers. Poly Haven shows it on the page of the texture, such as *3m wide* for Brick Wall 001. Apply the object's scale. Then choose one way:
+
+- **Flat face with UVs from 0 to 1:** set the *Mapping* scale to `wall width / texture width` and `wall height / texture height`. A 4 × 3 m wall with a 2 × 2 m texture needs 2 and 1.5. One shared factor stretches the pattern: here a repeat would cover 2.31 × 1.73 m.
+- **Many walls and boxes:** *UV ▸ Cube Projection* with *Cube Size* equal to the texture size. A 4 × 3 m wall and size 2 gave UVs of 2 × 1.5, so *Mapping* stays at 1.
+- **No UVs:** *Object* coordinates and *Box* projection, scale `1 / texture size` on every axis.
+
+**Pass:** Next to a figure of known height one brick, tile or board has its real size. Two neighboring objects show the same size.
+
+**If it fails:** Bricks like loaves → wrong factor. Stretched in one direction → use both axes. Different from object to object → a scale is not applied. The repeat becomes visible → `material-textures`.
+
+Poly Haven's textures, models and HDRIs are CC0 and free on its website. Its Blender add-on, which sets this size for you, is sold (code GPL-3.0). It measures the average area, so it also needs UVs in proportion.

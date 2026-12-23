@@ -105,6 +105,24 @@ The 2.5.0 pass added no files (the bundle remains at 50) and added six catalog e
 
 Five catalog entries point to new anchors in `references/materials.md`; no skill files were added (still 50 files / 50 catalog entries). Full replay: `docs/evidence/retrieval-2.6.0.json` (entry 684 body / 1,255 full tokens, path-dependent by a few tokens). Deterministic CLI stdout (`o200k_base`): `find -- 'Welche Textur Maps nutzt ein Spiel?'` 751, `'PBR Maps und Channel Packing'` 751, `'Normal Map backen'` 696, `'Specular Map aus Roughness'` 696, `'Dirt Map erzeugen'` 703, `'Kantenabnutzung an bemaltem Metall'` 703, `'Parallax Shader im Spiel'` 616, `'Beispiel PBR Textur'` 577. `section` outputs are 611–785 tokens. Not model billing or cache data.
 
+## 3.2.0 — outside models, places and web viewers
+
+Measured with `python3 tools/replay_lookup.py --base 4000e55` (3.1.0) and 381 questions; the last two groups are new and come from a second agent that saw neither the index nor the sections.
+
+| Questions | 3.1.0 | 3.2.0 |
+|---|---|---|
+| 46 on topics that 3.0 had: accepted topic first / among three | 27 / 31 | 25 / 31 |
+| 17 on the topics of 3.1: first / among three | 9 / 10 | 8 / 10 |
+| 75 everyday ones by a reviewer, 38 answerable: first / among three | 25 / 29 | 25 / 29 |
+| 50 aimed at the phrases of 3.1, 23 answerable: first / among three | 22 / 22 | 21 / 22 |
+| 64 on the topics of 3.2: first / among three | 0 / 0 | 55 / 64 |
+| 40 everyday ones, 10 answerable: first / among three | 6 / 7 | 6 / 9 |
+| all 381, with 73 general and 16 unrelated ones: opened a wrong section | 16 | 11 |
+
+Before phrases were added for the misses, the 64 questions gave 46 / 55 and four wrong sections, all older ones. Take that as the figure for unknown wording. All 1,528 phrases of 3.1 open the same topic as before. The 11 wrong sections come from phrases that 3.0 already had.
+
+The 32 queries in [the scan tests](../tests/test_scan_workflow.py) return 232–499 tokens (median 390). Entry content 547 → 566 tokens. A list of suggestions costs 36–85 tokens (median 60, 263 replies).
+
 ## 3.1.0 — shots, and wording the index does not know
 
 Counts use `o200k_base` with tiktoken 0.12.0 against `b636d5d` (3.0.0). Entry content 504 → 547 tokens, full `skill_view` reply 1,073 → 1,117 (the install path shifts this by a few tokens). The older route cases kept their size; every count is in the [replay](evidence/retrieval-3.1.0.json). The 26 queries in [the shot tests](../tests/test_shot_workflow.py) return 312–522 tokens (median 385).

@@ -7,6 +7,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Geometry Nodes: from one element to a system](#chapter-geometry-nodes)
 - [Curves, instances and space that must stay empty](#chapter-spacing-field-study)
 - [Build the walk before the skyline](#chapter-city-and-nextgen)
+- Rooms and places: [furnish and walk](#room-walk) · [Gaussian splats](#splat-scene) · [real terrain](#real-terrain) · [limits of a panorama](#panorama-world) · [stable random placement](#stable-seeds)
 
 <a name="central-swiss-1500"></a>
 
@@ -234,3 +235,74 @@ There is no **next-gen button**. A sampling strategy, a temporal upscaler and a 
 [424] https://dev.epicgames.com/documentation/en-us/unreal-engine/temporal-super-resolution-in-unreal-engine — Temporal Super Resolution in Unreal Engine | Unreal Engine 5.9 Documentation | Epic Developer Community
 [425] https://www.access-board.gov/ada/guides/chapter-4-accessible-routes — Chapter 4: Accessible Routes
 [428] https://developer.blender.org/docs/release_notes/5.0/color_management — Color Management - Blender Developer Documentation
+
+<a name="room-walk"></a>
+## Furnish a room that people can walk through
+
+**Action:** List room, door and every piece with its footprint. Place large pieces first, storage against the walls, small things last. After *each* piece test whether a person 60 cm wide still gets from the door to everything:
+
+1. Lay a 5 cm grid over the floor.
+2. Block every cell closer than 30 cm to a wall or a piece. Leave the doorway open.
+3. Flood the free cells from the door. Every piece needs a flooded cell within 40 cm.
+
+If a place fails, try another one. For 200 random rooms of 5 × 4 m with eight pieces, testing only for overlap left one usable room. With the walk test 186 were complete and usable; with small pieces first only 39.
+
+Then design by eye: seats face what people look at, groups share an edge, one deliberate exception breaks the row.
+
+**Pass:** Everything is reached, doors and drawers open, a figure at scale can sit down and stand up, and the camera has a free path.
+
+**If it fails:** No place left → remove a piece or enlarge the room; do not shrink the person. Things hover or sink → drop them onto the surface below. It looks like a warehouse → fewer pieces along the walls, one clear center. The order from large to small is also how Infinigen Indoors (BSD-3-Clause) solves rooms; test and numbers are the workshop's.
+
+<a name="splat-scene"></a>
+## Use a Gaussian splat scan as a backdrop
+
+**Action:** Blender 5.3 imports splats as a point cloud and renders them in Cycles and EEVEE; older versions show only loose points. Clean the scan first, for example with SuperSplat in the browser: crop it and remove floaters. Then:
+
+- **Format:** PLY or SPZ. Compressed PLY did not load in 5.3.1, nor did one SPZ 4 file without spherical harmonics; saved as SPZ 3 it did.
+- **Axes:** most PLY scans stand upright with *Forward Z* and *Up −Y*. SPZ is turned on import.
+- **Color:** set the view transform to *Standard*. A trained value of 0.80 stays 0.80; with AgX it became 0.74.
+- **Size:** scale and turn the *object* and leave it unapplied. *Apply* moves the centers, but every splat keeps its old size and direction; Blender lists this as a known limit.
+- **Light:** it is part of the scan. Lamps do not shade splats and no shadow darkens them, although splats throw shadows on meshes. To stand an object on captured ground, render the splats alone. Render object and shadow catcher on transparent film with the splats hidden, and lay that over the first picture. In one render the catcher cut the splats out. A *Diffuse BSDF* fed by the attribute `radiance` instead of *Emission* does let shadows fall on splats, but in our test the ground turned far too dark.
+
+**Pass:** Along the whole camera path there are no needles, holes or fog. The direction of the added shadow matches the capture. The original file is kept: Blender cannot export splats yet; PLY came out empty.
+
+**If it fails:** It falls apart → the camera leaves the captured path; shorten the move or cover the spot with a mesh. New light, collision or edits are needed → build a mesh (`photo-scan`).
+
+<a name="real-terrain"></a>
+## Real terrain: start near zero and keep the heights true
+
+**Action:** Download heights in a UTM zone or the national grid. Choose an origin near the middle, write it down and subtract it *before* you create vertices. Blender stores positions in single precision: a 10 cm grid was wrong by 2.5 cm at 1,000 km from the origin. At 2,600 km, as with Swiss coordinates, its points collapsed onto steps of 25 cm.
+
+Avoid *Web Mercator* (EPSG:3857), the projection of web maps. It stretches the ground by `1 / cos(latitude)`: 1.34 in Rome, 1.47 at Mount Pilatus, 1.64 in Berlin, 1.99 in Oslo. At Pilatus a 1,000 m peak then looks 680 m high. If there is nothing else, scale X and Y by `cos(latitude)`.
+
+BlenderGIS (GPL-3.0) loaded an ASCII height grid in 4.5.18 and 5.3.1. It moves the terrain near zero and keeps the offset as `crs x` and `crs y` in the scene properties. It offers only Web Mercator and WGS 84 at first; add your projection in its preferences.
+
+**Pass:** Distance *and* height difference between two landmarks match the map. At eye level the ground shows no steps. Source and license of the data are noted.
+
+**If it fails:** Steps or a trembling surface → too far from the origin. Flat mountains → projection. Pits thousands of meters deep → "no data" values such as −9999; remove those points. Soft ridges close to the camera → the grid is too coarse; add modeled rocks instead of subdividing.
+
+<a name="panorama-world"></a>
+## How far may the camera leave a panorama?
+
+**Action:** A 360° picture is right only at its center. Work out the error before you plan the move:
+
+`shift in pixels = focal length / sensor width × image width × camera travel / distance`
+
+At 35 mm and 1,920 px, 10 cm of travel shift an object 5 m away by 37 px, one 100 m away by 2 px. Cycles renders gave the same values. So build what is near as geometry and let the panorama begin where the shift stays below a pixel or two. HunyuanWorld 1.0 splits its panoramas into sky and layers of depth for the same reason; its license is not valid in the EU, the UK and South Korea.
+
+For a panorama from your own scene use a *Panoramic*, *Equirectangular* camera with rotation 90°, 0°, −90°. As world texture it then fits without a turn.
+
+**Pass:** At the widest point of the move nothing slides between real ground and painted ground.
+
+**If it fails:** The floor slides → model it as far as the formula asks. A longer lens makes the shift larger, not smaller. A visible border → hide it behind a wall, a hedge or a ridge. Light and shadow disagree → turn the key light to the sun in the panorama.
+
+<a name="stable-seeds"></a>
+## Change one tree without moving the forest
+
+**Action:** In a script give every object its own random generator, seeded with its name: `random.Random(f'forest:{name}')`. With one shared generator, one additional tree moved seven of twelve others; with one per name, none. Loop over `sorted(...)`: the order of a Python set changes from one start to the next. Do not seed with `hash(name)`, it changes too.
+
+In Geometry Nodes drive size, turn and variant from a stable *ID*, not from the index.
+
+**Pass:** Two fresh Blender starts give the same positions. Add, remove or rename one object: only that one changes.
+
+**If it fails:** Everything still moves → something else draws from the same generator, or a loop has no fixed order; print the first name that differs. Compare rounded positions within one Blender version; the last digits may differ between builds. A favorite picture cannot be rebuilt → save seed, Blender version and script next to the render.

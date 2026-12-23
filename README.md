@@ -76,6 +76,17 @@ python3 scripts/workshop.py section read-timing         # give the viewer one th
 
 If `find` has no exact match, it now lists up to three close topics instead of stopping. Open the fitting one with `section ID`.
 
+### Generated, scanned and downloaded models
+
+```sh
+python3 scripts/workshop.py intake model.glb            # hidden faults, each with a position; also .gltf .obj .fbx .blend
+python3 scripts/workshop.py section mesh-rebuild        # new topology without losing the look
+python3 scripts/workshop.py find -- 'sleeve stays behind when the arm bends'
+python3 scripts/workshop.py section web-viewer          # why the same GLB looks different in three.js or Babylon.js
+```
+
+`intake` opens the file in a separate Blender process and changes nothing. It names open rims, doubled surfaces, hidden shells, crumbs, transparency that is not connected and vertices that follow no bone. It cannot tell whether the model looks right. Further topics cover photo scans, Gaussian splats, real terrain, panoramas, rooms people can walk through, solved cameras and focus in a mirror. See [what was measured, with which version, and the sources](docs/outside-assets.md).
+
 ### What's included
 
 - A [workshop library](skills/blender-workshop/references/workshop-index.md) with workflows for modeling, texturing and UVs, Geometry Nodes, animation, rigging, rendering, and delivery.

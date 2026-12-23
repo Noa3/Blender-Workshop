@@ -67,3 +67,7 @@ Game map inventory and channel packing (base color, normal, roughness, metallic,
 ### 3.1.0 — Shots and moving surfaces (partial)
 
 Readable timing, expression switches, boiling lines, beats, cuts, layered 2.5D, control passes, interpolation, face capture, rig resizing and surface checks are searchable. Next: feed one Blender depth pass to a real video model and compare it with the playblast, try `read-timing` with a person who has not seen the shot, and render the smaller `strain` reports. See `docs/shot-workflow.md`.
+
+### 3.2.0 — Outside models, places and web viewers (partial)
+
+Mesh intake and rebuild, image-to-3D and photo scans, painted light, real texture size, skipped weights, furnished rooms, splats, terrain, panoramas, stable seeds, solved cameras, live sessions, mirror focus and web viewers are searchable. Next: run one generator and one photo reconstruction end to end, load a captured splat scene instead of synthetic ones, and compare the web page on a phone. See `docs/outside-assets.md`.

@@ -24,6 +24,12 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **Shots:** [Readable timing](motion.md#read-timing) · [Expression switch](motion.md#expression-switch) · [Boiling lines](motion.md#line-boil) · [Beats on markers](motion.md#beat-map) · [Motion across a cut](production.md#cut-match) · [Layered 2.5D](production.md#layered-cutout) · [Control passes for video models](production.md#video-control-pass) · [Interpolate or upscale](production.md#interpolate-upscale)
 
+**Outside models and scans:** [Check before editing](modeling.md#mesh-intake) · [New topology, same look](modeling.md#mesh-rebuild) · [Image to 3D](modeling.md#ai-3d-models) · [Scan from photos](modeling.md#photo-scan) · [Painted light and dead channels](materials.md#generated-textures) · [Real size of a tiling texture](materials.md#texture-real-size) · [Parts without weights](deformation.md#skipped-weights)
+
+**Rooms, places and backdrops:** [Furnish and walk](spaces.md#room-walk) · [Gaussian splats](spaces.md#splat-scene) · [Real terrain](spaces.md#real-terrain) · [Limits of a panorama](spaces.md#panorama-world) · [Stable random placement](spaces.md#stable-seeds)
+
+**Camera, web and live work:** [Solved camera](production.md#solved-camera) · [Focus in a mirror](lighting.md#mirror-focus) · [Match a web viewer](game-assets.md#web-viewer) · [The open Blender through MCP](production.md#live-blender)
+
 **Avatar from drawings:** [Fit the skull](figure-workflows.md#avatar-build) · [Check the mouth in profile](figure-workflows.md#avatar-turn) · [Build a lock of hair](figure-workflows.md#avatar-hair) · [Stage a reaction](figure-workflows.md#avatar-acting)
 
 **[Modeling and made objects](modeling.md):** [Choose a modeling tool by the failure it solves](modeling.md#chapter-tool-and-style-decisions) · [Form, topology, UVs and baking](modeling.md#chapter-modeling) · [Build and check a functional mesh](modeling.md#chapter-modeling-checks) · [Manufactured objects, miniatures and soft goods](modeling.md#chapter-made-objects) · [A quality brief you can test](modeling.md#chapter-quality-brief)

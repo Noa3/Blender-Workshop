@@ -12,6 +12,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Target, render, critic: a gated loop with honest exits](#critic-loop)
 - [Blender versions: probe the build, then follow its branch](#version-compat)
 - Shots: [motion across a cut](#cut-match) · [layered 2.5D](#layered-cutout) · [control passes for video models](#video-control-pass) · [interpolate or upscale](#interpolate-upscale)
+- Cameras and agents: [solved camera](#solved-camera) · [the open Blender through MCP](#live-blender)
 
 <a name="manga-ink"></a>
 
@@ -299,3 +300,49 @@ Leave animation on twos or threes alone. Interpolation invents drawings between 
 **Pass:** The last frame before and the first after every cut are clean. The count is right: N frames at factor m become m × (N − 1) + 1. Sound still ends with the picture. At 100% a line-art close-up keeps its line width, and flat color gains no texture.
 
 **If it fails:** Ghosts at a cut → split there. Ghosts around hands or hair → render that shot at the higher rate. Lines swell or eyes change → use a model made for drawings, lower the factor or render larger. Flicker appears only after upscaling → compare still areas in neighboring frames and scale the clean plate once.
+
+<a name="solved-camera"></a>
+## Place a solved camera from COLMAP, VGGT or nerfstudio
+
+**Action:** Find out which way the matrix goes and which axes it uses.
+
+| Source | Matrix | Camera axes |
+|---|---|---|
+| COLMAP, VGGT | world to camera | x right, y down, z forward |
+| nerfstudio, Blender | camera to world | x right, y up, view along −z |
+
+For the first row, with the intrinsics `K` of an undistorted image of W × H pixels:
+
+```python
+from mathutils import Matrix
+scene.render.resolution_x, scene.render.resolution_y = W, H
+cam.data.sensor_fit = 'HORIZONTAL'
+cam.data.lens = K[0][0] * cam.data.sensor_width / W
+cam.data.shift_x, cam.data.shift_y = (W / 2 - K[0][2]) / W, (K[1][2] - H / 2) / W
+flip = Matrix.Diagonal((1, -1, -1, 1))
+cam.matrix_world = Matrix((*world_to_camera, (0, 0, 0, 1))).inverted() @ flip
+```
+
+Five test cameras were at most 0.0005 px off. With sensor fit *Auto* a portrait picture was 535 px off. If `K[1][1]` differs from `K[0][0]`, set the pixel aspect too and multiply `shift_y` by aspect Y / aspect X.
+
+VGGT shrinks pictures to a width of 518 px: scale `K` back. nerfstudio moves and scales the scene for training; the values are in `dataparser_transforms.json`. The scale of all three is arbitrary: fix it with one known distance.
+
+**Pass:** Three known points far apart sit on the picture in the first, middle and last frame. A cube on the ground stays where it is.
+
+**If it fails:** The camera looks backwards → the axis flip is missing or applied twice. Right in the center, wrong at the edge → lens distortion; undistort the pictures. It slides with time → first frame or frame rate.
+
+<a name="live-blender"></a>
+## Work in the open Blender through an MCP bridge
+
+**Action:** Use a bridge when a person is watching or points at things for you. Use `blender -b` for builds, renders and checks that must give the same result twice. A bridge such as MCP for Blender runs any Python in the open file, so save a numbered copy first.
+
+1. Read the scene before touching it: names, units, frame, selection.
+2. Make one visible change per call, then look at a picture from the delivery camera.
+3. Read the result back: the object exists, has the right size and material. "Success" only means that the code ran.
+4. Save, then run the workshop checks on the saved file.
+
+MCP for Blender sends usage data without content unless `DISABLE_TELEMETRY=true` is set. Some of its generators and its render farm cost money: ask before the first paid call.
+
+**Pass:** The saved file opened in a fresh Blender shows the same state. The person can follow and undo every step.
+
+**If it fails:** The call runs into a time limit → split it or render in the background. No connection → start the server in the add-on's panel. Objects pile up under names like `Cube.014` → look for the existing object by name before creating one. Taken from the project's documentation (version of 21 December 2026, GPL-3.0); it was not run for this section.

@@ -79,7 +79,7 @@ def check_install(skill, output):
     if byte_map(installed) != source:
         raise RuntimeError('The installed bytes differ from the snapshot.')
     entry = load()
-    require('version: 3.1.0', entry['content'])
+    require('version: 3.2.0', entry['content'])
     require('Section: human-reference-fit', call('find', '--', 'fit body to photos'))
     require('Section: garment-layers', call('find', '--', 'Jacke über Hemd'))
     require('Already read: garment-motion-check.', call('find', '--seen', 'garment-motion-check',
@@ -98,7 +98,7 @@ def check_install(skill, output):
     require('MIRROR_SEAM', call('section', 'mirror-seam-check'))
     require('hoof contact', call('subject', 'horse'))
     require('blender', load('references/library/creator-notes.md')['content'].casefold())
-    archive = output / 'Blender-Workshop-3.1.0-skill.zip'
+    archive = output / 'Blender-Workshop-3.2.0-skill.zip'
     with ZipFile(archive, mode='x', compression=ZIP_DEFLATED, compresslevel=9) as zipped:
         for rel, data in source.items():
             info = ZipInfo(f'{NAME}/{rel}', date_time=(1980, 1, 1, 0, 0, 0))

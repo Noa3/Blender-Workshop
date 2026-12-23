@@ -5,6 +5,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [MakeHuman: move the ankle without repainting the foot](#chapter-makehuman-morphs)
 - [Three changes of volume: what moves, and what stays put](#chapter-volume-deformations)
 - [Turn a figure reference into a test](#chapter-creator-techniques)
+- [Automatic weights leave a sleeve or button behind](#skipped-weights)
 
 <a name="chapter-makehuman-morphs"></a>
 
@@ -175,3 +176,21 @@ For an edit that seems to create a second contour, compare a hard cut and a shor
 [484] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/hair/utility/attach_hair_curves_to_surface.html — Attach Hair Curves to Surface - Blender 4.5 LTS Manual
 [487] https://docs.blender.org/manual/en/4.5/modeling/geometry_nodes/curve/operations/deform_curves_on_surface.html — Deform Curves on Surface Node
 [516] https://creators.vrchat.com/avatars/avatar-performance-ranking-system — Performance Ranks | VRChat Creation
+
+<a name="skipped-weights"></a>
+## Automatic weights leave a sleeve or button behind
+
+**Action:** *With Automatic Weights* can finish without an error while whole parts have no weight. Save the rigged file and run `python3 scripts/workshop.py intake figure.blend`: it says how many vertices follow no bone, and where. In our test a sleeve and a button on the outside of an arm got nothing.
+
+For cloth that follows the body, weight a closed copy and transfer:
+
+1. Duplicate the figure with its clothes, join the copy and run *Voxel Remesh*, so that everything becomes one skin.
+2. Parent this copy to the armature with automatic weights.
+3. On the original add *Data Transfer*: source is the copy, *Vertex Data ▸ Vertex Groups*, mapping *Nearest Face Interpolated*. Press *Generate Data Layers* and apply.
+4. Delete the copy. Normalize the weights; for games limit them to four bones.
+
+All 1,496 vertices of the test had weights afterwards, with sums between 0.98 and 1. A button or buckle gets one bone with weight 1 instead, so that it stays hard.
+
+**Pass:** `intake` finds no vertex without a bone. Bend every joint to its limit: nothing stays behind and hard parts keep their shape. Then check the clip with `strain`.
+
+**If it fails:** "Failed to find solution for one or more bones" and nothing has weights → look for broken geometry; one vertex without a valid position was enough, and `intake` names it. Fine in Blender, left behind in the engine → glTF ties such vertices to an extra joint, `neutral_bone`. Repair the weights, do not just delete the joint. Bones sit in the wrong place → move them before weighting. UniRig (MIT) can propose skeleton and weights; its authors advise correcting the skeleton first and point to SkinTokens as successor. Neither was run here.
