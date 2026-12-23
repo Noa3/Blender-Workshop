@@ -107,21 +107,26 @@ Five catalog entries point to new anchors in `references/materials.md`; no skill
 
 ## 3.2.0 — outside models, places and web viewers
 
-Measured with `python3 tools/replay_lookup.py --base 4000e55` (3.1.0) and 381 questions; the last two groups are new and come from a second agent that saw neither the index nor the sections.
+Measured with `python3 tools/replay_lookup.py --base 4000e55` (3.1.0) and 551 questions. Nobody who wrote a question had seen the index, except for the author's own groups and the ones marked *aimed*.
 
 | Questions | 3.1.0 | 3.2.0 |
 |---|---|---|
 | 46 on topics that 3.0 had: accepted topic first / among three | 27 / 31 | 25 / 31 |
 | 17 on the topics of 3.1: first / among three | 9 / 10 | 8 / 10 |
-| 75 everyday ones by a reviewer, 38 answerable: first / among three | 25 / 29 | 25 / 29 |
+| 75 everyday ones by a reviewer of 3.1, 38 answerable: first / among three | 25 / 29 | 25 / 29 |
 | 50 aimed at the phrases of 3.1, 23 answerable: first / among three | 22 / 22 | 21 / 22 |
-| 64 on the topics of 3.2: first / among three | 0 / 0 | 55 / 64 |
-| 40 everyday ones, 10 answerable: first / among three | 6 / 7 | 6 / 9 |
-| all 381, with 73 general and 16 unrelated ones: opened a wrong section | 16 | 11 |
+| 40 everyday ones by an agent, 10 answerable: first / among three | 6 / 7 | 6 / 9 |
+| 64 on the topics of 3.2, by the same agent: first / among three | 0 / 0 | 58 / 64 |
+| 60 by a reviewer of 3.2, 29 answerable: first / among three | 6 / 6 | 24 / 29 |
+| 80 by a second agent, 56 answerable: first / among three | 2 / 2 | 53 / 54 |
+| 30 aimed at the phrases of 3.2: opened a wrong section | 4 | 13 |
+| the other 521, with 73 general and 16 unrelated ones: opened a wrong section | 26 | 16 |
 
-Before phrases were added for the misses, the 64 questions gave 46 / 55 and four wrong sections, all older ones. Take that as the figure for unknown wording. All 1,528 phrases of 3.1 open the same topic as before. The 11 wrong sections come from phrases that 3.0 already had.
+**Unknown wording scores lower than the table.** Every group was used to improve the phrases once it had been measured. At first sight the 64 questions gave 46 / 55. The 80 came last: of their 48 on the new topics 39 had the right topic first and 41 among three, and five opened another section. The 32 on neighboring subjects opened none of the new topics.
 
-The 32 queries in [the scan tests](../tests/test_scan_workflow.py) return 232–499 tokens (median 390). Entry content 547 → 566 tokens. A list of suggestions costs 36–85 tokens (median 60, 263 replies).
+The reviewer's 30 aimed questions first opened 25 wrong sections. Phrases such as *camera matrix* or *mountains too flat* are hints now and only suggest. *Photogrammetry* or *Meshroom* still open their section, because a search with such a word nearly always means that topic; a question about Meshroom in the text of a logo gets the wrong answer. All 1,528 phrases of 3.1 open the same topic as before.
+
+The 32 queries in [the scan tests](../tests/test_scan_workflow.py) return 300–617 tokens (median 437), counted over the whole reply. Entry content 547 → 566 tokens. A list of suggestions costs 36–83 tokens (median 59, 383 replies).
 
 ## 3.1.0 — shots, and wording the index does not know
 

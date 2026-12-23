@@ -10,7 +10,7 @@ For a character use [the production sequence](figure-workflows.md#avatar-product
 
 For moving characters and shots, `strain scene.blend Skirt` finds [stretched or collapsed surface and abrupt frames](figure-workflows.md#pose-strain), `cuts scene.blend Hero` compares [direction and speed across camera cuts](production.md#cut-match), and `grid drawing.png --out drawing-grid.png` prints [source-pixel coordinates](figure-workflows.md#avatar-grid) for `fit`. Exit 0 means nothing was flagged, 1 means look at the reported place, 2 means the check could not run and says why.
 
-For a generated, scanned or downloaded model, `intake model.glb` names [open rims, hidden shells, crumbs, unused transparency and vertices without a bone](modeling.md#mesh-intake) with their positions. It also reads .gltf, .obj, .fbx and .blend, uses the same exit codes and changes nothing. A model file can carry anything its author put in; use files from people you trust.
+For a generated, scanned or downloaded model, `intake model.glb` names [open rims, hidden shells, crumbs, unused transparency and vertices without a bone](modeling.md#mesh-intake) and says where to look. It reads the stored meshes without modifiers. It also reads .gltf, .obj, .fbx and .blend, uses the same exit codes and changes nothing. A model file can carry anything its author put in; use files from people you trust.
 
 ```sh
 python3 scripts/workshop.py find -- 'Schatten springt beim Kopfdrehen'

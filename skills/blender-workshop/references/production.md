@@ -311,21 +311,26 @@ Leave animation on twos or threes alone. Interpolation invents drawings between 
 | COLMAP, VGGT | world to camera | x right, y down, z forward |
 | nerfstudio, Blender | camera to world | x right, y up, view along −z |
 
-For the first row, with the intrinsics `K` of an undistorted image of W × H pixels:
+For the first row, with the 3 × 4 matrix and the intrinsics `K` of an undistorted picture of W × H pixels:
 
 ```python
 from mathutils import Matrix
-scene.render.resolution_x, scene.render.resolution_y = W, H
-cam.data.sensor_fit = 'HORIZONTAL'
-cam.data.lens = K[0][0] * cam.data.sensor_width / W
-cam.data.shift_x, cam.data.shift_y = (W / 2 - K[0][2]) / W, (K[1][2] - H / 2) / W
+fx, fy, cx, cy = K[0][0], K[1][1], K[0][2], K[1][2]
+r = scene.render
+r.resolution_x, r.resolution_y, r.resolution_percentage = W, H, 100
+r.pixel_aspect_x, r.pixel_aspect_y = max(1, fy / fx), max(1, fx / fy)
+cam.data.type, cam.data.sensor_fit = 'PERSP', 'HORIZONTAL'
+cam.data.lens = fx * cam.data.sensor_width / W
+cam.data.shift_x, cam.data.shift_y = (W / 2 - cx) / W, (cy - H / 2) / W * fx / fy
 flip = Matrix.Diagonal((1, -1, -1, 1))
 cam.matrix_world = Matrix((*world_to_camera, (0, 0, 0, 1))).inverted() @ flip
 ```
 
-Five test cameras were at most 0.0005 px off. With sensor fit *Auto* a portrait picture was 535 px off. If `K[1][1]` differs from `K[0][0]`, set the pixel aspect too and multiply `shift_y` by aspect Y / aspect X.
+This block was at most 0.0005 px off for five test cameras, two of them with fx ≠ fy. With sensor fit *Auto* a portrait picture was 535 px off.
 
-VGGT shrinks pictures to a width of 518 px: scale `K` back. nerfstudio moves and scales the scene for training; the values are in `dataparser_transforms.json`. The scale of all three is arbitrary: fix it with one known distance.
+- **`K` belongs to the picture the tool worked on.** VGGT resizes to 518 px, rounds the height to a multiple of 14 and can crop or pad. First take crop or padding back out of cx and cy, then scale fx and cx by the width, fy and cy by the height.
+- **nerfstudio moves and scales the scene for training.** Take both values from `dataparser_transforms.json`: divide the position by `scale`, then multiply the pose from the left by the inverse of `transform`.
+- **Pictures alone hold no real size.** Fix it with one known distance.
 
 **Pass:** Three known points far apart sit on the picture in the first, middle and last frame. A cube on the ground stays where it is.
 
@@ -341,8 +346,8 @@ VGGT shrinks pictures to a width of 518 px: scale `K` back. nerfstudio moves and
 3. Read the result back: the object exists, has the right size and material. "Success" only means that the code ran.
 4. Save, then run the workshop checks on the saved file.
 
-MCP for Blender sends usage data without content unless `DISABLE_TELEMETRY=true` is set. Some of its generators and its render farm cost money: ask before the first paid call.
+What MCP for Blender sends: by default an anonymous record of tool names, success, duration, versions and operating system. `DISABLE_TELEMETRY=true` stops it. Prompts, code and screenshots follow only after someone opts in, and may then train AI models. `BLENDER_MCP_SAFE_MODE=1` blocks scripts that touch files, other programs or the network. Some generators and the cloud render cost money: ask before the first paid call and before a scene or picture goes to another company, even for free.
 
-**Pass:** The saved file opened in a fresh Blender shows the same state. The person can follow and undo every step.
+**Pass:** The saved file opened in a fresh Blender shows the same state. The person can follow every step, and the numbered copy brings the start back. Uploads and paid jobs cannot be undone.
 
 **If it fails:** The call runs into a time limit → split it or render in the background. No connection → start the server in the add-on's panel. Objects pile up under names like `Cube.014` → look for the existing object by name before creating one. Taken from the project's documentation (version of 21 December 2026, GPL-3.0); it was not run for this section.

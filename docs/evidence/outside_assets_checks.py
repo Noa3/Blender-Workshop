@@ -7,7 +7,9 @@ The splat checks need Blender 5.3 and are skipped on older versions.
 """
 import math
 import os
+from pathlib import Path
 import random
+import re
 import struct
 import tempfile
 
@@ -18,6 +20,7 @@ from mathutils import Matrix, Vector
 import numpy as np
 
 FOLDER = tempfile.TemporaryDirectory()
+CHAPTER = Path(__file__).resolve().parents[2] / 'skills/blender-workshop/references/production.md'
 
 
 def check(condition, message):
@@ -142,12 +145,19 @@ def unwrap(obj):
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def merge(mesh, distance=1e-5):
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=distance)
-    bm.to_mesh(mesh)
-    bm.free()
+def merge(obj, distance=1e-6):
+    """Merge by Distance as a person runs it: the operator in Edit Mode, here with its smallest distance."""
+    pick(obj)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.remove_doubles(threshold=distance)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def corner_normals(mesh):
+    normals = [c.vector.copy() for c in mesh.corner_normals]
+    return {tuple(round(v, 3) for v in (*face.center, *mesh.vertices[mesh.loops[i].vertex_index].co)): normals[i]
+            for face in mesh.polygons for i in face.loop_indices}
 
 
 def gltf_seams():
@@ -166,7 +176,7 @@ def gltf_seams():
         obj = next(o for o in bpy.data.objects if o.type == 'MESH')
         arrived = len(obj.data.vertices), *shape(obj.data)[:2]
         if merged:
-            merge(obj.data)
+            merge(obj)
             check((len(obj.data.vertices), *shape(obj.data)[:2]) == (whole, 0, 1), 'Merging did not restore the body')
         obj.modifiers.new('Less', 'DECIMATE').ratio = .1
         seen[merged] = shape(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh())[:2]
@@ -174,23 +184,89 @@ def gltf_seams():
     print('SEAMS decimated to a tenth: %d open edges in %d parts; merged first: %d in %d' % (*seen[False], *seen[True]))
     check(arrived[0] > whole and arrived[1] > 0 and seen[False][0] > 0 and seen[True] == (0, 1), 'Seams behaved differently')
 
+    # Hard edges: do the stored normals survive the merge? The distance counts in units of the mesh, not of the scene.
+    fresh()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.5, depth=1)
+    obj = bpy.context.object
+    obj.data.polygons.foreach_set('use_smooth', [len(p.vertices) == 4 for p in obj.data.polygons])
+    bpy.ops.export_scene.gltf(filepath=path('edges.glb'), export_format='GLB')
+    bent = {}
+    for way in ('operator', 'bmesh.ops'):
+        fresh()
+        bpy.ops.import_scene.gltf(filepath=path('edges.glb'))
+        obj = next(o for o in bpy.data.objects if o.type == 'MESH')
+        stored = corner_normals(obj.data)
+        if way == 'operator':
+            merge(obj)
+        else:
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+            bm.to_mesh(obj.data)
+            bm.free()
+        check(shape(obj.data)[:2] == (0, 1), 'The cylinder is still open')
+        after = corner_normals(obj.data)
+        check(after.keys() == stored.keys(), 'The corners cannot be compared')
+        bent[way] = max(math.degrees(stored[k].angle(after[k], 0)) for k in stored)
+    print('SEAMS stored normals after merging a hard-edged cylinder: Merge by Distance bends them by %.1f degrees, bmesh.ops.remove_doubles by %.1f' % tuple(bent.values()))
+    check(bent['operator'] < .1 and bent['bmesh.ops'] > 1, 'Merging treats stored normals differently')
+    left = {}
+    for scale in (1, 1000):
+        fresh()
+        mesh = bpy.data.meshes.new('Pair')
+        mesh.from_pydata([(0, 0, 0), (5e-6, 0, 0)], [], [])
+        obj = link('Pair', mesh)
+        obj.scale = (scale,) * 3
+        merge(obj, 1e-5)
+        left[scale] = len(obj.data.vertices)
+    print('SEAMS distance 0.00001 joins two points 5 mm apart on an object scaled by 1000:', left[1000] == 1)
+    check(left == {1: 1, 1000: 1}, 'The merge distance follows the object scale now')
+
 
 def cloth_voxels():
     parts = {}
-    for wall in (0, .01):
+    for case in ('no wall', 'wall as a modifier', 'wall applied'):
         fresh()
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.2, depth=1, end_fill_type='NOTHING')
         obj = bpy.context.object
-        if wall:
+        if case != 'no wall':
             solid = obj.modifiers.new('Wall', 'SOLIDIFY')
-            solid.thickness, solid.offset = wall, 0
-            bpy.ops.object.modifier_apply(modifier='Wall')
+            solid.thickness, solid.offset = .01, 0
+            if case == 'wall applied':
+                bpy.ops.object.modifier_apply(modifier='Wall')
         obj.data.remesh_voxel_size = .02
         bpy.ops.object.voxel_remesh()
-        parts[wall] = shape(obj.data)
-        print('CLOTH open tube, wall %.2f m, voxel 0.02 m: %d parts, volume %.4f m3' % (wall, *parts[wall][1:]))
-    check(parts[0][1] > 1 and abs(parts[0][2]) < 1e-3, 'An open sheet should fall apart')
-    check(parts[.01][1] == 1 and parts[.01][2] > .01, 'A wall should keep it whole')
+        parts[case] = shape(obj.data)
+        print('CLOTH open tube, %s (1 cm), voxel 2 cm: %d parts, volume %.4f m3' % (case, *parts[case][1:]))
+    check(all(parts[case][1] > 1 and abs(parts[case][2]) < 1e-3 for case in ('no wall', 'wall as a modifier')), 'An open sheet should fall apart')
+    check(parts['wall applied'][1] == 1 and parts['wall applied'][2] > .01, 'A wall should keep it whole')
+
+
+def quadriflow():
+    def sheet(bm):
+        bmesh.ops.create_grid(bm, x_segments=24, y_segments=24, size=1)
+
+    def turned(bm):
+        sheet(bm)
+        bmesh.ops.reverse_faces(bm, faces=[f for f in bm.faces if f.index % 3 == 0])
+
+    def fin(bm):
+        sheet(bm)
+        middle = [e for e in bm.edges if all(abs(v.co.y) < 1e-4 for v in e.verts)]
+        for part in bmesh.ops.extrude_edge_only(bm, edges=middle)['geom']:
+            if isinstance(part, bmesh.types.BMVert):
+                part.co.z += .3
+    seen = {}
+    for name, build in (('an open sheet', sheet), ('faces turned the other way', turned), ('three faces on one edge', fin)):
+        fresh()
+        bm = bmesh.new()
+        build(bm)
+        obj = from_bmesh('Sheet', bm)
+        obj.data.uv_layers.new(name='UVMap')
+        pick(obj)
+        seen[name] = bpy.ops.object.quadriflow_remesh(target_faces=225, seed=1) == {'FINISHED'}, len(obj.data.uv_layers)
+        print('QUADRIFLOW %s: %s, %d UV layers left' % (name, 'accepted' if seen[name][0] else 'refused', seen[name][1]))
+    check(list(seen.values()) == [(True, 0), (False, 1), (False, 1)], 'QuadriFlow accepts other meshes now')
 
 
 def bake_extrusion():
@@ -232,7 +308,7 @@ def bake_extrusion():
         wanted = positions(low.data, size)
         inside = ~np.isnan(wanted[..., 0])
         wrong[extrusion] = float((np.linalg.norm(found[inside] - wanted[inside], axis=1) > .03).mean())
-    print('BAKE texels taken from more than 3 cm away on a 1 m figure:',
+    print('BAKE texels that stayed empty or came from more than 3 cm away, 1 m figure, arm 4 cm beside the body:',
           ', '.join('extrusion %g%%: %.1f%%' % (100 * k, 100 * v) for k, v in wrong.items()))
     check(wrong[0] > .5 and max(wrong[.01], wrong[.02], wrong[.03]) < .001 and wrong[.1] > .02, 'Bake extrusion behaved differently')
 
@@ -326,28 +402,18 @@ def skipped_weights():
     check(min(sums) > .95 and max(sums) < 1.001, 'The proxy left vertices without weights')
 
 
-def place(cam, scene, K, world_to_camera, size):
-    """A pinhole camera with OpenCV axes (x right, y down, z forward), pixels counted from the image corner."""
-    (fx, _, cx), (_, fy, cy), _ = K
-    width, height = size
-    r = scene.render
-    r.resolution_x, r.resolution_y, r.resolution_percentage = width, height, 100
-    r.pixel_aspect_x, r.pixel_aspect_y = (1, fx / fy) if fx >= fy else (fy / fx, 1)
-    cam.data.sensor_fit = 'HORIZONTAL'
-    cam.data.lens = fx * cam.data.sensor_width / width
-    cam.data.shift_x = (width / 2 - cx) / width
-    cam.data.shift_y = (cy - height / 2) / width * r.pixel_aspect_y / r.pixel_aspect_x
-    cam.matrix_world = Matrix((*map(list, world_to_camera), (0, 0, 0, 1))).inverted() @ Matrix.Diagonal((1, -1, -1, 1))
-
-
 def solved_camera():
+    """Runs the block printed in the section solved-camera, with OpenCV axes and pixels counted from the image corner."""
+    recipe = re.search(r'<a name="solved-camera"></a>.*?```python\n(.*?)```', CHAPTER.read_text(encoding='utf-8'), re.S)[1]
     scene, rng = fresh(), np.random.default_rng(3)
+    scene.render.resolution_percentage = 50          # a setting the block has to put right
     cam = camera(Matrix())
 
     def error(K, size, fit='HORIZONTAL'):
         turn, _ = np.linalg.qr(rng.normal(size=(3, 3)))
         pose = np.column_stack([turn * np.sign(np.linalg.det(turn)), rng.normal(size=3)])
-        place(cam, scene, K, pose, size)
+        exec(recipe, dict(scene=scene, cam=cam, K=K, world_to_camera=pose.tolist(), W=size[0], H=size[1]))
+        check(scene.render.resolution_percentage == 100, 'The printed block leaves the picture size reduced')
         cam.data.sensor_fit = fit
         bpy.context.view_layer.update()
         worst = 0
@@ -400,6 +466,27 @@ def texture_size():
     print('TILES 4 x 3 m wall, 2 x 2 m texture: scale per axis repeats every %.2f x %.2f m, one shared factor every %.2f x %.2f m' % (*each, *one))
     check(each == [2, 2] and one[0] > 2.3 and one[1] < 1.74, 'Texture scale arithmetic changed')
 
+    # Which way does Box projection turn a picture? Its lines run upwards, along V.
+    runs, upright = {}, Matrix.Rotation(math.radians(90), 4, 'X')
+    for face, turn in (('wall', upright), ('floor', Matrix())):
+        fresh()
+        obj = quad('Face', 2, 2)
+        obj.data.transform(turn)
+        lines = bpy.data.images.new('Lines', 64, 64)
+        lines.pixels = [1 if i % 16 < 2 else 0 for _ in range(64) for i in range(64) for _ in range(4)]
+
+        def boxed(tree):
+            place, picture = tree.nodes.new('ShaderNodeTexCoord'), tree.nodes.new('ShaderNodeTexImage')
+            picture.image, picture.projection, picture.interpolation = lines, 'BOX', 'Closest'
+            tree.links.new(place.outputs['Object'], picture.inputs[0])
+            return picture.outputs[0]
+        emission(obj, boxed)
+        camera(turn @ Matrix.Translation((0, 0, 5)), type='ORTHO', ortho_scale=1.9)
+        seen = render(96, 96, 4)[..., 0]
+        runs[face] = 'along V' if seen.mean(0).std() > seen.mean(1).std() else 'along U'
+    print('TILES Box projection, lines along V of the picture run', runs)
+    check(runs == {'wall': 'along V', 'floor': 'along U'}, 'Box projection turns pictures differently')
+
 
 def stable_seeds():
     names = ['Tree.%03d' % i for i in range(12)]
@@ -414,6 +501,48 @@ def stable_seeds():
     moved = {label: sum(rule(names)[n] != rule(more)[n] for n in names) for label, rule in (('shared', shared), ('own', own))}
     print('SEEDS one tree added: %d of 12 others move with a shared generator, %d with one per name' % (moved['shared'], moved['own']))
     check(moved == {'shared': 7, 'own': 0}, 'Seeding behaved differently')
+
+    # The same question in Geometry Nodes: a random value per ID, before and after one of twelve points is deleted.
+    def values(delete, keep_id):
+        fresh()
+        mesh = bpy.data.meshes.new('Points')
+        mesh.from_pydata([(i, 0, 0) for i in range(12)], [], [])
+        obj = link('Points', mesh)
+        group = bpy.data.node_groups.new('Values', 'GeometryNodeTree')
+        for way in ('INPUT', 'OUTPUT'):
+            group.interface.new_socket('Geometry', in_out=way, socket_type='NodeSocketGeometry')
+        new, wire = group.nodes.new, group.links.new
+        flow = new('NodeGroupInput').outputs[0]
+        if keep_id:
+            named = new('GeometryNodeSetID')
+            wire(new('GeometryNodeInputIndex').outputs[0], named.inputs['ID'])
+            wire(flow, named.inputs[0])
+            flow = named.outputs[0]
+        if delete:
+            gone, equal = new('GeometryNodeDeleteGeometry'), new('FunctionNodeCompare')
+            equal.data_type, equal.operation = 'INT', 'EQUAL'
+            number = [s for s in equal.inputs if s.type == 'INT']
+            number[1].default_value = 4
+            wire(new('GeometryNodeInputIndex').outputs[0], number[0])
+            wire(equal.outputs[0], gone.inputs['Selection'])
+            wire(flow, gone.inputs[0])
+            flow = gone.outputs[0]
+        store, chance = new('GeometryNodeStoreNamedAttribute'), new('FunctionNodeRandomValue')
+        store.inputs['Name'].default_value = 'value'
+        wire(new('GeometryNodeInputID').outputs[0], chance.inputs['ID'])
+        wire(chance.outputs['Value'], next(s for s in store.inputs if s.name == 'Value' and s.enabled))
+        wire(flow, store.inputs[0])
+        wire(store.outputs[0], new('NodeGroupOutput').inputs[0])
+        obj.modifiers.new('Values', 'NODES').node_group = group
+        shown = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        return {round(v.co.x): shown.attributes['value'].data[v.index].value for v in shown.vertices}
+    moved = {}
+    for keep_id in (False, True):
+        whole, less = values(False, keep_id), values(True, keep_id)
+        check(len(whole) == 12 and len(less) == 11 and len(set(whole.values())) == 12, 'The node group is wired wrongly')
+        moved[keep_id] = sum(whole[x] != less[x] for x in less)
+    print('SEEDS Geometry Nodes, one point deleted: %d of 11 others change without an ID, %d with Set ID before it' % (moved[False], moved[True]))
+    check(moved == {False: 7, True: 0}, 'The ID node behaves differently')
 
 
 def mirror_focus():
@@ -446,38 +575,40 @@ def mirror_focus():
 
 
 def panorama_shift():
-    lens, width, upright = 35, 1920, Matrix.Rotation(math.radians(90), 4, 'X')
+    width, upright = 1920, Matrix.Rotation(math.radians(90), 4, 'X')
 
-    def ball(distance):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=.006 * distance, location=(0, distance, 0))
+    def ball(side, depth):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.006 * depth, location=(side, depth, 0))
         emission(bpy.context.object)
 
     def middle(pixels):
         row = pixels[..., 0].sum(0)
         return float((row * (np.arange(len(row)) + .5)).sum() / row.sum())
-    for distance in (5, 100):
+    for side, depth, lens, moves in ((0, 5, 35, ((0, 0), (.1, 0))), (0, 100, 35, ((0, 0), (.1, 0))), (3, 4, 20, ((.1, 0), (0, .1)))):
         fresh()
-        ball(distance)
+        ball(side, depth)
         # Looking along +X makes the picture fit the world without a rotation.
         cam = camera(Matrix.Rotation(math.radians(-90), 4, 'Z') @ upright, type='PANO')
         holder = cam.data if hasattr(cam.data, 'panorama_type') else cam.data.cycles
         holder.panorama_type = 'EQUIRECTANGULAR'
         render(8192, 4096, 4)
         os.replace(path('render.exr'), path('panorama.exr'))
-        for travel in (0, .1):
+        for right, ahead in moves:
             fresh()
-            ball(distance)
-            camera(Matrix.Translation((travel, 0, 0)) @ upright, lens=lens)
+            ball(side, depth)
+            camera(Matrix.Translation((right, ahead, 0)) @ upright, lens=lens)
             real = middle(render(width, 270, 16))
             scene = fresh()
             tree = scene.world.node_tree
             picture = tree.nodes.new('ShaderNodeTexEnvironment')
             picture.image = bpy.data.images.load(path('panorama.exr'))
             tree.links.new(picture.outputs[0], background(scene).inputs['Color'])
-            camera(Matrix.Translation((travel, 0, 0)) @ upright, lens=lens)
+            camera(Matrix.Translation((right, ahead, 0)) @ upright, lens=lens)
             shift = abs(middle(render(width, 270, 16)) - real)
-            wanted = lens / 36 * width * travel / distance
-            print('PANORAMA object %3d m away, camera moved %.1f m: %.1f px off, formula %.1f' % (distance, travel, shift, wanted))
+            focal = lens / 36 * width
+            wanted = focal * right / depth if right else focal * side * (1 / (depth - ahead) - 1 / depth)
+            print('PANORAMA %d mm, object %d m to the side and %3d m deep, camera moved %.1f m sideways, %.1f m ahead: %.1f px off, formula %.1f'
+                  % (lens, side, depth, right, ahead, shift, wanted))
             check(abs(shift - wanted) < .3, 'The panorama formula does not hold')
 
 
@@ -539,10 +670,10 @@ def splats():
     layer = render(80, 80)
     joined = layer[..., :3] + before[..., :3] * (1 - layer[..., 3:])
     lit, dark = (1.3, 1.3), (-1, 0)
-    print('SPLATS shadow side / lit side: no catcher %.2f, catcher in the same render: ground alpha %.2f, two layers %.2f' % (
-        mean(alone, *dark)[0] / mean(alone, *lit)[0], mean(together, *lit)[3],
-        joined[38:43, 18:23, 0].mean() / joined[64:69, 64:69, 0].mean()))
-    check(mean(alone, *dark)[0] / mean(alone, *lit)[0] > .95 and mean(together, *lit)[3] < .05, 'Splats now take shadows or show through a catcher')
+    print('SPLATS brightness in the shadow of the square / the same place without the square: %.4f' % (mean(alone, *dark)[0] / mean(before, *dark)[0]))
+    print('SPLATS catcher in the same render: ground alpha %.2f; two layers: shadow / lit ground %.2f' % (
+        mean(together, *lit)[3], joined[38:43, 18:23, 0].mean() / joined[64:69, 64:69, 0].mean()))
+    check(abs(mean(alone, *dark)[0] / mean(before, *dark)[0] - 1) < .001 and mean(together, *lit)[3] < .05, 'Splats now take shadows or show through a catcher')
     check(joined[38:43, 18:23, 0].mean() < .1 * joined[64:69, 64:69, 0].mean(), 'The layered shadow is missing')
 
     # The same ground with a surface shader instead of the default emission.
@@ -584,7 +715,7 @@ def splats():
 if __name__ == '__main__':
     check(bpy.app.background and not bpy.data.filepath, 'Run only in a fresh Blender background process, without a scene file')
     try:
-        for run in (gltf_seams, cloth_voxels, bake_extrusion, skipped_weights, solved_camera, far_from_origin,
+        for run in (gltf_seams, cloth_voxels, quadriflow, bake_extrusion, skipped_weights, solved_camera, far_from_origin,
                     texture_size, stable_seeds, mirror_focus, panorama_shift, splats):
             run()
     finally:

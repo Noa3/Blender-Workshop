@@ -189,8 +189,8 @@ For cloth that follows the body, weight a closed copy and transfer:
 3. On the original add *Data Transfer*: source is the copy, *Vertex Data ▸ Vertex Groups*, mapping *Nearest Face Interpolated*. Press *Generate Data Layers* and apply.
 4. Delete the copy. Normalize the weights; for games limit them to four bones.
 
-All 1,496 vertices of the test had weights afterwards, with sums between 0.98 and 1. A button or buckle gets one bone with weight 1 instead, so that it stays hard.
+All 1,496 vertices of the test had weights afterwards, with sums between 0.98 and 1. A button or buckle stays hard with weight 1 on one bone; remove its vertices from all other groups first.
 
 **Pass:** `intake` finds no vertex without a bone. Bend every joint to its limit: nothing stays behind and hard parts keep their shape. Then check the clip with `strain`.
 
-**If it fails:** "Failed to find solution for one or more bones" and nothing has weights → look for broken geometry; one vertex without a valid position was enough, and `intake` names it. Fine in Blender, left behind in the engine → glTF ties such vertices to an extra joint, `neutral_bone`. Repair the weights, do not just delete the joint. Bones sit in the wrong place → move them before weighting. UniRig (MIT) can propose skeleton and weights; its authors advise correcting the skeleton first and point to SkinTokens as successor. Neither was run here.
+**If it fails:** "Failed to find solution for one or more bones" and nothing has weights → look for broken geometry; one vertex without a valid position was enough, and `intake` counts those. Fine in Blender, left behind in the engine → glTF ties such vertices to an extra joint, `neutral_bone`. Repair the weights, do not just delete the joint. Bones sit in the wrong place → move them before weighting. UniRig (MIT) can propose skeleton and weights; its authors advise correcting the skeleton first and point to SkinTokens as successor. Neither was run here.

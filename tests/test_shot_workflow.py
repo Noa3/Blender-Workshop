@@ -233,6 +233,12 @@ inner.nodes.new('ShaderNodeValue').outputs[0].driver_add('default_value').driver
 outer.nodes.new('GeometryNodeGroup').node_tree = inner
 noded('Nested', outer)
 
+stand_in = group('Stand-in')                               # shows another mesh, so the numbers of its own vertices are gone
+source = stand_in.nodes.new('GeometryNodeObjectInfo')
+source.inputs['Object'].default_value = nod
+stand_in.links.new(source.outputs['Geometry'], next(n for n in stand_in.nodes if n.type == 'GROUP_OUTPUT').inputs[0])
+noded('Elsewhere', stand_in)
+
 taken = halves.copy()                                      # already has an attribute with the name the probe wants
 taken.name, taken.data = 'Taken', halves.data.copy()
 taken.data.attributes.new('workshop_vertex', 'FLOAT', 'POINT')
@@ -344,6 +350,11 @@ class StrainTest(unittest.TestCase):
     def test_collections_and_actions_on_the_way_to_a_driver_do_not_stop_the_probe(self):
         self.assertEqual(self.probe('Bored', '--frames', '1', '2')['blocked'], [])
         self.assertTrue(cli('orbit', self.scene, 'Bored', '--pivot', '0', '0', '0').stdout.startswith('STABLE Bored'))
+
+    def test_vertices_that_cannot_be_followed_are_announced(self):
+        self.assertTrue(self.probe('Nod', '--frames', '1', '2')['numbered'])
+        self.assertFalse(self.probe('Elsewhere', '--frames', '1', '2')['numbered'])
+        self.assertIn('Not checked: whether a modifier swaps', cli('strain', self.scene, 'Elsewhere', '--frames', '1', '2').stdout)
 
     def test_a_swap_in_a_linked_mesh_is_found_and_a_linked_object_is_announced(self):
         scene = Path(self.folder.name) / 'linked.blend'
@@ -465,6 +476,9 @@ for point in list(wave.data)[4:]:                      # 144 of 148 vertices mov
 for frame, value in ((97, 0), (108, 1)):
     wave.value = value
     wave.keyframe_insert('value', frame=frame)
+wall = bpy.data.objects.new('Wall', bpy.data.meshes.new('Wall'))         # fills the picture with every corner outside it
+wall.data.from_pydata([(-90, 1, -90), (90, 1, -90), (90, 1, 90), (-90, 1, 90)], [], [(0, 1, 2, 3)])
+scene.collection.objects.link(wall)
 ball('Lost').location.y = -12                          # behind the orthographic Front camera, on its axis
 for frame, cam in ((1, front), (12, wide), (18, far), (24, behind), (36, follow), (40, follow), (48, push), (72, pull),
                    (97, still), (109, creep), (121, dash), (133, zoom)):
@@ -527,6 +541,9 @@ class CutsTest(unittest.TestCase):
 
     def test_a_densely_meshed_part_does_not_speak_for_the_whole_carrier(self):
         self.assertEqual(self.cuts('Flag', '--at', '102', code=0)[102]['status'], 'HOLD')
+
+    def test_a_surface_that_fills_the_picture_is_not_out_of_frame(self):
+        self.assertEqual(self.cuts('Wall', '--at', '102', code=0)[102]['status'], 'HOLD')
 
     def test_only_cameras_that_were_looked_through_can_block_the_result(self):
         for frame, blocked in (('12', []), ('18', ['Far: lens'])):

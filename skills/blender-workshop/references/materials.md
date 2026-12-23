@@ -440,9 +440,9 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 - **Remove it at the source:** photograph in even light, or use a tool that takes the light out before painting; Hunyuan3D 2 and Stable Fast 3D are built to do so. Otherwise clone from clean areas of the same material.
 - **Channels:** glTF keeps roughness in green and metallic in blue. Both images are *Non-Color*.
 - **One value for everything:** Stable Fast 3D writes a single roughness and a single metallic value. Skin, cloth and buckle need their own: split the material or paint a mask.
-- **Opacity:** TRELLIS.2 exports its GLB as opaque and leaves the alpha in the color image. Connect *Alpha* to the Principled BSDF. `workshop.py intake` reports it as see-through but not connected.
+- **Opacity:** TRELLIS.2 exports its GLB as opaque and leaves the alpha in the color image. Connect *Alpha* to the Principled BSDF. `workshop.py intake` reports this when the image sits directly on *Base Color*. Alpha is for cut-outs such as lace and leaves; glass needs *Transmission*.
 
-**Pass:** With the lamp left and right the shading mirrors. Metal, cloth and skin answer the light differently. Lace, leaves or glass are see-through and nothing else is.
+**Pass:** With the lamp left and right the shading mirrors. Metal, cloth and skin answer the light differently. Lace and leaves are cut out and nothing else is.
 
 **If it fails:** Everything looks like plastic → one roughness for all; compare `metal-plastic`. The whole object sorts wrongly after connecting alpha → give the see-through part its own material. The seam shows after repainting → paint in 3D across it, not on the flat image.
 
@@ -451,9 +451,9 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 
 **Action:** Find out how many meters one repeat covers. Poly Haven shows it on the page of the texture, such as *3m wide* for Brick Wall 001. Apply the object's scale. Then choose one way:
 
-- **Flat face with UVs from 0 to 1:** set the *Mapping* scale to `wall width / texture width` and `wall height / texture height`. A 4 × 3 m wall with a 2 × 2 m texture needs 2 and 1.5. One shared factor stretches the pattern: here a repeat would cover 2.31 × 1.73 m.
-- **Many walls and boxes:** *UV ▸ Cube Projection* with *Cube Size* equal to the texture size. A 4 × 3 m wall and size 2 gave UVs of 2 × 1.5, so *Mapping* stays at 1.
-- **No UVs:** *Object* coordinates and *Box* projection, scale `1 / texture size` on every axis.
+- **Flat face with UVs from 0 to 1:** set the *Mapping* scale to `wall width / texture width` and `wall height / texture height`. A 4 × 3 m wall with a 2 × 2 m texture needs 2 and 1.5. One shared factor cannot be right for both: the one that keeps the area, 1.73, repeats every 2.31 × 1.73 m.
+- **Many walls and boxes:** *UV ▸ Cube Projection* with *Cube Size* equal to the texture size. A 4 × 3 m wall and size 2 gave UVs of 2 × 1.5, so *Mapping* stays at 1. For a texture that is not square take its width as the size and set the *Mapping* scale of Y to `width / height`.
+- **No UVs:** *Object* coordinates and *Box* projection, scale `1 / texture size` on every axis. On floors *Box* turns the picture by 90°; check the direction of boards.
 
 **Pass:** Next to a figure of known height one brick, tile or board has its real size. Two neighboring objects show the same size.
 

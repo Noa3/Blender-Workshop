@@ -109,20 +109,20 @@ Choose industrial manipulator, humanoid service robot, toy, or graphic mecha. Na
 <a name="web-viewer"></a>
 ## Make a three.js or Babylon.js page look like Blender
 
-**Action:** Settle the view transform first. Blender starts with AgX, both viewers with none.
+**Action:** Settle the view transform first. Blender starts with AgX, both viewers with none. The last column is the largest difference on ten flat test colors, in levels of 255, in one desktop browser.
 
-| Blender view | three.js r188 | Babylon.js 9.40 | Largest difference of 255 |
+| Blender view | three.js r188 | Babylon.js 9.40 | three.js / Babylon.js |
 |---|---|---|---|
 | Standard | `NoToneMapping`, its default | its default | 1 / 5 |
 | Khronos PBR Neutral | `NeutralToneMapping` | `TONEMAPPING_KHR_PBR_NEUTRAL` | 6 / 9 |
-| ACES 1.3 | `ACESFilmicToneMapping` | `TONEMAPPING_ACES` | 48 / 11 |
-| AgX | `AgXToneMapping` | not built in | 32 |
+| ACES 1.3 (Blender 5) | `ACESFilmicToneMapping` | `TONEMAPPING_ACES` | 48 / 11 |
+| AgX | `AgXToneMapping` | not built in | 32 / – |
 
-- **Lamps:** export with *Lighting Mode ▸ Unitless*. Sun, point and spot then match within 2%; the default is about 690 times brighter in three.js. In 5.2.6 LTS switch the scene to EEVEE before exporting: with Cycles active a sun of 3 was written as 1.
+- **Lamps:** export with *Punctual Lights* and *Lighting Mode ▸ Unitless*. One sun, point or spot on a matt wall then matched within 2%; with the default mode it was about 690 times too bright in three.js. In 5.2.6 LTS switch the scene to EEVEE before exporting: with Cycles active a sun of 3 was written as 1.
 - **Missing:** area lights, the world and procedural nodes are not exported. Noise on *Roughness* vanished without a warning. Bake it, and rebuild lights in the page.
-- **Camera move:** frame `f` plays at `f / fps`, not `(f - 1) / fps`. A zoom is left out unless you export with animation mode *Scene* and *Export Animation Pointer*. Babylon.js then plays it. three.js keeps the lens fixed: move the camera or set `fov` in code.
+- **Camera move:** export with *Cameras*. Frame `f` plays at `f / fps`, not `(f - 1) / fps`, unless *Set All glTF Animation Starting at 0* is on. For a zoom add *Export Animation Pointer* and animation mode *Scene*; the default *Actions* wrote it only in 5.3.1. Babylon.js then plays it. three.js keeps the lens fixed: move the camera or set `fov` in code.
 - **Effects:** the `postprocessing` package maps tones in its own `ToneMappingEffect`, by default AgX. Leave the renderer at `NoToneMapping` and use half-float buffers.
 
-**Pass:** At the same frame and size, gray, skin and brand color differ by no more than the table says. It also holds on a phone.
+**Pass:** Put patches of gray, skin and your brand color beside the model. At the same frame and size page and render differ by no more than you accept. Repeat it on a phone; we did not test one.
 
-**If it fails:** All white → lamp units. Dull and gray → tone mapping runs twice. Black → only area lights. Exact light in a still page → three-gpu-pathtracer, which knows area lights. Theatre.js offers a camera timeline in the browser, but its public repository has rested since April 2024.
+**If it fails:** All white → lamp units. Dull and gray → tone mapping runs twice. Black → only area lights. A still page needs them → three-gpu-pathtracer supports area lights; compare it with Cycles first. Theatre.js offers a camera timeline in the browser, but its public repository has rested since April 2024.

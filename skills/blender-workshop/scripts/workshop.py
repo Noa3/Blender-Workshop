@@ -149,7 +149,7 @@ def aliases_score(query, key, aliases, symptoms=()):
 
 
 # Words that carry no topic, for the fallback when no listed phrase matches.
-STOP = frozenset('''a an and are as at be but by can do does for from get got has have how i if in into is it its just like
+STOP = frozenset('''3d a an and are as at be but by can do does for from get got has have how i if in into is it its just like
 look looks make makes me my new no not of off on one or our should so than that the their them then there these they this to
 too up use want was we what when where which while who why will with without you your
 aber alle als also am an auf aus bei beim bin bis da damit dann das dass dem den der des die dies diese doch du durch ein
@@ -1237,7 +1237,7 @@ for frame in frames:
 print('WORKSHOP_STRAIN ' + json.dumps(dict(
     object=name, reference='frame ' + rest_frame if rest_frame else 'the rest pose with shape keys muted',
     vertices=len(rest), triangles=len(tris), skipped=int((~good).sum()), size=size, frames=rows, motion=motion,
-    numbered=label is not None, blocked=blocked_drivers(obj))))
+    numbered=visible is not None and bool((visible > 0).all()), linked=label is None, blocked=blocked_drivers(obj))))
 '''
 
 # frame_set applies camera-bound timeline markers, so each side is seen through the camera the edit really uses.
@@ -1272,7 +1272,7 @@ def look(target, frame):
         raise ValueError('Expected a perspective or orthographic camera at frame %d' % frame)
     used.add(scene.camera)
     seen = obj.evaluated_get(graph)
-    points, share = np.zeros((1, 3)), np.ones(1)
+    points, share, tris = np.zeros((1, 3)), np.ones(1), None
     if bone:
         points[0] = (seen.pose.bones[bone].head + seen.pose.bones[bone].tail) / 2
     elif obj.type == 'MESH' and len(seen.data.vertices):
@@ -1283,23 +1283,29 @@ def look(target, frame):
         seen.data.calc_loop_triangles()
         tris = np.empty(len(seen.data.loop_triangles) * 3, dtype=np.int32)
         seen.data.loop_triangles.foreach_get('vertices', tris)
-        a, b, c = (points @ np.array(seen.matrix_world.to_3x3()).T)[tris.reshape(-1, 3)].swapaxes(0, 1)
-        share = np.bincount(tris, np.repeat(np.linalg.norm(np.cross(b - a, c - a), axis=1), 3), len(points))
+        tris = tris.reshape(-1, 3)
+        a, b, c = (points @ np.array(seen.matrix_world.to_3x3()).T)[tris].swapaxes(0, 1)
+        area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
+        share = np.bincount(tris.reshape(-1), np.repeat(area, 3), len(points))
     lens = camera.calc_matrix_camera(graph, x=render.resolution_x, y=render.resolution_y,
                                      scale_x=render.pixel_aspect_x, scale_y=render.pixel_aspect_y)
     clip = np.asarray(lens @ camera.matrix_world.normalized().inverted() @ seen.matrix_world, dtype=np.float64)
     xyzw = np.c_[points, np.ones(len(points))] @ clip.T
-    front = (xyzw[:, 3] > 1e-6) & (xyzw[:, 2] >= -xyzw[:, 3])  # not behind the camera or its near clip plane
     if not np.isfinite(xyzw).all():
         raise ValueError('Non-finite carrier at frame %d' % frame)
+    front = (xyzw[:, 3] > 1e-6) & (xyzw[:, 2] >= -xyzw[:, 3])  # not behind the camera or its near clip plane
+    beyond = np.c_[xyzw[:, :3] < -xyzw[:, 3:], xyzw[:, :3] > xyzw[:, 3:]]  # which of the six sides of the view it misses
+    if tris is not None and area.sum() > 0:  # a face can fill the picture with every corner outside it
+        visible = float(area[~beyond[tris].all(1).any(1)].sum() / area.sum())
+    else:
+        visible = float((~beyond.any(1)).mean())
     if not front.any():
         return dict(camera=scene.camera.name, visible=0.0)
     # Project the centre of the carrier and measure one unit there: a mesh that only turns neither slides nor grows.
     share = share[front] if share[front].sum() > 0 else None  # loose edges have no area
     x, y, _, depth = np.average(xyzw[front], axis=0, weights=share)
     return dict(camera=scene.camera.name, centre=np.array([x / depth * aspect / 2, y / depth / 2]),  # frame heights, +x right, +y up
-                size=float(abs(lens[1][1]) / depth),
-                visible=float((np.abs(xyzw[front, :3]) <= xyzw[front, 3:]).all(1).sum() / len(points)))
+                size=float(abs(lens[1][1]) / depth), visible=visible)
 
 def side(target, first, last):
     if first < scene.frame_start or last > scene.frame_end:
@@ -1455,106 +1461,130 @@ def enclosed(tree, origin, step):
     return count % 2 == 1
 
 
-def hidden_alpha(mesh):
-    for material in mesh.materials:
+def hidden_alpha(obj):
+    slots = np.empty(len(obj.data.polygons), dtype=np.int32)
+    obj.data.polygons.foreach_get('material_index', slots)
+    found = {}
+    for slot in np.unique(slots):
+        material = obj.material_slots[slot].material if slot < len(obj.material_slots) else None
         tree = material and material.node_tree
         for node in tree.nodes if tree else ():
             source = node.type == 'BSDF_PRINCIPLED' and node.inputs['Base Color'].links
             image = source and source[0].from_node.type == 'TEX_IMAGE' and source[0].from_node.image
-            if image and image.channels == 4 and image.size[0] and not node.inputs['Alpha'].links:
+            if image and image.name not in found and image.channels == 4 and image.size[0] and not node.inputs['Alpha'].links:
                 pixels = np.empty(image.size[0] * image.size[1] * 4, dtype=np.float32)
                 image.pixels.foreach_get(pixels)
                 share = float((pixels[3::4] < .9).mean())
                 if share > .001:
-                    return dict(image=image.name, share=share)
+                    found[image.name] = share
+    return [dict(image=name, share=share) for name, share in found.items()]
+
+
+def placeholder(bone):
+    # The glTF exporter ties vertices without weights to an extra root joint with this name.
+    return kind in ('.glb', '.gltf') and bone.name == 'neutral_bone' and not bone.parent and not bone.children
 
 
 def follows(obj):
     rigs = [m.object for m in obj.modifiers if m.type == 'ARMATURE' and m.object and m.use_vertex_groups]
     if not rigs:
         return None
-    # The glTF exporter ties vertices without weights to an extra joint called neutral_bone.
-    bones = {b.name for rig in rigs for b in rig.data.bones if b.use_deform and b.name != 'neutral_bone'}
+    bones = {b.name for rig in rigs for b in rig.data.bones if b.use_deform and not placeholder(b)}
     groups = {g.index for g in obj.vertex_groups if g.name in bones}
     return np.array([sum(g.weight for g in v.groups if g.group in groups) > 1e-4 for v in obj.data.vertices])
 
 
-found = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.data.polygons
-         and not any(c.name == 'glTF_not_exported' for c in o.users_collection) and only in ('', o.name)]
+meshes = {o: [o.matrix_world.copy(), 0] for o in bpy.context.scene.objects if o.type == 'MESH'}
+for one in bpy.context.evaluated_depsgraph_get().object_instances:
+    source = one.object.original if one.is_instance else None  # an object that only a collection or a modifier shows
+    if source and source.type == 'MESH' and (source not in meshes or meshes[source][1]):
+        meshes.setdefault(source, [one.matrix_world.copy(), 0])[1] += 1
+shapes = {b.custom_shape for rig in bpy.data.objects if rig.pose for b in rig.pose.bones}  # drawn instead of bones, not delivered
+found = [(o, *at) for o, at in meshes.items() if o.data.polygons and o not in shapes and only in ('', o.name)]
 if not found:
     raise ValueError('No mesh object named %s' % only if only else 'No mesh with faces in this file')
 rows = []
-for obj in found:
+for obj, matrix, instances in found:
     mesh = obj.data
     raw = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
     mesh.vertices.foreach_get('co', raw)
     raw = raw.reshape(-1, 3)
     broken = ~np.isfinite(raw).all(1)
     raw[broken] = raw[~broken][0] if not broken.all() else 0
-    matrix = np.array(obj.matrix_world, dtype=np.float64)  # single precision flips the volume sign of tiny parts
+    matrix = np.array(matrix, dtype=np.float64)  # single precision flips the volume sign of tiny parts
     if not np.isfinite(matrix).all():
         raise ValueError('Object %s has no valid position, rotation or scale' % obj.name)
     points, joined = np.unique(raw, axis=0, return_inverse=True)  # seam copies share the exact position
     joined = joined.reshape(-1)
     points = points.astype(np.float64) @ matrix[:3, :3].T + matrix[:3, 3]
     mesh.calc_loop_triangles()
-    tris = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
-    mesh.loop_triangles.foreach_get('vertices', tris)
-    tris = tris.reshape(-1, 3)
-    sound = ~broken[tris].any(1)
-    tris = joined[tris[sound] if sound.any() else tris]
+    own = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
+    mesh.loop_triangles.foreach_get('vertices', own)
+    own = own.reshape(-1, 3)
+    sound = ~broken[own].any(1)
+    own = own[sound] if sound.any() else own  # corners as vertices of the file
     if np.linalg.det(matrix[:3, :3]) < 0:
-        tris = tris[:, ::-1]
+        own = own[:, ::-1]
+    tris = joined[own]  # the same corners as positions
     low, high = points[tris].reshape(-1, 3).min(0), points[tris].reshape(-1, 3).max(0)
     size = float((high - low).max()) or 1.0
-    a, b, c = (points[tris[:, i]] - low for i in range(3))
+    near = points - low
+    a, b, c = (near[tris[:, i]] for i in range(3))
     normal = np.cross(b - a, c - a)
     area = np.linalg.norm(normal, axis=1) / 2
     solid = area > size * size * 1e-12
-    pairs = np.sort(np.concatenate([tris[solid][:, [0, 1]], tris[solid][:, [1, 2]], tris[solid][:, [2, 0]]]), axis=1)
-    edges, uses = np.unique(pairs, axis=0, return_counts=True)
-    root = components(len(points), edges)
-    names, part = np.unique(root[tris[:, 0]], return_inverse=True)
+    # Two faces belong together if they share a vertex of the file or a whole edge in space. Shells that only touch stay apart.
+    side = np.sort(np.concatenate([tris[solid][:, pair] for pair in ([0, 1], [1, 2], [2, 0])]), axis=1).astype(np.int64)
+    key, face = side[:, 0] * len(points) + side[:, 1], np.tile(np.flatnonzero(solid), 3)
+    order = np.argsort(key, kind='stable')
+    key, face = key[order], face[order]
+    same = key[1:] == key[:-1]
+    start = np.flatnonzero(np.r_[True, ~same][:len(key)])
+    edges, uses = np.c_[key[start] // len(points), key[start] % len(points)], np.diff(np.r_[start, len(key)])
+    linked = own[solid] if solid.any() else own
+    seams = np.c_[own[face[1:][same], 0], own[face[:-1][same], 0]]
+    root = components(len(mesh.vertices), np.concatenate([linked[:, :2], linked[:, 1:], seams]))
+    names, part = np.unique(root[own[:, 0]], return_inverse=True)
     part = part.reshape(-1)
     share = np.bincount(part, area, len(names))
     share = share / (share.sum() or 1)
-    owner = np.searchsorted(names, root[edges[:, 0]])
+    owner = part[face[start]]
     opened, crowded = (np.bincount(owner[mask], minlength=len(names)) for mask in (uses == 1, uses > 2))
     borders, crowds = (spots(points, edges[mask]) for mask in (uses == 1, uses > 2))
     volume = np.bincount(part, (a * np.cross(b, c)).sum(1) / 6, len(names))
     closed = (opened == 0) & (crowded == 0)
-    main = int(share.argmax())
     sort = np.argsort(part, kind='stable')
-    piles = np.split(tris[sort], np.searchsorted(part[sort], np.arange(1, len(names))))
-    owned = [np.unique(pile) for pile in piles]
+    first = np.searchsorted(part[sort], np.arange(len(names)))
+    owned = [np.unique(pile) for pile in np.split(tris[sort], first[1:])]
+    floor, roof = np.minimum.reduceat(near[tris[sort]].min(1), first), np.maximum.reduceat(near[tris[sort]].max(1), first)
     inside = np.zeros(len(names), dtype=bool)
-    if closed[main] and len(names) > 1:
-        body = part == main
-        near = points - low
-        tree = BVHTree.FromPolygons(near.tolist(), tris[body & solid].tolist())
-        floor, roof = near[owned[main]].min(0), near[owned[main]].max(0)
-        for i in range(len(names)):
-            own = near[owned[i]]
-            if i != main and (own.min(0) > floor).all() and (own.max(0) < roof).all():
-                probe = own[np.linspace(0, len(own) - 1, 5).astype(int)]
+    for big in np.argsort(-share):
+        if share[big] < .05:
+            break
+        within = np.flatnonzero((floor > floor[big]).all(1) & (roof < roof[big]).all(1) & ~inside)
+        if closed[big] and len(within):
+            tree = BVHTree.FromPolygons(near.tolist(), tris[(part == big) & solid].tolist())
+            for i in within:
+                probe = near[owned[i][np.linspace(0, len(owned[i]) - 1, 5).astype(int)]]
                 inside[i] = all(enclosed(tree, Vector(p), size * 1e-5) for p in probe)
     bound = follows(obj)
-    row = dict(object=obj.name, triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices), broken=int(broken.sum()),
-               copies=max(0, int((~broken).sum()) - len(points)), faceless=len(points) - len(np.unique(tris)),
+    row = dict(object=obj.name, instances=instances, triangles=len(mesh.loop_triangles), vertices=len(mesh.vertices),
+               broken=int(broken.sum()), copies=max(0, int((~broken).sum()) - len(points)), faceless=len(points) - len(np.unique(tris)),
                size=(high - low).tolist(), lowest=float(low[2]), uv_layers=len(mesh.uv_layers),
-               materials=len(mesh.materials), hidden_alpha=hidden_alpha(mesh), zero_area=int((~solid).sum()),
+               materials=len(mesh.materials), hidden_alpha=hidden_alpha(obj), zero_area=int((~solid).sum()),
                unweighted=None if bound is None else int((~bound).sum()), borders=borders, crowds=crowds, stray=[], parts=[])
     loose = np.zeros(len(points), dtype=bool)
     if bound is not None:
         loose[joined[~bound]] = True
+    count = np.bincount(part, minlength=len(names))
     for i in np.argsort(-share):
-        own = points[owned[i]]
-        row['parts'].append(dict(share=float(share[i]), centre=((own.min(0) + own.max(0)) / 2).tolist(), triangles=len(piles[i]),
+        spot = points[owned[i]]
+        row['parts'].append(dict(share=float(share[i]), centre=((spot.min(0) + spot.max(0)) / 2).tolist(), triangles=int(count[i]),
                                  open_edges=int(opened[i]), crowded_edges=int(crowded[i]),
                                  inside=bool(inside[i]), inverted=bool(closed[i] and not inside[i] and volume[i] < 0),
                                  unweighted=int(loose[owned[i]].sum())))
         if loose[owned[i]].any():
-            row['stray'].append(dict(vertices=int(loose[owned[i]].sum()), centre=points[owned[i]][loose[owned[i]]].mean(0).tolist()))
+            row['stray'].append(dict(vertices=int(loose[owned[i]].sum()), centre=spot[loose[owned[i]]].mean(0).tolist()))
     row['stray'].sort(key=lambda spot: -spot['vertices'])
     rows.append(row)
 unit = bpy.context.scene.unit_settings
@@ -1592,6 +1622,11 @@ def _limit(value, low, what):
 
 SURFACE_SHARE = .01  # of the reference area
 ABRUPT = 5           # times the clip's median peak acceleration, and at least 0.1% of the mesh size
+
+
+def readable(lines):
+    """Names come from the file. A line break or control code in one must not look like another line of the report."""
+    return '\n'.join(''.join(c if c.isprintable() else c.encode('unicode_escape').decode() for c in line) for line in lines)
 
 
 def blocked_note(report):
@@ -1644,10 +1679,12 @@ def strain_report(args):
     else:
         lines.append('Motion not measured: needs at least three consecutive frames (--range).')
     if not report['numbered']:
-        lines.append('Not checked: whether a modifier swaps the visible part. The object is linked; make it local in a copy.')
+        lines.append('Not checked: whether a modifier swaps the visible part. ' + (
+            'The object is linked; make it local in a copy.' if report['linked'] else
+            'Some of the geometry comes from elsewhere, so its vertices cannot be followed.'))
     lines += [f'Folded edges: up to {folded} (some are normal in a deep crease)' if folded else 'Folded edges: none',
               'Evaluated viewport mesh, not a render. It finds the place to look; it does not judge the look.']
-    return report, failed, '\n'.join(lines)
+    return report, failed, lines
 
 
 STILL = .05  # frame heights per second: below this the carrier counts as resting
@@ -1712,10 +1749,10 @@ def cuts_report(args):
         lines.append(f"{row['status']} frame {row['frame']} ({cameras}): {move(row['out'])} > {move(row['in'])}"
                      + (f"; {row['note']}" if row['note'] else ''))
     if all(row['status'] == 'SKIP' for row in report['cuts']):
-        raise ValueError('\n'.join(['No cut could be measured.', *lines[1:]]))
+        raise ValueError(readable(['No cut could be measured.', *lines[1:]]))
     lines[1:1] = blocked_note(report)
     lines += ['Projected motion only: no occlusion, light or story. A deliberate contrast may break the match.']
-    return report, bool(report['blocked']) or any(row['status'] == 'CHECK' for row in report['cuts']), '\n'.join(lines)
+    return report, bool(report['blocked']) or any(row['status'] == 'CHECK' for row in report['cuts']), lines
 
 
 def grid_report(args):
@@ -1744,12 +1781,13 @@ def grid_report(args):
         raise
     report['out'] = str(out)
     x0, y0, x1, y1 = report['region']
-    text = (f"Wrote {out}\n{x1 - x0} x {y1 - y0} px from ({x0}, {y0}) of a {report['image'][0]} x {report['image'][1]} px image, "
-            f"a line every {report['step']} px, shown at {report['scale']:.3g}x\n"
-            'Labels are pixels of the original file, origin top left, y down, as in fit.')
+    lines = [f'Wrote {out}',
+             f"{x1 - x0} x {y1 - y0} px from ({x0}, {y0}) of a {report['image'][0]} x {report['image'][1]} px image, "
+             f"a line every {report['step']} px, shown at {report['scale']:.3g}x",
+             'Labels are pixels of the original file, origin top left, y down, as in fit.']
     if report['scale'] < 1:
-        text += '\nThis view is reduced: read positions from a smaller --region.'
-    return report, False, text
+        lines.append('This view is reduced: read positions from a smaller --region.')
+    return report, False, lines
 
 
 SPECK = .005  # parts below this share of the area: crumbs of a generated or scanned mesh, or buttons
@@ -1787,7 +1825,7 @@ def intake_report(args):
             notes.append(f"{many(sum(p['edges'] for p in found), 'edge')} where three or more faces meet, {where(found)}: "
                          'doubled or touching surfaces')
         if found := tell('inside'):
-            notes.append(f"{many(len(found), 'part')} hidden inside the largest one, {where(found)}")
+            notes.append(f"{many(len(found), 'part')} hidden inside another one, {where(found)}")
         if found := tell('inverted'):
             notes.append(f"{many(len(found), 'closed part')} facing inwards, {where(found)}")
         if found := [p for p in parts if 0 < p['share'] < SPECK and not p['inside']]:
@@ -1800,23 +1838,23 @@ def intake_report(args):
             notes.append(many(row['faceless'], 'vertex position') + ' without a face')
         if row['unweighted']:
             notes.append(f"{row['unweighted']} of {row['vertices']} vertices follow no bone, {where(row['stray'])}")
-        if row['hidden_alpha']:
-            notes.append(f"{row['hidden_alpha']['share']:.0%} of image {row['hidden_alpha']['image']} is see-through, but Alpha is not connected")
+        for one in row['hidden_alpha']:
+            notes.append(f"{one['share']:.0%} of image {one['image']} is see-through, but Alpha is not connected")
         row['checks'] = notes
         facts = f"{row['vertices']} vertices" + ('' if row['uv_layers'] else ', no UV map')
         if row['copies']:
-            facts += f"; {row['copies']} repeat a position (UV or normal seams): merge by distance before reducing"
-        blocks.append('\n'.join([
-            f"{row['object']}: {many(row['triangles'], 'triangle')}, {many(len(parts), 'part')}, "
-            f"{' x '.join(f'{v:.3g}' for v in row['size'])} {report['unit']}, lowest point {row['lowest']:.3g}",
-            f'  {facts}', *(f'  CHECK {note}' for note in notes)]))
+            facts += f"; {row['copies']} repeat{'s' * (row['copies'] == 1)} a position (UV or normal seams): merge by distance before reducing"
+        name = row['object'] + (f" (shown by {many(row['instances'], 'instance')}, positions of the first)" if row['instances'] else '')
+        blocks.append([f"{name}: {many(row['triangles'], 'triangle')}, {many(len(parts), 'part')}, "
+                       f"{' x '.join(f'{v:.3g}' for v in row['size'])} {report['unit']}, lowest point {row['lowest']:.3g}",
+                       f'  {facts}', *(f'  CHECK {note}' for note in notes)])
     noted = [block for row, block in zip(rows, blocks) if row['checks']]
     shown = noted[:12] or blocks[:1]
-    text = '\n'.join(shown)
+    lines = [line for block in shown for line in block]
     if len(rows) > len(shown):
-        text += f"\n{len(rows)} meshes, {sum(row['triangles'] for row in rows)} triangles; {len(noted)} with a CHECK (--json, --mesh NAME)"
-    text += '\nStored mesh data without modifiers. A CHECK is a place to look at, not a verdict; it says nothing about likeness.'
-    return report, bool(noted), text
+        lines.append(f"{len(rows)} meshes, {sum(row['triangles'] for row in rows)} triangles; {len(noted)} with a CHECK (--json, --mesh NAME)")
+    lines.append('Stored mesh data without modifiers. A CHECK is a place to look at, not a verdict; it says nothing about likeness.')
+    return report, bool(noted), lines
 
 
 def keys_report(args):
@@ -2003,9 +2041,8 @@ def main():
             print(json.dumps(report, indent=2))
         else:
             status = 'DRIFT' if report['max_delta'] > report['tolerance'] else 'UNCLEAR' if changed else 'STABLE'
-            print(f"{status} {report['object']}: max {report['max_delta']:.6g} "
-                  f"at {report['worst_degrees']} degrees (limit {report['tolerance']:.6g})")
-            print(*blocked_note(report), report['scope'], sep='\n')
+            print(readable([f"{status} {report['object']}: max {report['max_delta']:.6g} "
+                            f"at {report['worst_degrees']} degrees (limit {report['tolerance']:.6g})", *blocked_note(report), report['scope']]))
         raise SystemExit(int(changed))
     elif args.command == 'keys':
         try:
@@ -2017,16 +2054,16 @@ def main():
         if args.json:
             print(json.dumps(report, indent=2))
         else:
-            print(f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}")
-            print(report['scope'], *failures, sep='\n')
+            print(readable([f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}",
+                            report['scope'], *failures]))
         raise SystemExit(int(bool(failures)))
     elif args.command in ('strain', 'cuts', 'grid', 'intake'):
         try:
-            report, failed, text = dict(strain=strain_report, cuts=cuts_report, grid=grid_report,
-                                        intake=intake_report)[args.command](args)
+            report, failed, lines = dict(strain=strain_report, cuts=cuts_report, grid=grid_report,
+                                         intake=intake_report)[args.command](args)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
             parser.exit(2, f'{exc}\n')
-        print(json.dumps(report, indent=2) if args.json else text)
+        print(json.dumps(report, indent=2) if args.json else readable(lines))
         raise SystemExit(int(failed))
     elif args.command == "caps":
         try:

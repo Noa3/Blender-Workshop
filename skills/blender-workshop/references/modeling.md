@@ -265,50 +265,52 @@ When evaluating a failed test, name the **cheapest correction that changes that 
 <a name="mesh-intake"></a>
 ## Check a scanned, generated or downloaded mesh before editing it
 
-**Action:** Keep the file as it came. Run `python3 scripts/workshop.py intake model.glb` (also .gltf, .obj, .fbx, .blend). It names open rims, doubled surfaces, shells hidden inside, crumbs, parts facing inwards, transparency that is switched off and vertices without a bone, each with a position. Then work on a copy in this order:
+**Action:** Keep the file as it came. Run `python3 scripts/workshop.py intake model.glb` (also .gltf, .obj, .fbx, .blend). It reads the stored meshes without modifiers. With a position it names open rims, doubled surfaces, shells hidden inside, crumbs, parts facing inwards and vertices without a bone. It counts invalid vertices and triangles without area, and names images whose transparency is not connected. Then work on a copy in this order:
 
-1. *Merge by Distance* with 0.00001 m. glTF stores a vertex twice at every UV or shading seam, so one body arrives in pieces.
+1. *Merge by Distance* in Edit Mode with 0.000001, the smallest value. glTF stores a vertex twice at every UV or shading seam, so one body arrives in pieces; these copies share the exact position. The distance counts in the mesh's own units: on an object scaled by 1,000 the default 0.0001 joins points 10 cm apart.
 2. Delete hidden shells and crumbs. Look first: a button is small too.
 3. Scale by one length you know, put the lowest point on the floor, turn the front to −Y, apply rotation and scale. Generators normalize the size: two published samples were about 1 m high with the origin in the middle.
 4. Only then reduce or rebuild (`mesh-rebuild`).
 
-In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, more than 200 edges gaped along its seams. Merged first, it stayed closed and kept its UVs.
+In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, more than 200 edges gaped along its seams. Merged first, it stayed closed.
 
-**Pass:** You can name the reason for every CHECK that is left, such as an open sleeve. Known length, floor and front are right.
+**Pass:** You can name the reason for every CHECK that is left, such as an open sleeve. Known length, floor and front are right. UVs and shading look like the source.
 
-**If it fails:** Lips or eyelids close → merge with a smaller distance. Shading changes → merging averages stored normals; mark the sharp edges. No CHECK, but the shape is wrong → `intake` cannot judge likeness; compare reference views. A scan from Meshroom that still needs its texture must not be moved or scaled yet (`photo-scan`).
+**If it fails:** Lips or eyelids close → the distance was too large. Hard edges turn soft → a script merged with `bmesh.ops.remove_doubles`, which bent stored normals by 6°; the operator kept them. No CHECK, but the shape is wrong → `intake` cannot judge likeness; compare reference views. A scan from Meshroom that still needs its texture must not be moved or scaled yet (`photo-scan`).
 
 <a name="mesh-rebuild"></a>
 ## Give a generated or scanned mesh new topology and keep its look
 
 **Action:** A still prop usually needs only merging and *Decimate*. Rebuild when the mesh has to bend, be edited or become much lighter. Keep the merged original as the bake source.
 
-- **Closed volumes:** *Voxel Remesh* fuses overlapping shells. Start with 1/100 to 1/200 of the longest side and stay below the thinnest finger or strap. Then use *QuadriFlow*, or retopologize by hand with loops at the joints.
-- **Cloth, leaves, capes:** give them a wall with *Solidify* first, or rebuild them by hand. A voxel remesh turned an open tube into 16 shreds without thickness; with a 1 cm wall it stayed one piece.
+- **Closed volumes:** *Voxel Remesh* fuses overlapping shells. Start near 1/100 to 1/200 of the longest side, but stay below the thinnest finger or strap and below every gap that must stay open. Then use *QuadriFlow*, or retopologize by hand with loops at the joints.
+- **Cloth, leaves, capes:** on the copy add *Solidify* **and apply it**, or rebuild them by hand. A voxel remesh turned an open tube into 16 shreds without thickness, also with the modifier not yet applied. With an applied wall of 1 cm it stayed one piece.
 - **UVs:** unwrap again. *QuadriFlow* removes them, *Voxel Remesh* may keep a layer that no longer fits.
-- **Look:** bake color, roughness and normals from the original with *Selected to Active* and an *Extrusion* of 1–3% of the model's size. On a 1 m test figure, extrusion 0 took 85% of the texels from the wrong place, 1–3% none and 10% took 4% from the arm next to the body.
+- **Look:** bake with *Selected to Active*: select the original, then the new mesh, and make the target image the active node of its material. Color image in sRGB; roughness and normals as *Non-Color*. *Extrusion* must be larger than the distance between both surfaces and smaller than the gap to the next part. On a 1 m figure with an arm 4 cm beside the body 1–3 cm worked; at 0 85% of the texels were empty or taken from more than 3 cm away, at 10 cm 4%.
 
-**Pass:** Front, side and back silhouettes cover the original. Every color sits on its part. A bent elbow keeps its volume.
+**Pass:** Front, side and back silhouettes cover the original. Every color sits on its part, also inside armpits and between fingers. A bent elbow keeps its volume.
 
-**If it fails:** Fingers or legs fuse → smaller voxels, or separate the parts first. Patches from a neighbor → less extrusion, or bake the parts apart. Holes in the texture → more extrusion. *QuadriFlow* refuses → merge first; it needs a closed surface with consistent normals.
+**If it fails:** Fingers or legs fuse → smaller voxels, or separate the parts first. Patches from a neighbor → less extrusion, or bake the parts apart. Holes in the texture → more extrusion. *QuadriFlow* refuses → faces point in different directions, or three share an edge; open sheets are fine.
 
 <a name="ai-3d-models"></a>
 ## Choose an image-to-3D model and know what it invents
 
 **Action:** Give it one object, cut out and evenly lit. Use the result as a draft, a background prop or a base to sculpt on. Read license and model card before the first run:
 
-| Model | Gives | Memory it asks for | License |
+| Model | Gives | Video memory | License |
 |---|---|---|---|
-| TRELLIS.2 | color, roughness, metallic, opacity; also open surfaces | 24 GB, Linux | MIT; two render libraries have their own |
-| Hunyuan3D 2 | shape, then painted color; a multi-view version exists | 6 GB, with texture 16 GB | not valid in the EU, the UK and South Korea, results included |
-| Stable Fast 3D | UVs, color, *one* roughness and metallic value per object | 6 GB | register for commercial use; ends above 1 million USD yearly revenue |
-| TripoSR | quick draft, color per vertex or baked | 6 GB | MIT |
+| TRELLIS.2 | color, roughness, metallic, opacity; also open surfaces | NVIDIA card with 24 GB; tested on Linux only | MIT; two render libraries have their own |
+| Hunyuan3D 2 | shape, then painted color; a multi-view version exists | 6 GB, with texture 16 GB | [Tencent](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/f8db630/LICENSE): not for the EU, the UK and South Korea, and results may not be used there either |
+| Stable Fast 3D | UVs, color, *one* roughness and metallic value per object | about 6 GB | [Stability AI](https://github.com/Stability-AI/stable-fast-3d/blob/ff21fc4/LICENSE.md): register for commercial use; it ends once you and affiliated companies earn over 1 million USD a year, from any source |
+| TripoSR | quick draft, color per vertex or baked | about 6 GB | MIT |
+
+Both restricted licenses also forbid improving other generative models with the results; Tencent's asks services with over 1 million monthly users for a separate one.
 
 Then `mesh-intake`, `generated-textures` and, if it has to move, `mesh-rebuild` and `skipped-weights`.
 
 **Pass:** The render from the input view matches the picture. Back, underside and thickness were compared with other references, because one picture does not show them and the model made them up. License and picture rights allow the use.
 
-**If it fails:** The back is flat or odd → supply several views or model that side. Hands, lettering and thin straps melt → build those parts yourself. Three attempts bring no usable base → block it out by hand. Values come from the projects' own documentation; none of these models was run for this section.
+**If it fails:** The back is flat or odd → supply several views or model that side. Hands, lettering and thin straps melt → build those parts yourself. A few attempts bring no usable base → block it out by hand. Values come from the projects' own documentation of December 2026; none of these models was run for this section.
 
 <a name="photo-scan"></a>
 ## Photograph an object for a usable 3D scan
@@ -323,6 +325,6 @@ Choose the tool by the result:
 
 After the reconstruction: `mesh-intake`, then `mesh-rebuild`. Meshroom can paint the new mesh from the photos: export it as OBJ *without* moving, turning or scaling it and connect it to a second *Texturing* node. Scale only afterwards.
 
-**Pass:** A second known length, not used for scaling, is right within 1%. The silhouette covers a photo that was left out of the reconstruction.
+**Pass:** A second known length, not used for scaling, is as exact as the job needs; 1% is a fair first target. The silhouette covers a photo that was left out of the reconstruction.
 
 **If it fails:** A hole → more pictures of that side instead of smoothing. A doubled or melted surface → object, light or focal length changed. Shadows in the color → `generated-textures`. Capture rules are from the Meshroom manual; no reconstruction was run for this section.

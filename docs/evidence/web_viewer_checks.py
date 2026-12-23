@@ -183,8 +183,9 @@ def build(folder):
         for engine in ('Cycles', 'EEVEE'):
             if engine == 'EEVEE':
                 use_eevee(scene)
-            for mode in MODES:
-                gltf = export(f'{kind}_{mode}.glb', export_lights=True, export_import_convert_lighting_mode=mode)
+            for mode in MODES:                       # the browser gets the files written with EEVEE active
+                name = f'{kind}_{mode}.glb' if engine == 'EEVEE' else 'cycles.glb'
+                gltf = export(name, export_lights=True, export_import_convert_lighting_mode=mode)
             written[engine] = gltf.get('extensions', {}).get('KHR_lights_punctual', {}).get('lights', [{}])[0].get('intensity')
         if kind == 'SUN':
             result['sun'] = written
@@ -204,9 +205,15 @@ def build(folder):
         cam.keyframe_insert('location', frame=frame)
         cam.data.keyframe_insert('lens', frame=frame)
     wall(0, 1)
-    export('camera.glb')
-    zoomed = export('camera_pointer.glb', export_pointer_animation=True, export_animation_mode='SCENE')
-    result['zoom'] = [channel['target']['path'] for clip in zoomed['animations'] for channel in clip['channels']]
+    result['clip'] = {}
+    for label, slide in (('starting at 0', True), ('default', False)):
+        plain = export('camera.glb', export_anim_slide_to_zero=slide)
+        times = plain['accessors'][plain['animations'][0]['samplers'][0]['input']]
+        result['clip'][label] = times['min'] + times['max']
+    result['zoom'] = {}
+    for mode in ('ACTIONS', 'SCENE'):
+        zoomed = export('camera_pointer.glb', export_pointer_animation=True, export_animation_mode=mode)
+        result['zoom'][mode] = any(channel['target']['path'] == 'pointer' for clip in zoomed['animations'] for channel in clip['channels'])
     for frame in FRAMES:
         scene.frame_set(frame)
         height = 2 * math.degrees(math.atan(math.tan(cam.data.angle / 2) * 1080 / 1920))
@@ -263,15 +270,19 @@ def main(folder):
     for kind, truth in blender['lamps'].items():
         for mode, label in MODES.items():
             three, babylon = web['lamps'][f'three {kind}_{mode}'], web['lamps'][f'babylon {kind}_{mode}']
-            babylon = ((babylon + .055) / 1.055) ** 2.4 if babylon < 1 else math.inf
+            babylon = math.inf if babylon >= 1 else babylon / 12.92 if babylon <= .04045 else ((babylon + .055) / 1.055) ** 2.4
             print(f'LAMP {kind}, lighting mode {label}: three.js {three / truth:.2f} times Blender, Babylon.js',
                   'overexposed' if math.isinf(babylon) else f'{babylon / truth:.2f} times')
             if kind == 'AREA':
-                check(three == 0, 'Area lights now survive the export')
+                check(three == babylon == 0, 'Area lights now survive the export')
+            elif mode == 'COMPAT':
+                check(max(abs(three / truth - 1), abs(babylon / truth - 1)) < .02, 'Lamp units changed')
             else:
-                check(abs(three / truth - 1) < .02 if mode == 'COMPAT' else three / truth > 600, 'Lamp units changed')
-    print('CAMERA channels with Export Animation Pointer in Scene mode:', blender['zoom'])
-    check('pointer' in blender['zoom'], 'The file holds no zoom')
+                check(three / truth > 600 and math.isinf(babylon), 'Lamp units changed')
+    print('CAMERA clip on frames 1-49 at 24 fps, seconds in the file:', blender['clip'])
+    check([round(v * 24) for v in blender['clip']['default']] == [1, 49] and blender['clip']['starting at 0'][0] == 0, 'Clips start elsewhere')
+    print('CAMERA zoom written with Export Animation Pointer, by animation mode:', blender['zoom'])
+    check(blender['zoom'] == {'ACTIONS': blender['version'].startswith('5.3'), 'SCENE': True}, 'The zoom depends on other settings now')
     for file, rows in web['camera'].items():
         for shift, label in enumerate(('frame / fps', '(frame - 1) / fps')):
             error = max(math.dist(row[shift][:3], truth[:3]) for row, truth in zip(rows, blender['camera']))

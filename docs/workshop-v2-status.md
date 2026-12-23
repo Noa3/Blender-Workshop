@@ -4,13 +4,18 @@
 
 Sixteen topics and one local check, `intake`, for things that were not built in Blender: generated, scanned and downloaded meshes, foreign textures, splats, real terrain, panoramas, solved cameras and pages in three.js or Babylon.js. Content was selected from 20 public repositories and one more that their list points to; [the workflow](outside-assets.md) names revisions, licenses, every measurement with its limit and what was not run. The skill stays at 50 files. The catalog has 123 entries.
 
-Fixed along the way:
+Two reviewers checked the first version, one the code and the lookup, one the text against its sources and against renders of their own. They found one blocking, sixteen major and seven minor problems. Each was reproduced or checked at the source, then fixed:
 
-- `intake` answered a mesh without extent or with an invalid vertex position with a bare math error. Both are now reported in words.
-- `cuts` took the average of all vertices as the center of a mesh. In a test figure a densely meshed hand made a walk look 2.6 times as fast as it was. The center is now weighted by area.
-- The web comparison found that Blender 5.2.6 writes a sun of 3 as 1 while Cycles is active. The section says how to avoid it.
+- `intake` missed objects that only a collection instance or a modifier shows, joined shells that touch in one corner, took a real bone named `neutral_bone` for the exporter's placeholder, looked for hidden shells only inside the largest part and named only the first image with unused transparency. A name with a line break could fake a line of the report.
+- `strain` called a mesh verified when a modifier had replaced its vertices. It now says that it cannot follow them.
+- `cuts` averaged all vertices, so a densely meshed part spoke for the whole figure: a hand made a walk look 2.6 times as fast as it was. The center is now weighted by area. A wall that fills the picture is no longer out of frame.
+- Several sections generalized one test scene or left out a condition. The code for solved cameras ignored different focal lengths in X and Y; the evidence script now runs the printed code itself. Merging does not average stored normals, *QuadriFlow* takes open sheets, and no shadow reaches a splat at all. Color differences to a web page are quoted as what they are, ten test colors in one browser.
+- License notes for Hunyuan3D 2, HunyuanWorld and Stable Fast 3D name what applies to results and to affiliated companies. The note on MCP for Blender separates what it sends by default from what needs consent.
+- Phrases that need context no longer open a section. [The benchmark](retrieval-benchmark.md) lists what remains.
 
-Gates: 128 tests in the system Python with Blender 5.3.1. The 42 scan and shot tests also pass on 4.5.18 LTS and 5.2.6 LTS, and so do both evidence scripts that use Blender. The isolated install is `safe`.
+The web comparison also found that Blender 5.2.6 writes a sun of 3 as 1 while Cycles is active. The section says how to avoid it.
+
+Gates: 134 tests in the system Python with Blender 5.3.1. The 48 scan and shot tests also pass on 4.5.18 LTS and 5.2.6 LTS, and so do both evidence scripts that use Blender. The isolated install is `safe`.
 
 ## 3.1.0 — shots and moving surfaces
 

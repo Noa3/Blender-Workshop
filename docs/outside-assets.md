@@ -1,41 +1,45 @@
 # Outside models, places and web viewers
 
-Version 3.2 adds sixteen topics and one local check for things that were not built in Blender: a generated or scanned mesh, a downloaded texture, a splat scan, real terrain, a camera solved from photos. It also covers the way out, into a three.js or Babylon.js page. Run commands from `skills/blender-workshop`.
+Version 3.2 adds sixteen topics and one local check for things that were not built in Blender: a generated or scanned mesh, a downloaded texture, a splat scan, real terrain, a camera solved from photos. It also covers the way out, into a three.js or Babylon.js page. Run the `workshop.py` commands from `skills/blender-workshop`.
 
 ## Where to start
 
-- **A model from a generator, a scan or the web.** `python3 scripts/workshop.py intake model.glb` names hidden faults with their positions. Read `section mesh-intake` for the order of repairs, then `mesh-rebuild` if the mesh has to bend.
+- **A model from a generator, a scan or the web.** `python3 scripts/workshop.py intake model.glb` finds hidden faults and says where to look. Read `section mesh-intake` for the order of repairs, then `mesh-rebuild` if the mesh has to bend.
 - **A sleeve or button stays behind when the arm bends.** `intake figure.blend` counts vertices without a bone. `section skipped-weights` shows how to transfer weights from a closed copy.
 - **Bricks like loaves, or shadows painted into the texture.** `texture-real-size` and `generated-textures`.
 - **A place instead of an object.** `room-walk`, `real-terrain`, `splat-scene` and `panorama-world`, each with the limit at which it stops working.
 - **The web page looks different.** `web-viewer` compares color, lamps and camera with Blender.
 
-`intake` reads .glb, .gltf, .obj, .fbx and .blend in a separate Blender process and changes nothing. Exit code 0 means nothing was flagged, 1 means look at the reported place, 2 means the check could not run and says why. Use files from people you trust.
+`intake` reads .glb, .gltf, .obj, .fbx and .blend in a separate Blender process and changes nothing. It looks at the stored meshes, without modifiers. Open rims, doubled surfaces, hidden shells, crumbs, parts facing inwards and vertices without a bone come with positions; invalid vertices and triangles without area are counted, images with unused transparency are named. The text shows the first places, `--json` more of them. Exit code 0 means nothing was flagged, 1 means look at the reported place, 2 means the check could not run and says why. Use files from people you trust.
 
 ## What was measured
 
-Every scene is built by the scripts, so the right answer is known. The first script passed with identical numbers on Blender 4.5.18 LTS, 5.2.6 LTS and 5.3.1; its splat part needs 5.3. The third passed on the same three versions with three.js r188, Babylon.js 9.40.0 and Chromium.
+Every scene is built by the scripts, so the right answer is known. The first script passed on Blender 4.5.18 LTS, 5.2.6 LTS and 5.3.1 with the same numbers, except for three open edges more in 4.5.18; its splat part needs 5.3. The third passed on the same three versions with three.js r188, Babylon.js 9.40.0 and Chromium. Run them from the root of the repository:
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P docs/evidence/outside_assets_checks.py
 python3 docs/evidence/room_walk.py
-python3 docs/evidence/web_viewer_checks.py FOLDER     # its first lines name the two npm packages
+python3 docs/evidence/web_viewer_checks.py FOLDER     # its first lines name the npm packages
 ```
 
 | Question | Observation | Limit |
 |---|---|---|
-| Why does a GLB fall apart when it is reduced? | One closed body of 1,986 vertices came back as 6 parts. Reduced to a tenth it had 217 open edges, merged first none. | One body, *Decimate* in collapse mode. |
-| May cloth go through a voxel remesh? | An open tube became 16 parts without volume. With a 1 cm wall it stayed in one part. | Voxels of 2 cm. |
-| How far should a bake reach? | Texels from the wrong place on a 1 m figure: 85% at extrusion 0, none at 1–3%, 3.6% at 10%. | Two capsules side by side, not a character. |
+| Why does a GLB fall apart when it is reduced? | One closed body of 1,986 vertices came back as 6 parts. Reduced to a tenth it had 216 open edges, merged first none. | One body, *Decimate* in collapse mode. |
+| Does merging spoil the shading? | *Merge by Distance* left the stored normals of a hard-edged cylinder alone. The same merge through `bmesh.ops.remove_doubles` bent them by up to 5.8°. | One cylinder from a GLB. |
+| May cloth go through a voxel remesh? | An open tube became 16 parts without volume, also with a *Solidify* that was not applied. With an applied wall of 1 cm it stayed in one part. | Voxels of 2 cm. |
+| When does *QuadriFlow* refuse? | It took an open sheet. It refused faces that point in different directions and an edge with three faces. | A grid of 24 × 24 faces. |
+| How far should a bake reach? | Texels that stayed empty or came from more than 3 cm away: 85% at extrusion 0, none at 1–3 cm, 3.6% at 10 cm. | A 1 m capsule with a thin one 4 cm beside it, not a character. |
 | Do automatic weights report parts they skip? | No. 512 of 1,496 vertices had no weight and Blender answered *Finished*. A transfer from a closed copy reached all of them. | An arm with sleeve and button. |
-| Which mapping belongs to a solved camera? | At most 0.0005 px off in five pinhole models. Sensor fit *Auto* put a portrait picture 535 px off. | No lens distortion. |
+| Which mapping belongs to a solved camera? | The code printed in the section is at most 0.0005 px off in five pinhole models, two of them with fx ≠ fy. Sensor fit *Auto* put a portrait picture 535 px off. | No lens distortion. |
 | When does distance from the origin hurt? | A 10 cm grid was wrong by 3 mm at 100 km, 2.5 cm at 1,000 km and 10 cm at 2,600 km. | Stored vertex positions. |
-| Where is a reflection in focus? | Stripe contrast 0.43 at mirror plus subject distance, 0.05 on the glass. | Cycles, 85 mm, f/1. |
-| How far may a camera leave a panorama? | The formula matched Cycles within 0.2 px for objects at 5 and 100 m. | 10 cm of sideways travel. |
-| Do splats take light and shadow? | A shadow changed the default splat by 2%. A catcher in the same render removed the splats. | Synthetic splats in 5.3.1, no captured scene. |
-| Is an overlap test enough for a room? | 1 of 200 random rooms was usable, 186 with a walk test after every piece, 39 when small pieces came first. | One room size, eight pieces, a visitor 60 cm wide. |
-| Does a web viewer match Blender? | *Standard*: at most 1 of 255 levels apart in three.js, 5 in Babylon.js. ACES in three.js: 48. | Ten flat colors, software rendering. |
-| Do lamps and cameras arrive? | With *Unitless* within 2%. Area lights are missing. A zoom arrived in Babylon.js, not in three.js, and only with *Export Animation Pointer* in *Scene* mode. | One wall, one lamp, one camera. |
+| Does one repeat keep its size and direction? | With one factor per axis every 2 × 2 m, with a shared one every 2.31 × 1.73 m. *Box* projection turned the picture by 90° on the floor, not on the wall. | A 4 × 3 m wall and a square texture. |
+| Does a layout survive one deletion in Geometry Nodes? | Without an ID 7 of 11 other points changed, with *Set ID* before it none. | Random values on twelve points. |
+| Where is a reflection in focus? | Stripe contrast 0.43 at mirror plus subject distance, 0.05 on the glass. | Cycles, 85 mm, f/1, subject in the middle of the picture. |
+| How far may a camera leave a panorama? | The formula matched Cycles within 0.3 px at depths of 4, 5 and 100 m, also beside the axis. | 10 cm of travel. |
+| Do splats take light and shadow? | No: the same pixels with and without an object that throws a shadow are equal. A catcher in the same render removed the splats. | Synthetic splats in 5.3.1, no captured scene. |
+| Is an overlap test enough for a room? | 1 of 200 random rooms was complete and usable, 14 with storage against the walls, 186 with a walk test after every piece on top, 39 when small pieces came first. | One room size, eight pieces, a square of 60 cm for the visitor. |
+| Does a web viewer match Blender? | *Standard*: at most 1 of 255 levels apart in three.js, 5 in Babylon.js. ACES in three.js: 48. Blender 4.5 has no ACES view. | Ten flat colors, one desktop browser, software rendering. No phone. |
+| Do lamps and cameras arrive? | With *Unitless* sun, point and spot within 2% in both viewers. Area lights are missing. With *Export Animation Pointer* a zoom was written in *Scene* mode by all three versions, in *Actions* mode only by 5.3.1; Babylon.js played it, three.js did not. | One matt wall, one lamp, one camera. |
 
 Three observations are worth knowing on their own:
 
@@ -43,19 +47,21 @@ Three observations are worth knowing on their own:
 - **Noise on *Roughness* disappears** in the glTF export without a warning in all three versions.
 - **Blender 5.3.1 did not load one SPZ 4 file** without spherical harmonics, written by splat-transform 3.13.1. The same splats as SPZ 3 loaded, and so did SPZ 4 files with harmonics.
 
-`intake` was also tried on files it was not built for. On a sample published with Hunyuan3D 2 (40,000 triangles) it found nothing to report. On a second generated sample with 289,924 triangles it reported six open edges in two rims and two triangles without area. A mesh of 1.3 million triangles took 11 seconds.
+`intake` was also tried on files it was not built for. On `assets/1.glb` of the Hunyuan3D 2 repository (40,000 triangles) it found nothing to report. On `examples/tripo_carrot.glb` of UniRig (289,924 triangles) it reported six open edges in two rims and two triangles without area. A GLB of 1.3 million triangles took 13 seconds.
 
-BlenderGIS loaded a small ASCII height grid in 4.5.18 and 5.3.1. Its own Python packages for other projections were not installed.
+Seen by hand, without a script: the SPZ files above, and BlenderGIS with a small ASCII height grid in 4.5.18 and 5.3.1. Its own Python packages for other projections were not installed. In EEVEE a *Light Probe ▸ Plane* filled an empty mirror in all three versions, but the reflection stayed blurred at every focus distance.
 
 ## Search
 
 The sixteen topics follow the rule from 3.1: a listed phrase must name its topic by itself, everything else is a hint that only leads to a suggestion.
 
-A second agent wrote 64 questions about the new topics from one-line descriptions, without seeing the index or the sections. The first version named the right topic first for 46 of them and among three for 55; four opened an older section, for example `floor-layouts` for a floor texture that was too large. After adding phrases for the misses it is 55 and all 64, so this group no longer measures unknown wording. None of the 40 everyday questions by the same agent opens a wrong section.
+Two agents that saw neither the index nor the sections wrote questions from one-line descriptions. The 64 of the first agent were used to add missing phrases, a reviewer's 90 to narrow phrases that were too general. The 48 of the second agent came afterwards and stand for unknown wording: the right topic came first for 39 and was among three for 41; five opened another section. Its 32 questions on neighboring subjects opened none of the new topics. The clear gaps are closed since, so this group no longer measures anything unknown either.
+
+A listed phrase opens its section without understanding the sentence. *Remove Meshroom from the text on my logo* still opens `photo-scan`; 13 of 30 questions built for that purpose do something similar. Read the title before you follow a section.
 
 All 1,528 phrases listed in 3.1 still open the same topic. The price of more topics is a little competition among suggestions: of the 46 questions on older topics 25 instead of 27 have the right topic in first place; 31 still have it among three. `python3 tools/replay_lookup.py --base 4000e55` repeats this.
 
-With `o200k_base` a new topic costs 232–499 tokens (median 390), a list of suggestions 36–85 (median 60). The entry page grew from 547 to 566 tokens.
+With `o200k_base` a new topic costs 300–617 tokens (median 437), a list of suggestions 36–83 (median 59). The entry page grew from 547 to 566 tokens.
 
 ## Source boundary
 

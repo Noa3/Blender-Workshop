@@ -79,7 +79,7 @@ If `find` has no exact match, it now lists up to three close topics instead of s
 ### Generated, scanned and downloaded models
 
 ```sh
-python3 scripts/workshop.py intake model.glb            # hidden faults, each with a position; also .gltf .obj .fbx .blend
+python3 scripts/workshop.py intake model.glb            # hidden faults and where to look; also .gltf .obj .fbx .blend
 python3 scripts/workshop.py section mesh-rebuild        # new topology without losing the look
 python3 scripts/workshop.py find -- 'sleeve stays behind when the arm bends'
 python3 scripts/workshop.py section web-viewer          # why the same GLB looks different in three.js or Babylon.js
