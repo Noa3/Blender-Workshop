@@ -253,7 +253,7 @@ Check a silhouette-only flipbook, exposure with the flash disabled, and the plum
 <a name="cut-match"></a>
 ## Carry a movement across the cut
 
-**Action:** For every cut write one line: what the eye follows out, what it follows in, in which screen direction and how fast. Bind the cameras to timeline markers (*Marker ▸ Bind Camera to Markers*), then run `python3 scripts/workshop.py cuts take.blend Hero` on a trusted copy. Use `--into Door` if something else takes over, `Rig:hand.R` for a bone and `--at 48 96` for cuts without camera markers. It compares projected motion over two frames on each side (`--window`), in frame heights per second.
+**Action:** For every cut write one line: what the eye follows out, what it follows in, in which screen direction and how fast. Bind the cameras to timeline markers (*Marker ▸ Bind Camera to Markers*), then run `python3 scripts/workshop.py cuts take.blend Hero` on a trusted copy. Use `--into Door` if something else takes over, `Rig:hand.R` for a bone and `--at 48 96` for cuts without camera markers. For a walking figure name a bone of the trunk, because swinging legs shift the center of its mesh. It compares projected motion over two frames on each side (`--window`), in frame heights per second.
 
 Cut a move while it is fast and continue it in the next shot at a similar speed. Continue a push-in with a push-in, not with a pull-back.
 

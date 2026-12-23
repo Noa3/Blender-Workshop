@@ -7,6 +7,7 @@ Sixteen topics and one local check, `intake`, for things that were not built in 
 Fixed along the way:
 
 - `intake` answered a mesh without extent or with an invalid vertex position with a bare math error. Both are now reported in words.
+- `cuts` took the average of all vertices as the center of a mesh. In a test figure a densely meshed hand made a walk look 2.6 times as fast as it was. The center is now weighted by area.
 - The web comparison found that Blender 5.2.6 writes a sun of 3 as 1 while Cycles is active. The section says how to avoid it.
 
 Gates: 128 tests in the system Python with Blender 5.3.1. The 42 scan and shot tests also pass on 4.5.18 LTS and 5.2.6 LTS, and so do both evidence scripts that use Blender. The isolated install is `safe`.

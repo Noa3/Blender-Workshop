@@ -1272,13 +1272,19 @@ def look(target, frame):
         raise ValueError('Expected a perspective or orthographic camera at frame %d' % frame)
     used.add(scene.camera)
     seen = obj.evaluated_get(graph)
-    points = np.zeros((1, 3))
+    points, share = np.zeros((1, 3)), np.ones(1)
     if bone:
         points[0] = (seen.pose.bones[bone].head + seen.pose.bones[bone].tail) / 2
     elif obj.type == 'MESH' and len(seen.data.vertices):
         points = np.empty(len(seen.data.vertices) * 3, dtype=np.float32)
         seen.data.vertices.foreach_get('co', points)
-        points = points.reshape(-1, 3)
+        points = points.reshape(-1, 3).astype(np.float64)
+        # Weight by area: a densely meshed hand must not speak for the whole figure.
+        seen.data.calc_loop_triangles()
+        tris = np.empty(len(seen.data.loop_triangles) * 3, dtype=np.int32)
+        seen.data.loop_triangles.foreach_get('vertices', tris)
+        a, b, c = (points @ np.array(seen.matrix_world.to_3x3()).T)[tris.reshape(-1, 3)].swapaxes(0, 1)
+        share = np.bincount(tris, np.repeat(np.linalg.norm(np.cross(b - a, c - a), axis=1), 3), len(points))
     lens = camera.calc_matrix_camera(graph, x=render.resolution_x, y=render.resolution_y,
                                      scale_x=render.pixel_aspect_x, scale_y=render.pixel_aspect_y)
     clip = np.asarray(lens @ camera.matrix_world.normalized().inverted() @ seen.matrix_world, dtype=np.float64)
@@ -1289,7 +1295,8 @@ def look(target, frame):
     if not front.any():
         return dict(camera=scene.camera.name, visible=0.0)
     # Project the centre of the carrier and measure one unit there: a mesh that only turns neither slides nor grows.
-    x, y, _, depth = xyzw[front].mean(axis=0)
+    share = share[front] if share[front].sum() > 0 else None  # loose edges have no area
+    x, y, _, depth = np.average(xyzw[front], axis=0, weights=share)
     return dict(camera=scene.camera.name, centre=np.array([x / depth * aspect / 2, y / depth / 2]),  # frame heights, +x right, +y up
                 size=float(abs(lens[1][1]) / depth),
                 visible=float((np.abs(xyzw[front, :3]) <= xyzw[front, 3:]).all(1).sum() / len(points)))

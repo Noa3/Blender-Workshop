@@ -454,6 +454,17 @@ for frame, turn in ((97, 0), (108, math.pi)):
     spin.rotation_euler.z = turn
     spin.keyframe_insert('rotation_euler', frame=frame)
 linear(spin)
+corners = [(-1, 0, -1), (1, 0, -1), (1, 0, 1), (-1, 0, 1)] + [(i / 100, 0, j / 100) for i in range(12) for j in range(12)]
+flag = bpy.data.objects.new('Flag', bpy.data.meshes.new('Flag'))
+flag.data.from_pydata(corners, [], [(0, 1, 2, 3)] + [(k, k + 12, k + 13, k + 1) for i in range(11) for k in range(4 + i * 12, 15 + i * 12)])
+scene.collection.objects.link(flag)
+flag.shape_key_add(name='Basis')
+wave = flag.shape_key_add(name='wave', from_mix=False)
+for point in list(wave.data)[4:]:                      # 144 of 148 vertices move, 0.3% of the area
+    point.co.x += 2
+for frame, value in ((97, 0), (108, 1)):
+    wave.value = value
+    wave.keyframe_insert('value', frame=frame)
 ball('Lost').location.y = -12                          # behind the orthographic Front camera, on its axis
 for frame, cam in ((1, front), (12, wide), (18, far), (24, behind), (36, follow), (40, follow), (48, push), (72, pull),
                    (97, still), (109, creep), (121, dash), (133, zoom)):
@@ -513,6 +524,9 @@ class CutsTest(unittest.TestCase):
         self.assertAlmostEqual(max(abs(spin[side]['zoom']) for side in ('out', 'in')), 0, places=4)
         zoom = self.cuts('Rig:hand.R', '--at', '138', code=0)[138]
         self.assertGreater(min(zoom['out']['zoom'], zoom['in']['zoom']), .1, 'a longer lens counts for a single bone too')
+
+    def test_a_densely_meshed_part_does_not_speak_for_the_whole_carrier(self):
+        self.assertEqual(self.cuts('Flag', '--at', '102', code=0)[102]['status'], 'HOLD')
 
     def test_only_cameras_that_were_looked_through_can_block_the_result(self):
         for frame, blocked in (('12', []), ('18', ['Far: lens'])):
