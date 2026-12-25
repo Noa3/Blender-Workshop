@@ -1,6 +1,49 @@
-# Read the workshop or run a local exercise
+# Read the workshop, build a model or run a local exercise
 
 Start with the [field cards](field-cards.md) or the [library](workshop-index.md). To use a card in another chat tool, copy it as text and describe the brief and the tools that are actually available. A response without scene evidence should say `untested`.
+
+## Build a finished model in one command
+
+Use this first when the job is "make a model". It replaces hand-written bmesh/bpy code: presets and parts come out beveled or subdivided, smooth-shaded, with real materials, standing on z = 0, and are measured at the end. Z up, metres, figures look along -Y (Blender front view, glTF).
+
+<a name="forge-make"></a>
+## Make, look once, correct one thing
+
+```sh
+python scripts/workshop.py make --list                      # presets, parts, materials (Windows: python or py -3)
+python scripts/workshop.py make lantern mat=brass --render out/lantern --export out/lantern.glb
+python scripts/workshop.py make humanoid build=slim shirt=silk pants=denim --render out/h --export out/h.glb rig=true
+python scripts/workshop.py make my_spec.json
+```
+
+Blender is found by itself (PATH, `BLENDER_EXE`, usual install folders on Windows, Linux, macOS); otherwise pass `--exe`. Exit 0 = clean, 1 = the report lists issues, 2 = could not run.
+
+Read the one `FORGE_REPORT` line (size in m, triangles, open edges, floating parts, floor contact). Then open `sheet.png` once: front and side for the silhouette, iso for shape and material. Change one value, run again. Do not rebuild from scratch.
+
+A spec combines presets and parts. Every part takes `loc`, `mat`, optional `bevel` or `finish`, and `mirror: "x"` to weld a half to its twin:
+
+```json
+{"make": [{"preset": "table", "mat": "darkwood", "w": 1.6}],
+ "parts": [{"kind": "lathe", "name": "vase", "profile": [[0,0],[.06,0],[.09,.12],[.04,.24],[.05,.3]], "loc": [0,0,.78], "mat": "ceramic"}],
+ "stage": "warm", "render": "out/scene", "export": "out/scene.glb"}
+```
+
+From your own Blender script: `sys.path.insert(0, '<skill>/scripts'); from forge import *`, then `reset(); box(...); stage(); render('out'); report()`.
+
+<a name="forge-humanoid"></a>
+## People and avatars
+
+`humanoid` is one continuous skinned body with face, hair, collar, belt and hems, clothed by zone, 7.5 heads. Options: `build` (average slim stocky child heroic), `h` height, `shirt`, `pants`, `shoes`, `hair`, `hair_style` (short long bald), `eyes` colour, `skin`, `clothed=false`, `rig=true` (armature with automatic weights, kept on export). It is a clean, stylised base, not a finished character: add the face, hair cards and costume from [human production](figure-workflows.md#human-production) on top, and check it with `fit`, `keys`, `orbit` and `strain`. Fix shape before surface: view front and side first, then dress it.
+
+<a name="forge-textiles"></a>
+## Cloth that already looks like cloth
+
+Name the fabric, do not describe it: `cotton denim wool linen silk velvet leather fabric` (and `hair`). Each gets a thread structure at real size (plain weave, twill, knit loops, slub, satin floats, pile), colour that breaks up along the threads, fibre noise, and sheen. Recolour with `mat('denim', color='#7a1f2b')` or `"shirt": "#7a1f2b"` for a plain tint. Close-up hero shots: render at 1024 px or more, since the weave is millimetres wide. Hard surfaces: `steel brushed chrome gold brass copper iron rust paint ceramic plastic rubber glass`.
+
+<a name="forge-limits"></a>
+## Limits
+
+Measured with Blender 5.3 as a Python module; written for 4.2 LTS and later. `car` and `tree` are good blockouts, not hero models. Renders use Cycles on the CPU at low samples: judge form and material, not noise. No scene is read or saved except the files you name.
 
 ## Offline commands
 

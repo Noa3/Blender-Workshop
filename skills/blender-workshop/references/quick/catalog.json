@@ -1457,5 +1457,77 @@
     "terms": ["three.js", "threejs", "babylon.js", "babylonjs", "web viewer", "3d model on a website", "3d modell auf einer webseite", "theatre.js", "react three fiber", "webgl"],
     "symptoms": ["glb too bright browser", "glb overexposed web", "lights too bright threejs", "glb zu hell browser", "farben anders browser", "colors differ browser", "glb washed out browser", "lights too bright three js", "website colors differ blender", "webseite farben anders"],
     "related": ["engine-matrix", "game-texture-maps", "version-compat"]
+  },
+  "forge-make": {
+    "route": "model",
+    "anchor": "forge-make",
+    "terms": [
+      "make a prop",
+      "build a lantern",
+      "build a chair",
+      "build a house",
+      "build a car",
+      "build a table",
+      "glb export",
+      "export glb",
+      "quick prop",
+      "make command",
+      "modell in einem befehl",
+      "schnell ein modell bauen",
+      "fertiges modell erzeugen"
+    ],
+    "related": [
+      "forge-humanoid",
+      "forge-textiles"
+    ]
+  },
+  "forge-humanoid": {
+    "route": "model",
+    "anchor": "forge-humanoid",
+    "terms": [
+      "humanoid",
+      "avatar",
+      "character model",
+      "build a character",
+      "build a person",
+      "menschliche figur",
+      "figur bauen",
+      "charakter bauen",
+      "mannequin",
+      "rigged character",
+      "humanoid looks bad",
+      "avatar looks bad",
+      "humanoid sieht schlecht aus",
+      "humanoide figur"
+    ],
+    "related": [
+      "forge-make",
+      "human-production"
+    ]
+  },
+  "forge-textiles": {
+    "route": "model",
+    "anchor": "forge-textiles",
+    "terms": [
+      "fabric texture",
+      "cloth texture",
+      "textile",
+      "textilien",
+      "stoff textur",
+      "stofftextur",
+      "denim",
+      "knit wool",
+      "silk",
+      "velvet",
+      "linen",
+      "cotton",
+      "shirt texture",
+      "fabric looks flat",
+      "stoff sieht flach aus"
+    ],
+    "related": [
+      "forge-make",
+      "woven-cloth"
+    ]
   }
 }

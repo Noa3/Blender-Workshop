@@ -20,6 +20,7 @@ import unicodedata
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PY = 'python' if os.name == 'nt' else 'python3'  # Windows has no python3 command unless the Store stub answers
 MANUAL = "Give the user one action and what to look for. Status: untested. Do not claim you ran Blender."
 MODES = {
     "manual": MANUAL,
@@ -379,7 +380,7 @@ def section_command(key, args, filters):
     seen = ''.join(f' --seen {item}' for item in dict.fromkeys(args.seen))
     facets = ''.join(f' --{flag} {value}' for flag, value in filters.items())
     blender = f' --blender {args.blender}' if args.blender else ''
-    return f'python3 scripts/workshop.py section {key} --budget {args.budget}{facets}{blender}{seen}'
+    return f'{PY} scripts/workshop.py section {key} --budget {args.budget}{facets}{blender}{seen}'
 
 
 def format_entry(header, body, related, budget, *, page=1, more='', missing=False):
@@ -450,7 +451,7 @@ def find_text(args):
                                              and index.available(key) and index.canonical(key) not in seen])
         if near:
             return '\n'.join(['No exact match. Closest topics:', *(f'- {key}: {title}' for key, title in near),
-                              'Only if a title fits your problem: python3 scripts/workshop.py section ID'])
+                              'Only if a title fits your problem: ' + PY + ' scripts/workshop.py section ID'])
         raise ValueError("No focused entry. Try a shorter symptom, 'subject <term>', or a route card.")
     _, key = max(ranked)
     index = SectionIndex(catalog)
@@ -926,12 +927,59 @@ print('WORKSHOP_CAPS ' + json.dumps(caps, sort_keys=True))
 '''
 
 
+def find_blender(exe=None):
+    """Explicit --exe, then $BLENDER_EXE, PATH, then the usual install places of Windows, Linux and macOS."""
+    for given in (exe, os.getenv('BLENDER_EXE')):
+        if given:
+            return str(given)
+    found = shutil.which('blender')
+    if found:
+        return found
+    roots, home = [], Path.home()
+    if os.name == 'nt':
+        for var in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'):
+            if os.getenv(var):
+                base = Path(os.environ[var])
+                roots += [base / 'Blender Foundation' / 'Blender*', base / 'Programs' / 'Blender Foundation' / 'Blender*',
+                          base / 'Steam' / 'steamapps' / 'common' / 'Blender']
+        names = ['blender.exe']
+    else:
+        roots = [Path('/opt/blender*'), Path('/usr/local/bin'), Path('/snap/bin'), Path('/Applications/Blender.app/Contents/MacOS'),
+                 home / 'blender*', home / 'Applications' / 'blender*', home / '.local/share/Steam/steamapps/common/Blender']
+        names = ['blender', 'Blender']
+    for vdf in (Path(os.getenv('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Steam/steamapps/libraryfolders.vdf',
+                home / '.local/share/Steam/steamapps/libraryfolders.vdf', home / '.steam/steam/steamapps/libraryfolders.vdf',
+                home / 'Library/Application Support/Steam/steamapps/libraryfolders.vdf'):
+        try:  # other Steam library drives are listed as "path" "D:\\SteamLibrary"
+            for line in vdf.read_text(encoding='utf-8', errors='replace').splitlines():
+                parts = line.split('"')
+                if len(parts) > 3 and parts[1] == 'path':
+                    roots.append(Path(parts[3].replace('\\\\', '\\')) / 'steamapps' / 'common' / 'Blender')
+        except OSError:
+            pass
+    hits = []
+    for root in roots:
+        folders = sorted(root.parent.glob(root.name), reverse=True) if '*' in root.name else [root]
+        for folder in folders:
+            hits += [folder / name for name in names if (folder / name).is_file()]
+    if hits:
+        return str(hits[0])
+    return None
+
+
+def need_blender(exe=None):
+    found = find_blender(exe)
+    if not found:
+        raise ValueError('Blender not found. Pass --exe "<path to blender or blender.exe>" or set BLENDER_EXE.')
+    return found
+
+
 def blender_env(exe):
     """Isolate only the child. A distro Blender can locate Python via PATH even in factory mode."""
     # Do not forward the caller's entire environment to a scene reader. Retain only
     # basic runtime locations, locale, display and GPU visibility for these probes.
     allowed = ('PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'APPDATA', 'LOCALAPPDATA',
-               'TMP', 'TEMP', 'TMPDIR', 'LANG', 'LC_ALL', 'LC_CTYPE', 'DISPLAY', 'WAYLAND_DISPLAY',
+               'TMP', 'TEMP', 'TMPDIR', 'windir', 'ProgramData', 'PATHEXT', 'COMSPEC', 'NUMBER_OF_PROCESSORS', 'LANG', 'LC_ALL', 'LC_CTYPE', 'DISPLAY', 'WAYLAND_DISPLAY',
                'XAUTHORITY', 'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME',
                'CUDA_VISIBLE_DEVICES', 'HIP_VISIBLE_DEVICES', 'ROCR_VISIBLE_DEVICES', 'DRI_PRIME')
     env = {name: value for name in allowed if (value := os.getenv(name)) is not None}
@@ -1657,9 +1705,7 @@ print('WORKSHOP_INTAKE ' + json.dumps(dict(objects=rows, left_out=left_out, unit
 
 
 def scene_probe(args, marker, script, values, target=None):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = need_blender(args.exe)
     scene = args.file.resolve(strict=True)
     if not scene.is_file() or scene.suffix.lower() != '.blend':
         raise ValueError('Expected a local .blend file')
@@ -1820,9 +1866,7 @@ def cuts_report(args):
 
 
 def grid_report(args):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = need_blender(args.exe)
     image, out = args.image.resolve(strict=True), args.out.parent.resolve() / args.out.name
     if args.step < 0 or not all(math.isfinite(value) for mark in args.mark for value in mark):
         raise ValueError('Use a positive step and finite marks')
@@ -1858,9 +1902,7 @@ SPECK = .005  # parts below this share of the area: crumbs of a generated or sca
 
 
 def intake_report(args):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = need_blender(args.exe)
     file = args.file.resolve(strict=True)
     if not file.is_file() or file.suffix.lower() not in ('.blend', '.glb', '.gltf', '.obj', '.fbx'):
         raise ValueError('Expected a local .blend, .glb, .gltf, .obj or .fbx file')
@@ -1957,9 +1999,7 @@ def _probe(exe, marker, arguments):
 
 
 def caps_probe(exe):
-    exe = exe or shutil.which('blender')
-    if not exe:
-        raise ValueError("No Blender on PATH. Pass --exe /path/to/blender.")
+    exe = need_blender(exe)
     return _probe(exe, 'WORKSHOP_CAPS ', ['--python-expr', CAPS_PROBE])
 
 
@@ -1983,6 +2023,67 @@ def caps_text(caps):
         f"Shading: {flags([('Shader Raycast', nodes['ShaderNodeRaycast']), ('Shader to RGB', nodes['ShaderNodeShaderToRGB'])])}",
         f"View transforms: {', '.join(caps['view_transforms'])} · glTF exporter {caps['gltf_exporter'] or 'missing'}",
         f"Filter lookups with: --blender {major_minor}"])
+
+
+def forge_catalog():
+    """Name and one-line purpose of every preset, part and material, read from forge.py without Blender."""
+    import ast
+    tree = ast.parse((ROOT / 'scripts' / 'forge.py').read_text(encoding='utf-8'))
+    docs = {n.name: next(iter((ast.get_docstring(n) or '').splitlines()), '') for n in tree.body if isinstance(n, ast.FunctionDef)}
+    ns = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') in ('BUILDERS', 'PARTS', 'BUILDS', 'PRESETS'):
+            ns[node.targets[0].id] = node.value
+    names = lambda key: [k.value for k in ns[key].keys]
+    builders = [n for n in docs if n in ('bottle', 'mug', 'table', 'chair', 'lantern', 'tree', 'house', 'car', 'humanoid', 'sword', 'plant', 'rocks')]
+    parts = [n for n in docs if n in ('box', 'cyl', 'sphere', 'lathe', 'extrude', 'tube', 'loft', 'rock', 'limb')]
+    lines = ['PRESETS (make NAME key=value ...):'] + [f'  {n:9} {docs[n]}' for n in builders]
+    lines += ['PARTS (in a spec: {"kind": NAME, ...}):'] + [f'  {n:9} {docs[n]}' for n in parts]
+    lines += ['MATERIALS: ' + ', '.join(names('PRESETS')) + ' or "#rrggbb".', 'BUILDS for humanoid: ' + ', '.join(names('BUILDS'))]
+    return '\n'.join(lines)
+
+
+def forge_run(args):
+    words = list(args.words)
+    if args.list or not words:
+        return forge_catalog()
+    exe = need_blender(args.exe)
+    if len(words) == 1 and words[0].endswith('.json'):
+        spec_path = Path(words[0]).resolve(strict=True)
+        spec = _strict_json(spec_path.read_text(encoding='utf-8'))
+    else:
+        item = {'preset': words[0]}
+        for word in words[1:]:
+            key, sep, value = word.partition('=')
+            if not sep:
+                raise ValueError(f'Expected key=value, got {word!r}')
+            try:
+                item[key] = json.loads(value)
+            except ValueError:
+                item[key] = value
+        spec = {'make': [item]}
+    for key in ('render', 'export', 'stage'):
+        if getattr(args, key):
+            spec[key] = getattr(args, key)
+    if args.render:
+        spec['render'] = str(Path(args.render).resolve())
+    if args.export:
+        spec['export'] = str(Path(args.export).resolve())
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'spec.json'
+        path.write_text(json.dumps(spec), encoding='utf-8')
+        try:
+            run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
+                                  '--python', str(ROOT / 'scripts' / 'forge.py'), '--', str(path)],
+                                 capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900, env=blender_env(exe))
+        except subprocess.TimeoutExpired:
+            raise ValueError('Blender did not finish within 15 minutes. Lower res/samples or build fewer parts.') from None
+    out = [row for row in run.stdout.splitlines() if row.startswith('FORGE_')]
+    if run.returncode or not out:
+        raise ValueError(f'forge failed (exit {run.returncode}): {_failure(run)}')
+    report = next((json.loads(row[len('FORGE_REPORT '):]) for row in out if row.startswith('FORGE_REPORT ')), {})
+    return '\n'.join(out), 1 if report.get('issues') else 0
 
 
 def main():
@@ -2064,6 +2165,13 @@ def main():
     for probe in (strain, cuts, grid, intake):
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')
+    make = actions.add_parser('make', help='build a finished, measured model from a preset or a spec (see: make --list)')
+    make.add_argument('--list', action='store_true', help='print presets, parts and materials')
+    make.add_argument('words', nargs='*', help='PRESET [key=value ...] | spec.json')
+    make.add_argument('--render', metavar='DIR', help='write front/iso/side/top renders and a contact sheet into DIR')
+    make.add_argument('--export', metavar='FILE', help='write .glb .fbx .obj .usd or .blend')
+    make.add_argument('--stage', choices=('studio', 'warm', 'night', 'dark'), help='light and floor for the renders')
+    make.add_argument('--exe', help='Blender executable')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
     caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
     caps.add_argument("--json", action="store_true", help="print the raw probe record")
@@ -2137,6 +2245,15 @@ def main():
             parser.exit(2, f'{exc}\n')
         print(json.dumps(report, indent=2) if args.json else readable(lines))
         raise SystemExit(int(failed))
+    elif args.command == 'make':
+        try:
+            result = forge_run(args)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            parser.exit(2, f"{exc}\n")
+        if isinstance(result, tuple):
+            print(result[0])
+            raise SystemExit(result[1])
+        print(result)
     elif args.command == "caps":
         try:
             record = caps_probe(args.exe)
@@ -2151,4 +2268,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # Windows pipes default to a legacy code page that cannot encode the arrows and umlauts in the guides.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     main()

@@ -6,24 +6,47 @@ Model, shade, animate, and verify Blender scenes. Look up one action and one obs
 
 ## Install and try it
 
-With [Hermes Agent](https://hermes-agent.nousresearch.com/docs/) installed, run these in the profile you use for chat:
+Works on Windows, Linux and macOS with Python 3.9+ and nothing else. Download the repository (green **Code** button, then *Download ZIP*, or `git clone`) and run the installer from inside it. Windows: `python` or `py -3`; Linux and macOS: `python3`.
+
+```sh
+python tools/install.py                    # Hermes: ~/.hermes/skills (Windows: %USERPROFILE%\.hermes\skills)
+python tools/install.py --target claude    # or --target codex, or --dest <skills folder>
+```
+
+On a PC without a checkout, save [`tools/install.py`](tools/install.py) alone and run it: it downloads the repository zip itself (one request, no GitHub login), copies the skill, runs two lookups to prove it works and says whether Blender was found.
+
+The Hermes hub command also works, but it reads every file through the GitHub API, which allows only 60 requests an hour without a token, so on a fresh PC it can stop half way. If it does, use the installer above or set `GITHUB_TOKEN`.
 
 ```sh
 hermes skills inspect Noa3/Blender-Workshop/skills/blender-workshop
 hermes skills install Noa3/Blender-Workshop/skills/blender-workshop
 ```
 
-Review the source and the install prompt. The Hub installs the published version; use [local lookup](#local-lookup) to try changes in a checkout before release. In a new Hermes chat, try:
+Blender is found automatically: `--exe`, then `BLENDER_EXE`, then `PATH`, then the usual install folders (Program Files and Steam libraries on Windows, `/opt`, `/snap`, `~/blender*` on Linux, `/Applications` on macOS). Output is forced to UTF-8, so a Windows console no longer fails on arrows or umlauts.
+
+In a new chat, try:
 
 ```text
+/blender-workshop Make a slim person in a denim shirt and wool trousers, render it and export a GLB.
 /blender-workshop Plants from my Geometry Nodes setup are scattered on a path. No Blender tools are available. Give me one action and one check.
 ```
 
-Expected: choose `procedural`, preview the placement mask before instancing, and check that it excludes the path but includes the planting bed. This is guidance, not a verified Blender edit.
+The second prompt expects `procedural`: preview the placement mask before instancing and check that it excludes the path but includes the planting bed. That is guidance, not a verified Blender edit.
+
+## Make a model in one command
+
+```sh
+python scripts/workshop.py make --list                    # 12 presets, 9 parts, 40+ materials
+python scripts/workshop.py make humanoid build=slim shirt=silk pants=denim rig=true --render out/h --export out/h.glb
+python scripts/workshop.py make lantern mat=brass --render out/lantern
+python scripts/workshop.py make spec.json                 # presets and parts combined
+```
+
+The model comes out beveled or subdivided, smooth-shaded, with real materials (cotton, denim, wool, linen, silk and velvet have a thread structure at real size), standing on the floor and measured: one `FORGE_REPORT` line with size, triangles, open edges and floating parts. `--render` writes front, iso, side and top views plus a contact sheet. The LLM writes one command or a few lines of JSON instead of hundreds of lines of Blender code, looks once and corrects one value. See [the builder guide](skills/blender-workshop/references/portable-use.md#forge-make). `car` and `tree` are blockouts; `humanoid` is a clean stylised base to dress, not a finished character.
 
 ## Local lookup
 
-In this checkout (or the complete installed skill folder), use Python 3.9+ with no extra dependencies. From the repository root:
+In this checkout (or the complete installed skill folder), use Python 3.9+ with no extra dependencies. The examples say `python3`; on Windows use `python` or `py -3`. From the repository root:
 
 ```sh
 cd skills/blender-workshop
