@@ -2271,7 +2271,7 @@ def engine_check(path, target, kind='avatar'):
                 err.append('layered clothing must be skinned to the R15 rig')
         warn.append('not checkable from glTF: watertight/n-gons (glTF is triangulated), Humanoid description, UV overlap, size in studs (1 stud = 0.28 m)')
     elif target == 'unity':
-        facts['limits'] = 'Humanoid needs 15 mapped bones; 4 skin weights by default; power-of-two textures compress best'
+        facts['limits'] = 'UNVERIFIED (written from memory; Unity documentation was not reachable): Humanoid needs 15 mapped bones; 4 skin weights by default; power-of-two textures compress best'
         if kind == 'avatar':
             low = {b.lower().replace('-', '').replace('.', '_') for b in joint_names}
             for role, aliases in UNITY_HUMANOID.items():
@@ -2288,6 +2288,7 @@ def engine_check(path, target, kind='avatar'):
             warn.append('LOD meshes without a *_LOD0: Unity builds an LOD group only from NAME_LOD0, NAME_LOD1 ...')
         if total > 100000:
             warn.append('%d triangles in total: heavy for a character on mobile' % total)
+        warn.append('UNVERIFIED: every Unity rule here is from memory, check it against the Unity manual')
         warn.append('Unity reads glTF only with a package (glTFast/UnityGLTF); FBX or the .blend go straight in. Roughness maps: Unity expects smoothness in the alpha of the metallic map (1 - roughness)')
     elif target == 'godot':
         facts['limits'] = 'alpha scissor for hair, 4 bone influences, no tag suffixes in names'

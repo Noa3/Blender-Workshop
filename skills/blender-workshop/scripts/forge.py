@@ -1080,9 +1080,10 @@ def _body_faces(bm):
 
 
 def _sample_surface(bm, ok, count, rnd, normal_flip=False):
-    """Random points on faces whose centre passes ok(centre, normal): returns [(point, normal)] weighted by area."""
+    """Random points on the faces near the growth area: returns [(point, normal, density)] weighted by area. ok(point, normal) returns a
+    density 0..1 (a bool also works); a root is kept with that probability, so the border of the area thins out instead of stepping."""
     import bisect
-    faces = [f for f in bm.faces if ok(f.calc_center_median(), f.normal)]
+    faces = [f for f in bm.faces if ok(f.calc_center_median(), f.normal) or any(ok(v.co, v.normal) for v in f.verts)]
     if not faces:
         return []
     cum, total = [], 0.0
@@ -1099,8 +1100,9 @@ def _sample_surface(bm, ok, count, rnd, normal_flip=False):
         tri = (v[0], v[1], v[2]) if rnd.random() < .5 or len(v) < 4 else (v[0], v[2], v[3])
         p = tri[0].co + (tri[1].co - tri[0].co) * a + (tri[2].co - tri[0].co) * b
         n = (tri[0].normal + (tri[1].normal - tri[0].normal) * a + (tri[2].normal - tri[0].normal) * b).normalized()
-        if ok(p, n):
-            out.append((p, n))
+        d = float(ok(p, n))
+        if d > 0 and rnd.random() < d:
+            out.append((p, n, d))
     return out
 
 
@@ -1109,20 +1111,41 @@ def _groom_paths(roots, style, rnd, lm, colliders, clump=.35, guides=600, kd=Non
     style's flow direction (projected onto the surface), then falls with gravity; it never gets closer than 1.5 mm to the skin or inside
     the head/neck/shoulder colliders; strands are pulled partly toward the nearest of a few guide strands (clumps)."""
     import numpy as np
-    P0 = np.array([[*p] for p, _ in roots], dtype=np.float64)
-    N0 = np.array([[*n] for _, n in roots], dtype=np.float64)
+    P0 = np.array([[*r[0]] for r in roots], dtype=np.float64)
+    N0 = np.array([[*r[1]] for r in roots], dtype=np.float64)
+    D0 = np.array([r[2] if len(r) > 2 else 1.0 for r in roots])
     count, pts = len(P0), style['points']
-    length = np.array([rnd.uniform(*style['length']) for _ in range(count)])
-    flow = np.array(style.get('flow', (0, .3, -1)), dtype=np.float64)
+    # every clump of neighbouring strands has its own length; strands near the border of the growth area are shorter
+    gn = min(guides, count)
+    gi0 = np.array(sorted(rnd.sample(range(count), gn)))
+    near0 = np.argmin(((P0[:, None, :] - P0[gi0][None, :, :]) ** 2).sum(-1), axis=1)
+    glen = np.array([rnd.uniform(.72, 1.0) for _ in range(gn)])
+    length = np.array([rnd.uniform(*style['length']) for _ in range(count)]) * glen[near0] * (.35 + .65 * D0 ** .7)
+    if style.get('taper'):  # tapered cut: sides and nape shorter than the top
+        z0, z1 = style['taper']
+        u = np.clip((P0[:, 2] - z0) / (z1 - z0), 0, 1)
+        length = length * (.4 + .6 * u * u * (3 - 2 * u))
+    flow = np.tile(np.array(style.get('flow', (0, .3, -1)), dtype=np.float64), (count, 1))
+    if style.get('sym'):  # moustache and brows grow away from the middle
+        flow[:, 0] *= np.where(P0[:, 0] >= 0, 1, -1)
+    if style.get('radial'):  # growth from a crown whorl: hair runs away from it, with a side parting at the front
+        wh = np.array(style['whorl'], dtype=np.float64)
+        rad = P0 - wh
+        rad[:, 2] *= .6
+        rad /= np.linalg.norm(rad, axis=1, keepdims=True) + 1e-9
+        front = np.clip((wh[1] - P0[:, 1]) / .08, 0, 1)  # in front of the whorl (front is -Y)
+        part = (P0[:, 0] - style.get('part', .03)) * 30
+        rad[:, 0] += front * np.tanh(part) * .7
+        flow = flow * (1 - style['radial']) + rad * style['radial']
     grav = style.get('gravity', 1.0)
     curl = style.get('curl', 0)
     lift = style.get('lift', .25)
-    tang = flow[None, :] - N0 * (N0 @ flow)[:, None]
+    tang = flow - N0 * (N0 * flow).sum(1)[:, None]
     weak = np.linalg.norm(tang, axis=1) < .15
     tang[weak] = np.array(style.get('fallback', (0, .6, 0)))
     tang /= np.linalg.norm(tang, axis=1, keepdims=True) + 1e-9
     d = N0 * lift + tang * (1 - lift)
-    d += np.array([[rnd.uniform(-1, 1) * .12, rnd.uniform(-1, 1) * .12, rnd.uniform(-1, 1) * .08] for _ in range(count)])
+    d += np.array([[rnd.uniform(-1, 1) * .05, rnd.uniform(-1, 1) * .05, rnd.uniform(-1, 1) * .035] for _ in range(count)])
     d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
     side = np.array([rnd.uniform(-1, 1) for _ in range(count)])
     path = np.zeros((count, pts, 3))
@@ -1149,9 +1172,8 @@ def _groom_paths(roots, style, rnd, lm, colliders, clump=.35, guides=600, kd=Non
                 if off < .0015:
                     path[n, i] += vn[idx] * (.0015 - off)
     if clump and count > guides * 2:
-        gi = np.array(sorted(rnd.sample(range(count), guides)))
+        gi, near = gi0, near0
         G = path[gi]
-        near = np.argmin(((P0[:, None, :] - P0[gi][None, :, :]) ** 2).sum(-1), axis=1)
         w = (np.linspace(0, 1, pts) ** .9 * clump)[None, :, None]
         shift = (G[near] - path)
         shift -= shift[:, :1, :]
@@ -1159,12 +1181,12 @@ def _groom_paths(roots, style, rnd, lm, colliders, clump=.35, guides=600, kd=Non
     return path
 
 
-def _cap(bm_body, ok, name, color, off=.0012, mix=0.0):
+def _cap(bm_body, ok, name, color, off=.0009, mix=0.0):
     """Matte shell of the skin under the hair (1 mm out): the part you see between strands, so the scalp never shows through."""
     bm = bmesh.new()
     cache = {}
     for f in bm_body.faces:
-        if ok(f.calc_center_median(), f.normal):
+        if ok(f.calc_center_median(), f.normal) > .85 and all(ok(v.co, v.normal) > .6 for v in f.verts):
             vs = []
             for v in f.verts:
                 if v.index not in cache:
@@ -1217,9 +1239,9 @@ def hair_material(color='brown', strands=True, tint=None):
             pass
         _set(h, 'Melanin', mel)
         _set(h, 'Melanin Redness', red)
-        _set(h, 'Roughness', .28)
-        _set(h, 'Radial Roughness', .3)
-        _set(h, 'Coat', .1)
+        _set(h, 'Roughness', .42)
+        _set(h, 'Radial Roughness', .5)
+        _set(h, 'Coat', 0.0)
         _set(h, 'Random Color', .12)
         _set(h, 'IOR', 1.55)
         _link(nt, h.outputs[0], out.inputs['Surface'])
@@ -1229,49 +1251,59 @@ def hair_material(color='brown', strands=True, tint=None):
 
 HAIR_STYLES = {  # points, length range (m), flow = direction the hair is combed (projected onto the surface), lift = share of the surface normal at the root
     'buzz': dict(points=3, length=(.003, .006), lift=.9, flow=(0, .3, -1), gravity=0),
-    'short': dict(points=8, length=(.03, .055), lift=.35, flow=(0, .45, -1), gravity=.45, fallback=(0, .5, 0)),
-    'medium': dict(points=10, length=(.07, .12), lift=.25, flow=(0, .35, -1), gravity=1.0, fallback=(0, .5, 0)),
-    'long': dict(points=14, length=(.28, .42), lift=.15, flow=(0, .3, -1), gravity=2.6, fallback=(0, .6, 0)),
+    'short': dict(points=8, length=(.028, .06), lift=.4, flow=(0, .45, -1), gravity=.4, radial=.75, fallback=(0, .5, 0)),
+    'medium': dict(points=10, length=(.06, .13), lift=.3, flow=(0, .35, -1), gravity=1.0, radial=.7, fallback=(0, .5, 0)),
+    'long': dict(points=14, length=(.24, .42), lift=.2, flow=(0, .3, -1), gravity=2.6, radial=.6, fallback=(0, .6, 0)),
     'curly': dict(points=10, length=(.06, .11), lift=.5, flow=(0, .2, -1), gravity=.9, curl=1.0, fallback=(0, .4, 0)),
 }
 BEARD_STYLES = {
     'stubble': dict(points=3, length=(.0015, .003), lift=.9, flow=(0, 0, -1), gravity=0),
-    'short': dict(points=5, length=(.012, .022), lift=.3, flow=(0, 0, -1), gravity=.6, fallback=(0, 0, -1)),
-    'full': dict(points=8, length=(.035, .07), lift=.2, flow=(0, -.05, -1), gravity=1.2, fallback=(0, 0, -1)),
-    'mustache': dict(points=5, length=(.012, .024), lift=.3, flow=(1, 0, -.5), gravity=.5, fallback=(0, 0, -1)),
+    'short': dict(points=5, length=(.01, .022), lift=.25, flow=(0, 0, -1), gravity=.6, fallback=(0, 0, -1)),
+    'full': dict(points=8, length=(.03, .065), lift=.1, flow=(0, -.05, -1), gravity=1.7, fallback=(0, 0, -1)),
+    'mustache': dict(points=5, length=(.012, .026), lift=.35, flow=(.9, -.15, -.55), gravity=.6, sym=True, fallback=(0, 0, -1)),
 }
 
 
+def _ramp(m, width):
+    """0 at margin -width/4 rising smoothly to 1 at +3/4 width: the soft edge of a growth area (m = signed distance inside, metres)."""
+    t = max(0.0, min(1.0, (m + width * .25) / width))
+    return t * t * (3 - 2 * t)
+
+
 def _scalp_ok(lm):
+    """Scalp density: 1 inside, a soft hairline (about 1.4 cm) at the forehead, temples and nape, bare around the ears."""
     e = lm['eye']
 
     def ok(p, n):
-        if abs(p.x) > .105 or p.z < lm['neck_z'] + .015:
-            return False
-        if abs(p.x) > .066 and e.z - .06 < p.z < e.z + .022 and e.y + .06 < p.y < e.y + .125:
-            return False  # ears stay free
-        if p.z > e.z + .074 - .018 * min(1, abs(p.x) / .06):
-            return p.y > e.y - .03  # above the hairline, front to back
-        return (p.y > e.y + .012 and p.z > e.z + .012) or (p.y > e.y + .035 and p.z > e.z - .035) or (p.y > e.y + .075 and p.z > lm['neck_z'] + .015)  # sides above the ears and the back down to the nape
+        zline = e.z + .074 - .018 * min(1, abs(p.x) / .06)
+        m = max(min(p.z - zline, p.y - (e.y - .03)), min(p.y - (e.y + .012), p.z - (e.z + .012)), min(p.y - (e.y + .035), p.z - (e.z - .035)),
+                min(p.y - (e.y + .075), p.z - (lm['neck_z'] + .015)))
+        ear = max(abs(p.x) - .066, (e.z - .06) - p.z, p.z - (e.z + .022), (e.y + .06) - p.y, p.y - (e.y + .125))
+        m = min(m, ear + .004, .105 - abs(p.x), p.z - (lm['neck_z'] + .015))
+        m += noise.noise(p * 140) * .004  # an irregular hairline
+        return _ramp(m, .014)
     return ok
 
 
 def _beard_ok(lm, region):
+    """Beard density: full along chin and jaw, thinner and shorter up the cheeks, none on the lips, a separate moustache above the mouth."""
     e, mz, cz = lm['eye'], lm['mouth_z'], lm['chin_z']
 
     def ok(p, n):
         if p.y > e.y + .075 and not (p.z < cz + .01 and n.z < -.2):
-            return False
-        if abs(p.x) > .095 or p.z > e.z - .045 or p.z < cz - .045:
-            return False
-        lip = ((p.x / .031) ** 2 + ((p.z - mz) / .0125) ** 2) < 1
-        if lip:
-            return False
+            return 0
+        lipm = (math.sqrt((p.x / .033) ** 2 + ((p.z - mz) / .0145) ** 2) - 1) * .012
+        sides = min(.097 - abs(p.x), p.z - (cz - .045), (e.y + .08) - p.y)
         if region == 'mustache':
-            return mz + .008 < p.z < mz + .033 and abs(p.x) < .05 and p.y < e.y + .0
-        if p.z > mz + .033 and abs(p.x) < .045:
-            return False  # nose and upper lip skin below the nostrils stays bare for non-mustache styles? keep stubble only
-        return p.y < e.y + .08
+            return _ramp(min(sides, lipm, p.z - (mz + .006), (mz + .034) - p.z, .052 - abs(p.x)), .008)
+        if region == 'stubble':
+            top = (e.z - .04) - p.z
+            return _ramp(min(sides, lipm, top), .012) * (1 if p.z < mz + .03 or abs(p.x) > .04 else 0)
+        if abs(p.x) < .055 and mz - .004 < p.z < mz + .04:
+            return 0  # the moustache zone belongs to the moustache; the beard does not cover the mouth
+        cheek = max(0.0, min(1.0, 1 - (p.z - (mz - .012)) / .05))  # thins out up the cheek
+        d = _ramp(min(sides, lipm, (e.z - .05) - p.z), .016)
+        return d * (.28 + .72 * cheek) * (.85 + .15 * math.cos(abs(p.x) * 120))
     return ok
 
 
@@ -1427,6 +1459,12 @@ def garment(body, kind, j, material, ease=None, thickness=.003, sleeve='short', 
         for v in bm.verts:
             if abs(v.co.z - pz) < 2e-4:
                 edge_z[v.index] = v.co.z
+    from mathutils.kdtree import KDTree
+    bpos = [v.co.copy() for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    bkd = KDTree(max(1, len(bpos)))
+    for i_, co_ in enumerate(bpos):
+        bkd.insert(co_, i_)
+    bkd.balance()
     rnd = random.Random(7)
     base_ease = ease if ease is not None else {'shirt': .016, 'pants': .011, 'shoes': .017}[kind]
     for v in bm.verts:
@@ -1448,6 +1486,13 @@ def garment(body, kind, j, material, ease=None, thickness=.003, sleeve='short', 
             if dz < .11:
                 fold += .0042 * math.cos(((p.z if axis else (p - jp).dot(Vector((0, 0, 1)))) * 180) + abs(p.x) * 40) * math.exp(-(dz / .06) ** 2)
         wob = noise.noise(p * 9 + Vector((3, 1, 2))) * .0025 + noise.noise(p * 3.2 + Vector((7, 2, 5))) * .006 * (1 if kind == 'shirt' else .6)  # fine and broad wrinkles
+        if kind == 'shirt':  # long vertical drapes that grow towards the hem, plus a crease where the sleeve meets the torso
+            hemf = max(0.0, min(1.0, (neck.z - .1 - p.z) / .35))
+            fold += .0075 * noise.noise(Vector((p.x * 38, p.y * 38, p.z * 4.5))) * (.3 + hemf)
+        if bpos:  # the cut edges (collar, cuffs, hem) stay clean and straight
+            edge = bkd.find(p)[2]
+            k = max(0.0, min(1.0, edge / .018))
+            fold, wob = fold * k, wob * k
         v.co = p + v.normal * (amt + fold + wob)
         if kind == 'pants' and v.co.z < knee.z + .06:  # below the knee the leg is a straight cone, whatever the calf and ankle do
             sg = 1 if p.x >= 0 else -1
@@ -1465,7 +1510,7 @@ def garment(body, kind, j, material, ease=None, thickness=.003, sleeve='short', 
             v.co.z = edge_z[v.index]
     for f in bm.faces:
         f.smooth = True
-    border = [v.co.copy() for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    border = bpos
     o = _obj(name or kind, bm, material, smooth=True)
     if border:  # hem, cuffs, collar and waistband: a band about 2 cm wide that is twice as thick as the cloth
         from mathutils.kdtree import KDTree
@@ -1559,9 +1604,9 @@ def person(h=1.75, gender=.5, age=28, build=.5, muscle=.5, race=None, tone='fair
         roots = _sample_surface(bmesh_body, ok, count, rnd)
         if len(roots) < 20:
             return []
-        paths = _groom_paths(roots, style, rnd, lm, colliders, clump=.35, guides=guides * 3, kd=kd, normals=(vco, vnr))
+        paths = _groom_paths(roots, style, rnd, lm, colliders, clump=.5, guides=guides * 3, kd=kd, normals=(vco, vnr))
         out = []
-        if mode in ('strands', 'both') and style['length'][1] > .004:
+        if mode in ('strands', 'both') and style['length'][1] > .004 and name == 'hair':
             out.append(_cap(bmesh_body, ok, name + '_cap', color))
         if mode in ('strands', 'both'):
             out.append(_hair_curves(name, paths, hair_material(color, True), radius=.00011 if style['length'][1] > .01 else .00006))
@@ -1573,6 +1618,9 @@ def person(h=1.75, gender=.5, age=28, build=.5, muscle=.5, race=None, tone='fair
     if hair != 'bald':
         st = HAIR_STYLES[hair]
         n = {'buzz': 30000, 'short': 50000, 'medium': 55000, 'long': 60000, 'curly': 50000}[hair]
+        st = dict(st, whorl=(0.0, lm['eye'].y + .062, lm['eye'].z + .105), part=.03 * scale)
+        if hair in ('short', 'medium'):
+            st['taper'] = (lm['eye'].z - .03, lm['eye'].z + .09)
         parts += groom('hair', _scalp_ok(lm), st, n, hair_color, .045 * scale)
         if hair == 'buzz':
             pass
@@ -1580,17 +1628,19 @@ def person(h=1.75, gender=.5, age=28, build=.5, muscle=.5, race=None, tone='fair
         bc = beard_color or hair_color
         n = {'stubble': 30000, 'short': 24000, 'full': 36000, 'mustache': 8000}[beard]
         parts += groom('beard', _beard_ok(lm, beard), BEARD_STYLES[beard], n, bc, .02 * scale, guides=100)
+        if beard in ('short', 'full'):
+            parts += groom('moustache', _beard_ok(lm, 'mustache'), BEARD_STYLES['mustache'], 9000, bc, .012 * scale, guides=40)
     # eyebrows: short strands above the eyes
-    brow_color = hair_color
+    brow_color = {'brown': 'darkbrown', 'chestnut': 'brown', 'auburn': 'darkbrown', 'red': 'auburn', 'blond': 'chestnut', 'platinum': 'blond'}.get(hair_color, hair_color)
     for side in (1, -1):
         e = j['joint-l-eye' if side > 0 else 'joint-r-eye']
         ok = lambda p, n, e=e, side=side: .017 * scale < side * p.x < .066 * scale and abs(p.z - (e.z + (.021 + .006 * (side * p.x - .017) / .05) * scale)) < .0065 * scale and p.y < e.y + .03 and n.y < -.2
-        roots = _sample_surface(bmesh_body, ok, 900, rnd)
+        roots = _sample_surface(bmesh_body, lambda p, n, ok=ok: 1 if ok(p, n) else 0, 700, rnd)
         if len(roots) > 20:
-            st = dict(points=3, length=(.009, .014), lift=.55, flow=(.45 * side, -.1, .25), gravity=.03)
+            st = dict(points=3, length=(.008, .012), lift=.55, flow=(.45 * side, -.1, .25), gravity=.03)
             paths = _groom_paths(roots, st, rnd, lm, [], clump=0, guides=10, kd=kd, normals=(vco, vnr))
             if mode in ('strands', 'both'):
-                parts.append(_hair_curves('brow', paths, hair_material(brow_color, True), radius=.00011))
+                parts.append(_hair_curves('brow', paths, hair_material(brow_color, True), radius=.00007))
     # skin-distance data for the grooming
     pass
     bmesh_body.free()
