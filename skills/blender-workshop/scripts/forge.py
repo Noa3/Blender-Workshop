@@ -503,7 +503,7 @@ VIEWS = {'front': (0, 0), 'side': (90, 0), 'back': (180, 0), 'top': (0, 89), 'is
 
 
 CLOSE = {  # name: (x, z) as fractions of half-width / height, size as a fraction of height, azimuth, elevation
-    'face': (0, .935, .27, 0, 4), 'profile': (0, .935, .27, 90, 4), 'three_quarter': (0, .935, .27, 40, 6), 'hands': (.82, .6, .2, 25, 20),
+    'face': (0, .935, .085, 0, 3), 'profile': (0, .935, .085, 90, 3), 'three_quarter': (0, .935, .09, 40, 5), 'hands': (.82, .6, .2, 25, 20),
     'torso': (0, .72, .3, 15, 5), 'feet': (.2, .06, .22, 30, 15), 'legs': (0, .3, .5, 20, 5),
 }
 
@@ -1104,25 +1104,32 @@ def _sample_surface(bm, ok, count, rnd, normal_flip=False):
     return out
 
 
-def _groom_paths(roots, style, rnd, lm, colliders, clump=.6, guides=260):
-    """Strand polylines (numpy, one row per strand): out from the scalp, combed by style, bent by gravity, kept off the body,
-    pulled into clumps around a few guide strands. roots = [(point, normal)]."""
+def _groom_paths(roots, style, rnd, lm, colliders, clump=.35, guides=600, kd=None, normals=None):  # normals = (vertex positions, vertex normals)
+    """Strand polylines (numpy, one row per strand). A strand leaves the skin at a small angle (lift), runs along the surface in the
+    style's flow direction (projected onto the surface), then falls with gravity; it never gets closer than 1.5 mm to the skin or inside
+    the head/neck/shoulder colliders; strands are pulled partly toward the nearest of a few guide strands (clumps)."""
     import numpy as np
     P0 = np.array([[*p] for p, _ in roots], dtype=np.float64)
     N0 = np.array([[*n] for _, n in roots], dtype=np.float64)
     count, pts = len(P0), style['points']
     length = np.array([rnd.uniform(*style['length']) for _ in range(count)])
-    comb = np.array(style.get('comb', (0, 0, 0)), dtype=np.float64)
-    grav = style.get('gravity', .5)
+    flow = np.array(style.get('flow', (0, .3, -1)), dtype=np.float64)
+    grav = style.get('gravity', 1.0)
     curl = style.get('curl', 0)
-    path = np.zeros((count, pts, 3))
-    path[:, 0] = P0
-    d = N0 * style.get('out', .6) + comb
+    lift = style.get('lift', .25)
+    tang = flow[None, :] - N0 * (N0 @ flow)[:, None]
+    weak = np.linalg.norm(tang, axis=1) < .15
+    tang[weak] = np.array(style.get('fallback', (0, .6, 0)))
+    tang /= np.linalg.norm(tang, axis=1, keepdims=True) + 1e-9
+    d = N0 * lift + tang * (1 - lift)
+    d += np.array([[rnd.uniform(-1, 1) * .12, rnd.uniform(-1, 1) * .12, rnd.uniform(-1, 1) * .08] for _ in range(count)])
     d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
     side = np.array([rnd.uniform(-1, 1) for _ in range(count)])
+    path = np.zeros((count, pts, 3))
+    path[:, 0] = P0
     for i in range(1, pts):
         t = i / (pts - 1)
-        d = d + np.array([0, 0, -1.0]) * grav * t ** 1.3 * (1.0 / (pts - 1)) * 3.0
+        d = d + np.array([0, 0, -1.0]) * grav * t ** 1.2 * (3.0 / (pts - 1))
         if curl:
             d[:, 0] += curl * np.sin(t * 9 + side * 6) * .25
             d[:, 1] += curl * np.cos(t * 9 + side * 6) * .25
@@ -1133,17 +1140,50 @@ def _groom_paths(roots, style, rnd, lm, colliders, clump=.6, guides=260):
             dist = np.linalg.norm(q, axis=1)
             inside = dist < 1.0
             if inside.any():
-                path[inside, i] = c + q[inside] / dist[inside, None] * r * 1.01
-    # clump: pull strands toward the nearest of a few guide strands along their length
+                path[inside, i] = c + q[inside] / dist[inside, None] * r * 1.005
+        if kd is not None:  # stay off the skin: nearest body vertex, signed distance along its normal
+            vco, vn = normals
+            for n in range(count):
+                _, idx, _ = kd.find(Vector(path[n, i]))
+                off = float((path[n, i] - vco[idx]) @ vn[idx])
+                if off < .0015:
+                    path[n, i] += vn[idx] * (.0015 - off)
     if clump and count > guides * 2:
         gi = np.array(sorted(rnd.sample(range(count), guides)))
         G = path[gi]
         near = np.argmin(((P0[:, None, :] - P0[gi][None, :, :]) ** 2).sum(-1), axis=1)
-        w = (np.linspace(0, 1, pts) ** .8 * clump)[None, :, None]
+        w = (np.linspace(0, 1, pts) ** .9 * clump)[None, :, None]
         shift = (G[near] - path)
-        shift -= shift[:, :1, :]  # keep the root where it is
+        shift -= shift[:, :1, :]
         path = path + shift * w
     return path
+
+
+def _cap(bm_body, ok, name, color, off=.0012, mix=0.0):
+    """Matte shell of the skin under the hair (1 mm out): the part you see between strands, so the scalp never shows through."""
+    bm = bmesh.new()
+    cache = {}
+    for f in bm_body.faces:
+        if ok(f.calc_center_median(), f.normal):
+            vs = []
+            for v in f.verts:
+                if v.index not in cache:
+                    cache[v.index] = bm.verts.new(v.co + v.normal * off)
+                vs.append(cache[v.index])
+            try:
+                bm.faces.new(vs)
+            except ValueError:
+                pass
+    hex_, mel, red = HAIR_COLORS.get(color, (color, .6, .1))
+    m = bpy.data.materials.new(name + '_cap')
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    c = _rgb(hex_)
+    b.inputs['Base Color'].default_value = tuple(x * (.45 if not mix else .6) for x in c[:3]) + (1,)
+    b.inputs['Roughness'].default_value = .6
+    o = _obj(name, bm, m)
+    o['forge_open'] = True
+    return o
 
 
 def _hair_curves(name, path, material, radius=.00006):
@@ -1187,18 +1227,18 @@ def hair_material(color='brown', strands=True, tint=None):
     return m
 
 
-HAIR_STYLES = {  # points, length range (m), out = share of the surface normal, comb = direction bias, gravity
-    'buzz': dict(points=3, length=(.003, .006), out=1.0, comb=(0, 0, 0), gravity=0),
-    'short': dict(points=7, length=(.04, .075), out=.28, comb=(0, .1, .06), gravity=3.0),
-    'medium': dict(points=9, length=(.10, .17), out=.25, comb=(0, .25, .05), gravity=3.2),
-    'long': dict(points=12, length=(.30, .45), out=.2, comb=(0, .35, 0), gravity=3.4),
-    'curly': dict(points=9, length=(.07, .12), out=.55, comb=(0, 0, .1), gravity=1.2, curl=1.0),
+HAIR_STYLES = {  # points, length range (m), flow = direction the hair is combed (projected onto the surface), lift = share of the surface normal at the root
+    'buzz': dict(points=3, length=(.003, .006), lift=.9, flow=(0, .3, -1), gravity=0),
+    'short': dict(points=8, length=(.03, .055), lift=.35, flow=(0, .45, -1), gravity=.45, fallback=(0, .5, 0)),
+    'medium': dict(points=10, length=(.07, .12), lift=.25, flow=(0, .35, -1), gravity=1.0, fallback=(0, .5, 0)),
+    'long': dict(points=14, length=(.28, .42), lift=.15, flow=(0, .3, -1), gravity=2.6, fallback=(0, .6, 0)),
+    'curly': dict(points=10, length=(.06, .11), lift=.5, flow=(0, .2, -1), gravity=.9, curl=1.0, fallback=(0, .4, 0)),
 }
 BEARD_STYLES = {
-    'stubble': dict(points=3, length=(.0015, .003), out=1.0, comb=(0, 0, -.2), gravity=.1),
-    'short': dict(points=5, length=(.012, .022), out=.8, comb=(0, -.2, -.5), gravity=.5),
-    'full': dict(points=7, length=(.04, .08), out=.5, comb=(0, -.3, -.7), gravity=1.2),
-    'mustache': dict(points=5, length=(.014, .026), out=.7, comb=(0, -.2, -.3), gravity=.7),
+    'stubble': dict(points=3, length=(.0015, .003), lift=.9, flow=(0, 0, -1), gravity=0),
+    'short': dict(points=5, length=(.012, .022), lift=.3, flow=(0, 0, -1), gravity=.6, fallback=(0, 0, -1)),
+    'full': dict(points=8, length=(.035, .07), lift=.2, flow=(0, -.05, -1), gravity=1.2, fallback=(0, 0, -1)),
+    'mustache': dict(points=5, length=(.012, .024), lift=.3, flow=(1, 0, -.5), gravity=.5, fallback=(0, 0, -1)),
 }
 
 
@@ -1388,7 +1428,7 @@ def garment(body, kind, j, material, ease=None, thickness=.003, sleeve='short', 
             if abs(v.co.z - pz) < 2e-4:
                 edge_z[v.index] = v.co.z
     rnd = random.Random(7)
-    base_ease = ease if ease is not None else {'shirt': .011, 'pants': .008, 'shoes': .017}[kind]
+    base_ease = ease if ease is not None else {'shirt': .016, 'pants': .011, 'shoes': .017}[kind]
     for v in bm.verts:
         p = v.co
         amt = base_ease
@@ -1407,7 +1447,7 @@ def garment(body, kind, j, material, ease=None, thickness=.003, sleeve='short', 
             dz = (p - jp).length
             if dz < .11:
                 fold += .0042 * math.cos(((p.z if axis else (p - jp).dot(Vector((0, 0, 1)))) * 180) + abs(p.x) * 40) * math.exp(-(dz / .06) ** 2)
-        wob = noise.noise(p * 9 + Vector((3, 1, 2))) * .0025
+        wob = noise.noise(p * 9 + Vector((3, 1, 2))) * .0025 + noise.noise(p * 3.2 + Vector((7, 2, 5))) * .006 * (1 if kind == 'shirt' else .6)  # fine and broad wrinkles
         v.co = p + v.normal * (amt + fold + wob)
         if kind == 'pants' and v.co.z < knee.z + .06:  # below the knee the leg is a straight cone, whatever the calf and ankle do
             sg = 1 if p.x >= 0 else -1
@@ -1425,9 +1465,22 @@ def garment(body, kind, j, material, ease=None, thickness=.003, sleeve='short', 
             v.co.z = edge_z[v.index]
     for f in bm.faces:
         f.smooth = True
+    border = [v.co.copy() for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
     o = _obj(name or kind, bm, material, smooth=True)
+    if border:  # hem, cuffs, collar and waistband: a band about 2 cm wide that is twice as thick as the cloth
+        from mathutils.kdtree import KDTree
+        kd = KDTree(len(border))
+        for i, co in enumerate(border):
+            kd.insert(co, i)
+        kd.balance()
+        vg = o.vertex_groups.new(name='hem')
+        for v in o.data.vertices:
+            if kd.find(v.co)[2] < .02:
+                vg.add([v.index], 1.0, 'REPLACE')
     m = o.modifiers.new('Thickness', 'SOLIDIFY')
-    m.thickness, m.offset = thickness, -1
+    m.thickness, m.offset = thickness * 2.2, 1 if border else -1
+    if border:
+        m.vertex_group, m.thickness_vertex_group = 'hem', .45
     return o
 
 
@@ -1491,6 +1544,13 @@ def person(h=1.75, gender=.5, age=28, build=.5, muscle=.5, race=None, tone='fair
     bmesh_body = bmesh.new()
     bmesh_body.from_mesh(body.data)
     bmesh_body.normal_update()
+    from mathutils.kdtree import KDTree
+    vco = np.array([[*v.co] for v in bmesh_body.verts])
+    vnr = np.array([[*v.normal] for v in bmesh_body.verts])
+    kd = KDTree(len(vco))
+    for i_, v_ in enumerate(vco):
+        kd.insert(Vector(v_), i_)
+    kd.balance()
     head_c = (lm['eye'] + Vector((0, .05, .01)))
     colliders = [(np.array(head_c), np.array([.098, .118, .125]) * scale, 0), (np.array([0, -.015, lm['neck_z'] - .01]), np.array([.058, .062, .075]) * scale, 0),
                  (np.array([0, 0.01, lm['neck_z'] - .17]), np.array([.2, .12, .12]) * scale, 0)]
@@ -1499,10 +1559,12 @@ def person(h=1.75, gender=.5, age=28, build=.5, muscle=.5, race=None, tone='fair
         roots = _sample_surface(bmesh_body, ok, count, rnd)
         if len(roots) < 20:
             return []
-        paths = _groom_paths(roots, style, rnd, lm, colliders, clump=.6, guides=guides)
+        paths = _groom_paths(roots, style, rnd, lm, colliders, clump=.35, guides=guides * 3, kd=kd, normals=(vco, vnr))
         out = []
+        if mode in ('strands', 'both') and style['length'][1] > .004:
+            out.append(_cap(bmesh_body, ok, name + '_cap', color))
         if mode in ('strands', 'both'):
-            out.append(_hair_curves(name, paths, hair_material(color, True), radius=.00006 if style['length'][1] > .01 else .00003))
+            out.append(_hair_curves(name, paths, hair_material(color, True), radius=.00011 if style['length'][1] > .01 else .00006))
         if mode in ('cards', 'both') and style['length'][1] > .02:
             cap = min(len(paths), guides * 5)
             idx = np.array(sorted(rnd.sample(range(len(paths)), cap)))
@@ -1510,25 +1572,27 @@ def person(h=1.75, gender=.5, age=28, build=.5, muscle=.5, race=None, tone='fair
         return out
     if hair != 'bald':
         st = HAIR_STYLES[hair]
-        n = {'buzz': 14000, 'short': 22000, 'medium': 26000, 'long': 30000, 'curly': 24000}[hair]
+        n = {'buzz': 30000, 'short': 50000, 'medium': 55000, 'long': 60000, 'curly': 50000}[hair]
         parts += groom('hair', _scalp_ok(lm), st, n, hair_color, .045 * scale)
         if hair == 'buzz':
             pass
     if beard != 'none':
         bc = beard_color or hair_color
-        n = {'stubble': 20000, 'short': 12000, 'full': 16000, 'mustache': 5000}[beard]
+        n = {'stubble': 30000, 'short': 24000, 'full': 36000, 'mustache': 8000}[beard]
         parts += groom('beard', _beard_ok(lm, beard), BEARD_STYLES[beard], n, bc, .02 * scale, guides=100)
     # eyebrows: short strands above the eyes
     brow_color = hair_color
     for side in (1, -1):
         e = j['joint-l-eye' if side > 0 else 'joint-r-eye']
         ok = lambda p, n, e=e, side=side: .017 * scale < side * p.x < .066 * scale and abs(p.z - (e.z + (.021 + .006 * (side * p.x - .017) / .05) * scale)) < .0065 * scale and p.y < e.y + .03 and n.y < -.2
-        roots = _sample_surface(bmesh_body, ok, 500, rnd)
+        roots = _sample_surface(bmesh_body, ok, 900, rnd)
         if len(roots) > 20:
-            st = dict(points=3, length=(.008, .013), out=.35, comb=(.35 * side, 0, .1), gravity=.05)
-            paths = _groom_paths(roots, st, rnd, lm, [], clump=0, guides=10)
+            st = dict(points=3, length=(.009, .014), lift=.55, flow=(.45 * side, -.1, .25), gravity=.03)
+            paths = _groom_paths(roots, st, rnd, lm, [], clump=0, guides=10, kd=kd, normals=(vco, vnr))
             if mode in ('strands', 'both'):
-                parts.append(_hair_curves('brow', paths, hair_material(brow_color, True), radius=.00008))
+                parts.append(_hair_curves('brow', paths, hair_material(brow_color, True), radius=.00011))
+    # skin-distance data for the grooming
+    pass
     bmesh_body.free()
     if clothed:
         if pants and pants != 'none':

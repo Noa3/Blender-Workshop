@@ -62,10 +62,15 @@ How to do it by hand, in order: 1. Place roots only where hair grows (hairline a
 
 Name the fabric, do not describe it: `cotton denim wool linen silk velvet leather fabric` (and `hair`). Each gets a thread structure at real size (plain weave, twill, knit loops, slub, satin floats, pile), colour that breaks up along the threads, fibre noise, and sheen. Recolour with `mat('denim', color='#7a1f2b')` or `"shirt": "#7a1f2b"` for a plain tint. Close-up hero shots: render at 1024 px or more, since the weave is millimetres wide. Hard surfaces: `steel brushed chrome gold brass copper iron rust paint ceramic plastic rubber glass`.
 
+<a name="forge-engines"></a>
+## Engine delivery check
+
+`python3 scripts/workshop.py engine model.glb --target roblox|unity|godot [--kind avatar|accessory|layered|prop]` reads a glTF with no Blender and prints triangles per mesh, bones, textures, then ERROR (the engine rejects it) and WARN lines; exit 1 on any error. Roblox: 20,000 triangles per mesh, 4 bone influences, none on the root, textures up to 2048, R15 `<Part>_Geo` meshes and R15 bone names, body-part budgets (head 4,000, torso 1,750, limbs 1,248), layered clothing 4,000 with `<Name>_InnerCage` and `<Name>_OuterCage` and `_Att` attachments. Unity: Humanoid bone roles present, power-of-two textures, `_LOD0` naming, smoothness is 1 - roughness. Godot: hair as alpha MASK and double sided (not BLEND), names ending in import tags (`-col`, `-noimp`, `-loop` ...), 4 influences, bake procedural nodes first. A glTF is triangulated, so n-gons and watertightness are not checked. Run it on the exported file, fix what it names, run it again.
+
 <a name="forge-limits"></a>
 ## Limits
 
-Measured with Blender 5.3 as a Python module; written for 4.2 LTS and later. `car` and `tree` are good blockouts, not hero models. Renders use Cycles on the CPU at low samples: judge form and material, not noise. No scene is read or saved except the files you name.
+Measured with Blender 5.3 as a Python module; written for 4.2 LTS and later. `car` and `tree` are good blockouts, not hero models. Renders use Cycles on the CPU at low samples: judge form and material, not noise. No scene is read or saved except the files you name. Not done yet: baking procedural skin and fabric into texture files for glTF (the export keeps flat colours), an R15-named Roblox export of the humanoid, laces and teeth, and any real import test in Roblox Studio, Unity or Godot.
 
 ## Offline commands
 

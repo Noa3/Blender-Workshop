@@ -1553,5 +1553,23 @@
       "forge-humanoid",
       "forge-make"
     ]
+  },
+  "forge-engines": {
+    "route": "model",
+    "anchor": "forge-engines",
+    "terms": [
+      "roblox export",
+      "unity export",
+      "godot export",
+      "r15 rig",
+      "layered clothing",
+      "engine check",
+      "import into godot",
+      "roblox triangle limit"
+    ],
+    "related": [
+      "forge-humanoid",
+      "forge-hair"
+    ]
   }
 }

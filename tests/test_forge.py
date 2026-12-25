@@ -69,6 +69,33 @@ class WindowsAndLookupTest(unittest.TestCase):
         ns = runpy.run_path(str(WORKSHOP), run_name='workshop_under_test')
         self.assertEqual(ns['PY'], 'python' if os.name == 'nt' else 'python3')
 
+    def _glb(self, names, tris=1, alpha=None, bone_names=()):
+        import json, struct, tempfile
+        pos = struct.pack('<9f', 0, 0, 0, 1, 0, 0, 0, 1, 0) * tris
+        js = {'asset': {'version': '2.0'}, 'buffers': [{'byteLength': len(pos)}], 'bufferViews': [{'buffer': 0, 'byteLength': len(pos)}],
+              'accessors': [{'bufferView': 0, 'componentType': 5126, 'count': 3 * tris, 'type': 'VEC3'}],
+              'meshes': [{'primitives': [{'attributes': {'POSITION': 0}}]}] , 'nodes': [{'name': n, 'mesh': 0} for n in names]}
+        if alpha:
+            js['materials'] = [{'name': 'hair_cards', 'alphaMode': alpha}]
+        raw = json.dumps(js).encode()
+        raw += b' ' * (-len(raw) % 4)
+        binc = pos + b' ' * (-len(pos) % 4)
+        data = b'glTF' + struct.pack('<II', 2, 12 + 8 + len(raw) + 8 + len(binc)) + struct.pack('<II', len(raw), 0x4E4F534A) + raw + struct.pack('<II', len(binc), 0x004E4942) + binc
+        f = Path(tempfile.mkdtemp()) / 'm.glb'
+        f.write_bytes(data)
+        return f
+
+    def test_engine_checks_read_a_glb_without_blender(self):
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import workshop
+        _, err, _ = workshop.engine_check(self._glb(['Tshirt'], 21000), 'roblox', 'layered')
+        self.assertTrue(any('20,000' in e for e in err))
+        self.assertTrue(any('InnerCage' in e for e in err))
+        _, err, _ = workshop.engine_check(self._glb(['Tshirt', 'Tshirt_InnerCage', 'Tshirt_OuterCage'], 10), 'roblox', 'layered')
+        self.assertFalse([e for e in err if 'Cage' in e])
+        _, err, warn = workshop.engine_check(self._glb(['rock-col'], 3, alpha='BLEND'), 'godot', 'prop')
+        self.assertTrue(any('-col' in w for w in warn) and any('BLEND' in w for w in warn))
+
     def test_installer_copies_a_working_skill_without_network(self):
         with tempfile.TemporaryDirectory() as dest:
             out = subprocess.run([sys.executable, '-B', str(ROOT / 'tools' / 'install.py'), '--dest', dest], capture_output=True,

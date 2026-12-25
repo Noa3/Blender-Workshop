@@ -2107,6 +2107,214 @@ def forge_run(args):
     return '\n'.join(out), 1 if report.get('issues') else 0
 
 
+# ---------------------------------------------------------------------------------------------------------------------------
+# engine delivery checks: read a .glb/.gltf with no Blender and report what the target engine will reject or mangle
+# ---------------------------------------------------------------------------------------------------------------------------
+R15_GEO = {'Head': 4000, 'UpperTorso': 1750, 'LowerTorso': 1750, 'LeftUpperArm': 1248, 'RightUpperArm': 1248, 'LeftLowerArm': 1248,
+           'RightLowerArm': 1248, 'LeftHand': 1248, 'RightHand': 1248, 'LeftUpperLeg': 1248, 'RightUpperLeg': 1248, 'LeftLowerLeg': 1248,
+           'RightLowerLeg': 1248, 'LeftFoot': 1248, 'RightFoot': 1248}  # Creator Hub, character body specs (checked 2026-12); torso = 1750 for both parts together in the doc
+R15_JOINTS = ('HumanoidRootNode', 'LowerTorso', 'UpperTorso', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightUpperArm', 'RightLowerArm',
+              'RightHand', 'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', 'RightUpperLeg', 'RightLowerLeg', 'RightFoot')
+UNITY_HUMANOID = {'hips': ('hips', 'pelvis'), 'spine': ('spine',), 'head': ('head',), 'upperleg': ('upperleg', 'upper_leg', 'thigh'),
+                  'lowerleg': ('lowerleg', 'lower_leg', 'calf', 'shin'), 'foot': ('foot', 'ankle'), 'upperarm': ('upperarm', 'upper_arm'),
+                  'lowerarm': ('lowerarm', 'lower_arm', 'forearm'), 'hand': ('hand', 'wrist')}
+GODOT_TAGS = ('-col', '-convcol', '-colonly', '-convcolonly', '-noimp', '-occ', '-occonly', '-navmesh', '-rigid', '-vehicle', '-wheel', '-loop', '-cycle')
+
+
+def read_gltf(path):
+    """(json, binary chunk) of a .glb or .gltf; buffers named by uri are read from next to the file."""
+    import json as _json
+    import struct
+    data = Path(path).read_bytes()
+    if data[:4] == b'glTF':
+        length, off, js, binc = struct.unpack_from('<I', data, 8)[0], 12, None, b''
+        while off < len(data):
+            n, kind = struct.unpack_from('<II', data, off)
+            chunk = data[off + 8:off + 8 + n]
+            if kind == 0x4E4F534A:
+                js = _json.loads(chunk.decode('utf-8'))
+            elif kind == 0x004E4942:
+                binc = chunk
+            off += 8 + n
+        return js, binc
+    js = _json.loads(data.decode('utf-8'))
+    uri = (js.get('buffers') or [{}])[0].get('uri')
+    return js, (Path(path).parent / uri).read_bytes() if uri and not uri.startswith('data:') else b''
+
+
+def _accessor(js, binc, index):
+    import struct
+    a = js['accessors'][index]
+    bv = js['bufferViews'][a['bufferView']]
+    n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
+    fmt, size = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}[a['componentType']]
+    stride = bv.get('byteStride') or n * size
+    base = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+    return [struct.unpack_from('<' + fmt * n, binc, base + i * stride) for i in range(a['count'])], a
+
+
+def _image_size(js, binc, image, root):
+    import struct
+    if 'bufferView' in image:
+        bv = js['bufferViews'][image['bufferView']]
+        raw = binc[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']]
+    elif image.get('uri') and not image['uri'].startswith('data:'):
+        p = Path(root).parent / image['uri']
+        raw = p.read_bytes() if p.exists() else b''
+    else:
+        raw = b''
+    if raw[:8] == b'\x89PNG\r\n\x1a\n':
+        return struct.unpack('>II', raw[16:24])
+    if raw[:2] == b'\xff\xd8':
+        i = 2
+        while i + 9 < len(raw):
+            if raw[i] != 0xFF:
+                break
+            m, ln = raw[i + 1], struct.unpack('>H', raw[i + 2:i + 4])[0]
+            if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
+                return struct.unpack('>HH', raw[i + 5:i + 9])[::-1]
+            i += 2 + ln
+    return None
+
+
+def engine_check(path, target, kind='avatar'):
+    """Measure a glTF and judge it against one engine's import rules. Returns (facts, errors, warnings). target: roblox|unity|godot;
+    kind (roblox): avatar (R15 body parts, one mesh per part) | accessory (rigid) | layered (clothing with cages) | prop."""
+    js, binc = read_gltf(path)
+    err, warn, facts = [], [], {}
+    nodes = js.get('nodes', [])
+    mesh_nodes = [(n.get('name', 'node%d' % i), n['mesh']) for i, n in enumerate(nodes) if 'mesh' in n]
+    tri = {}
+    infl_max = {}
+    root_infl = False
+    skins = js.get('skins', [])
+    joint_names = {nodes[j].get('name', '') for sk in skins for j in sk.get('joints', [])}
+    joint_idx = {j: nodes[j].get('name', '') for sk in skins for j in sk.get('joints', [])}
+    root_ids = {nodes[sk['joints'][0]].get('name', '') for sk in skins if sk.get('joints')}
+    for name, mi in mesh_nodes:
+        t = 0
+        for pr in js['meshes'][mi]['primitives']:
+            at = pr['attributes']
+            t += (js['accessors'][pr['indices']]['count'] if 'indices' in pr else js['accessors'][at['POSITION']]['count']) // 3
+            if 'JOINTS_0' in at and 'WEIGHTS_0' in at:
+                sk = next((n.get('skin') for n in nodes if n.get('mesh') == mi and n.get('skin') is not None), None)
+                jts = skins[sk]['joints'] if sk is not None else []
+                total_infl = 0
+                for sfx in range(4):
+                    if 'JOINTS_%d' % sfx not in at:
+                        break
+                    ja, _ = _accessor(js, binc, at['JOINTS_%d' % sfx])
+                    wa, _ = _accessor(js, binc, at['WEIGHTS_%d' % sfx])
+                    if sfx == 0:
+                        per = [0] * len(ja)
+                    for k, (jv, wv) in enumerate(zip(ja, wa)):
+                        for jj, ww in zip(jv, wv):
+                            if ww > 1e-4:
+                                per[k] += 1
+                                if jts and jts[jj] in root_ids_set(js, skins, nodes):
+                                    root_infl = True
+                infl_max[name] = max(per) if per else 0
+        tri[name] = t
+    total = sum(tri.values())
+    textures = []
+    for i, im in enumerate(js.get('images', [])):
+        textures.append((im.get('name') or 'image%d' % i, _image_size(js, binc, im, path)))
+    facts.update(meshes=len(tri), triangles=total, bones=len(joint_names), skins=len(skins), images=len(textures), materials=len(js.get('materials', [])),
+                 max_influences=max(infl_max.values()) if infl_max else 0, per_mesh=tri)
+    for n, sz in textures:
+        if sz is None:
+            warn.append('texture %s: size not readable (external or unsupported format)' % n)
+    if any(i > 4 for i in infl_max.values()):
+        err.append('more than 4 bone influences per vertex on %s: limit weights to 4 and normalise' % ', '.join(k for k, v in infl_max.items() if v > 4))
+    if not js.get('materials') and tri:
+        warn.append('no materials: the engine shows a default grey')
+    if target == 'roblox':
+        facts['limits'] = '20,000 triangles per mesh; R15 body parts per Creator Hub; layered clothing 4,000; textures up to 2048'
+        for n, t in tri.items():
+            if t > 20000:
+                err.append('%s has %d triangles: a Roblox mesh may not exceed 20,000' % (n, t))
+        for n, sz in textures:
+            if sz and max(sz) > 2048:
+                err.append('texture %s is %dx%d: Roblox downscales above 2048' % (n, *sz))
+        if root_infl:
+            err.append('vertices are weighted to the root bone: Roblox forbids influences on Root')
+        if kind == 'avatar':
+            parts = {n[:-4] if n.endswith('_Geo') else n: t for n, t in tri.items() if not n.endswith(('_InnerCage', '_OuterCage'))}
+            missing = [p for p in R15_GEO if p not in parts]
+            if missing:
+                err.append('R15 body part meshes missing (name each mesh <Part>_Geo): ' + ', '.join(missing))
+            for p, lim in R15_GEO.items():
+                if p in parts and parts[p] > lim and p != 'UpperTorso' and p != 'LowerTorso':
+                    err.append('%s has %d triangles: limit %d' % (p, parts[p], lim))
+            if parts.get('UpperTorso', 0) + parts.get('LowerTorso', 0) > 1750:
+                err.append('UpperTorso + LowerTorso have %d triangles: limit 1,750 together' % (parts.get('UpperTorso', 0) + parts.get('LowerTorso', 0)))
+            lack = [b for b in R15_JOINTS if b not in joint_names]
+            if lack:
+                err.append('R15 rig bones missing: ' + ', '.join(lack))
+            if not any(n.endswith('_Att') for _, _ in [(n.get('name', ''), 0) for n in nodes]):
+                warn.append('no *_Att attachment nodes (face/hair/hat/waist attachments are made with the _Att suffix)')
+        elif kind == 'layered':
+            names = [n for n, _ in mesh_nodes]
+            outer = [n for n in names if n.endswith('_OuterCage')]
+            inner = [n for n in names if n.endswith('_InnerCage')]
+            main = [n for n in names if not n.endswith(('_OuterCage', '_InnerCage'))]
+            if not (inner and outer):
+                err.append('layered clothing needs <Name>_InnerCage and <Name>_OuterCage meshes next to the clothing mesh')
+            for m in main:
+                if tri[m] > 4000:
+                    err.append('%s has %d triangles: layered clothing is limited to 4,000' % (m, tri[m]))
+                if m + '_OuterCage' not in names or m + '_InnerCage' not in names:
+                    err.append('%s needs both %s_InnerCage and %s_OuterCage (named after the mesh)' % (m, m, m))
+            if not any(n.get('name', '').endswith('_Att') for n in nodes):
+                warn.append('layered accessories need at least one attachment (e.g. BodyFrontAttachment for tops, WaistCenterAttachment for bottoms; use the _Att suffix)')
+            if not skins:
+                err.append('layered clothing must be skinned to the R15 rig')
+        warn.append('not checkable from glTF: watertight/n-gons (glTF is triangulated), Humanoid description, UV overlap, size in studs (1 stud = 0.28 m)')
+    elif target == 'unity':
+        facts['limits'] = 'Humanoid needs 15 mapped bones; 4 skin weights by default; power-of-two textures compress best'
+        if kind == 'avatar':
+            low = {b.lower().replace('-', '').replace('.', '_') for b in joint_names}
+            for role, aliases in UNITY_HUMANOID.items():
+                if not any(a in b for b in low for a in aliases):
+                    err.append('no bone for the Humanoid role "%s" (names like %s)' % (role, '/'.join(aliases)))
+            if not skins:
+                err.append('no skin: Unity cannot build a Humanoid avatar from it')
+        for n, sz in textures:
+            if sz and (sz[0] & (sz[0] - 1) or sz[1] & (sz[1] - 1)):
+                warn.append('texture %s is %dx%d, not a power of two: no block compression without resizing' % (n, *sz))
+        names = [n for n, _ in mesh_nodes]
+        lods = [n for n in names if '_LOD' in n]
+        if lods and not any(n.endswith('_LOD0') for n in lods):
+            warn.append('LOD meshes without a *_LOD0: Unity builds an LOD group only from NAME_LOD0, NAME_LOD1 ...')
+        if total > 100000:
+            warn.append('%d triangles in total: heavy for a character on mobile' % total)
+        warn.append('Unity reads glTF only with a package (glTFast/UnityGLTF); FBX or the .blend go straight in. Roughness maps: Unity expects smoothness in the alpha of the metallic map (1 - roughness)')
+    elif target == 'godot':
+        facts['limits'] = 'alpha scissor for hair, 4 bone influences, no tag suffixes in names'
+        for n in [n.get('name', '') for n in nodes] + list(joint_names):
+            for tag in GODOT_TAGS:
+                if n.lower().endswith(tag) or tag + '-' in n.lower():
+                    warn.append('name "%s" ends in "%s": Godot treats it as an import hint (collision, no-import, loop ...) and changes the node' % (n, tag))
+            if any(c in n for c in ':@/"%'):
+                warn.append('name "%s" has characters Godot replaces in node names' % n)
+        for m in js.get('materials', []):
+            mode = m.get('alphaMode', 'OPAQUE')
+            if mode == 'BLEND' and any(k in m.get('name', '').lower() for k in ('hair', 'beard', 'brow', 'lash', 'card')):
+                warn.append('hair material "%s" is alpha BLEND: it sorts wrongly in Godot; use MASK (alpha scissor) with a cutoff near 0.15-0.5' % m.get('name'))
+            if mode == 'MASK' and not m.get('doubleSided'):
+                warn.append('material "%s" is MASK but single sided: hair cards vanish from behind' % m.get('name'))
+        if kind == 'avatar' and not skins:
+            warn.append('no skin: a character needs a Skeleton3D; retarget with a BoneMap on the SkeletonProfileHumanoid')
+        if js.get('extensionsUsed') and 'KHR_materials_pbrSpecularGlossiness' in js['extensionsUsed']:
+            warn.append('spec/gloss materials are not imported by Godot 4')
+        warn.append('not checkable here: Mapping/procedural nodes are lost on export (bake them first); import in Godot to see the scene tree')
+    return facts, err, warn
+
+
+def root_ids_set(js, skins, nodes):
+    return {nodes[sk['joints'][0]].get('name', '') for sk in skins if sk.get('joints')}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="command", required=True)
@@ -2193,6 +2401,11 @@ def main():
     make.add_argument('--export', metavar='FILE', help='write .glb .fbx .obj .usd or .blend')
     make.add_argument('--stage', choices=('studio', 'warm', 'night', 'dark'), help='light and floor for the renders')
     make.add_argument('--exe', help='Blender executable')
+    engine = actions.add_parser('engine', help='check an exported .glb/.gltf against Roblox, Unity or Godot import rules (no Blender needed)')
+    engine.add_argument('file', type=Path)
+    engine.add_argument('--target', choices=('roblox', 'unity', 'godot'), required=True)
+    engine.add_argument('--kind', choices=('avatar', 'accessory', 'layered', 'prop'), default='avatar', help='avatar = a whole character; layered = Roblox clothing with cages')
+    engine.add_argument('--json', action='store_true')
     assets = actions.add_parser('assets', help='download the CC0 human base mesh used by `make humanoid` (~13 MB, once)')
     assets.add_argument('--dest', type=Path, help='folder to keep it in (default: the user cache; or set FORGE_ASSETS)')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
@@ -2277,6 +2490,24 @@ def main():
             print(result[0])
             raise SystemExit(result[1])
         print(result)
+    elif args.command == 'engine':
+        if not args.file.exists():
+            sys.exit('file not found: %s' % args.file)
+        facts, errs, warns = engine_check(args.file, args.target, args.kind)
+        if args.json:
+            print(json.dumps(dict(facts=facts, errors=errs, warnings=warns), indent=1))
+        else:
+            per = facts.pop('per_mesh')
+            print('ENGINE %s (%s): %s' % (args.target, args.kind, ', '.join('%s=%s' % kv for kv in facts.items() if kv[0] != 'limits')))
+            print('LIMITS', facts.get('limits', ''))
+            for n, t in sorted(per.items(), key=lambda kv: -kv[1])[:8]:
+                print('  mesh %-28s %6d triangles' % (n, t))
+            for e in errs:
+                print('ERROR', e)
+            for w in warns:
+                print('WARN ', w)
+            print('RESULT', 'FAIL' if errs else 'PASS')
+        sys.exit(1 if errs else 0)
     elif args.command == 'assets':
         try:
             folder = forge_assets(args.dest)
