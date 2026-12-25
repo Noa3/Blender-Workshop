@@ -20,6 +20,7 @@ import unicodedata
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PY = 'python' if os.name == 'nt' else 'python3'  # Windows has no python3 command unless the Store stub answers
 MANUAL = "Give the user one action and what to look for. Status: untested. Do not claim you ran Blender."
 MODES = {
     "manual": MANUAL,
@@ -379,7 +380,7 @@ def section_command(key, args, filters):
     seen = ''.join(f' --seen {item}' for item in dict.fromkeys(args.seen))
     facets = ''.join(f' --{flag} {value}' for flag, value in filters.items())
     blender = f' --blender {args.blender}' if args.blender else ''
-    return f'python3 scripts/workshop.py section {key} --budget {args.budget}{facets}{blender}{seen}'
+    return f'{PY} scripts/workshop.py section {key} --budget {args.budget}{facets}{blender}{seen}'
 
 
 def format_entry(header, body, related, budget, *, page=1, more='', missing=False):
@@ -446,11 +447,13 @@ def find_text(args):
                 return f"Subject: {row['title']}\nCheck now: {row['check']}\n{next_step}"
         index.require(' '.join(args.words), known_only=True)
         seen = set(map(index.canonical, args.seen))
-        near = closest_topics(query, index, [key for key, entry in catalog.items() if compatible(entry, filters, blender)
-                                             and index.available(key) and index.canonical(key) not in seen])
+        pool = [key for key, entry in catalog.items() if compatible(entry, filters, blender)
+                and index.available(key) and index.canonical(key) not in seen]
+        # the builder entries are reached by their own wording; keeping them out of the ranking leaves the measured scores of the older topics unchanged
+        near = closest_topics(query, index, [key for key in pool if not key.startswith('forge-')]) or closest_topics(query, index, pool)
         if near:
             return '\n'.join(['No exact match. Closest topics:', *(f'- {key}: {title}' for key, title in near),
-                              'Only if a title fits your problem: python3 scripts/workshop.py section ID'])
+                              'Only if a title fits your problem: ' + PY + ' scripts/workshop.py section ID'])
         raise ValueError("No focused entry. Try a shorter symptom, 'subject <term>', or a route card.")
     _, key = max(ranked)
     index = SectionIndex(catalog)
@@ -926,12 +929,59 @@ print('WORKSHOP_CAPS ' + json.dumps(caps, sort_keys=True))
 '''
 
 
+def find_blender(exe=None):
+    """Explicit --exe, then $BLENDER_EXE, PATH, then the usual install places of Windows, Linux and macOS."""
+    for given in (exe, os.getenv('BLENDER_EXE')):
+        if given:
+            return str(given)
+    found = shutil.which('blender')
+    if found:
+        return found
+    roots, home = [], Path.home()
+    if os.name == 'nt':
+        for var in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'):
+            if os.getenv(var):
+                base = Path(os.environ[var])
+                roots += [base / 'Blender Foundation' / 'Blender*', base / 'Programs' / 'Blender Foundation' / 'Blender*',
+                          base / 'Steam' / 'steamapps' / 'common' / 'Blender']
+        names = ['blender.exe']
+    else:
+        roots = [Path('/opt/blender*'), Path('/usr/local/bin'), Path('/snap/bin'), Path('/Applications/Blender.app/Contents/MacOS'),
+                 home / 'blender*', home / 'Applications' / 'blender*', home / '.local/share/Steam/steamapps/common/Blender']
+        names = ['blender', 'Blender']
+    for vdf in (Path(os.getenv('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Steam/steamapps/libraryfolders.vdf',
+                home / '.local/share/Steam/steamapps/libraryfolders.vdf', home / '.steam/steam/steamapps/libraryfolders.vdf',
+                home / 'Library/Application Support/Steam/steamapps/libraryfolders.vdf'):
+        try:  # other Steam library drives are listed as "path" "D:\\SteamLibrary"
+            for line in vdf.read_text(encoding='utf-8', errors='replace').splitlines():
+                parts = line.split('"')
+                if len(parts) > 3 and parts[1] == 'path':
+                    roots.append(Path(parts[3].replace('\\\\', '\\')) / 'steamapps' / 'common' / 'Blender')
+        except OSError:
+            pass
+    hits = []
+    for root in roots:
+        folders = sorted(root.parent.glob(root.name), reverse=True) if '*' in root.name else [root]
+        for folder in folders:
+            hits += [folder / name for name in names if (folder / name).is_file()]
+    if hits:
+        return str(hits[0])
+    return None
+
+
+def need_blender(exe=None):
+    found = find_blender(exe)
+    if not found:
+        raise ValueError('Blender not found. Pass --exe "<path to blender or blender.exe>" or set BLENDER_EXE.')
+    return found
+
+
 def blender_env(exe):
     """Isolate only the child. A distro Blender can locate Python via PATH even in factory mode."""
     # Do not forward the caller's entire environment to a scene reader. Retain only
     # basic runtime locations, locale, display and GPU visibility for these probes.
     allowed = ('PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'APPDATA', 'LOCALAPPDATA',
-               'TMP', 'TEMP', 'TMPDIR', 'LANG', 'LC_ALL', 'LC_CTYPE', 'DISPLAY', 'WAYLAND_DISPLAY',
+               'TMP', 'TEMP', 'TMPDIR', 'windir', 'ProgramData', 'PATHEXT', 'COMSPEC', 'NUMBER_OF_PROCESSORS', 'LANG', 'LC_ALL', 'LC_CTYPE', 'DISPLAY', 'WAYLAND_DISPLAY',
                'XAUTHORITY', 'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME',
                'CUDA_VISIBLE_DEVICES', 'HIP_VISIBLE_DEVICES', 'ROCR_VISIBLE_DEVICES', 'DRI_PRIME')
     env = {name: value for name in allowed if (value := os.getenv(name)) is not None}
@@ -1657,9 +1707,7 @@ print('WORKSHOP_INTAKE ' + json.dumps(dict(objects=rows, left_out=left_out, unit
 
 
 def scene_probe(args, marker, script, values, target=None):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = need_blender(args.exe)
     scene = args.file.resolve(strict=True)
     if not scene.is_file() or scene.suffix.lower() != '.blend':
         raise ValueError('Expected a local .blend file')
@@ -1820,9 +1868,7 @@ def cuts_report(args):
 
 
 def grid_report(args):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = need_blender(args.exe)
     image, out = args.image.resolve(strict=True), args.out.parent.resolve() / args.out.name
     if args.step < 0 or not all(math.isfinite(value) for mark in args.mark for value in mark):
         raise ValueError('Use a positive step and finite marks')
@@ -1858,9 +1904,7 @@ SPECK = .005  # parts below this share of the area: crumbs of a generated or sca
 
 
 def intake_report(args):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = need_blender(args.exe)
     file = args.file.resolve(strict=True)
     if not file.is_file() or file.suffix.lower() not in ('.blend', '.glb', '.gltf', '.obj', '.fbx'):
         raise ValueError('Expected a local .blend, .glb, .gltf, .obj or .fbx file')
@@ -1957,9 +2001,7 @@ def _probe(exe, marker, arguments):
 
 
 def caps_probe(exe):
-    exe = exe or shutil.which('blender')
-    if not exe:
-        raise ValueError("No Blender on PATH. Pass --exe /path/to/blender.")
+    exe = need_blender(exe)
     return _probe(exe, 'WORKSHOP_CAPS ', ['--python-expr', CAPS_PROBE])
 
 
@@ -1983,6 +2025,294 @@ def caps_text(caps):
         f"Shading: {flags([('Shader Raycast', nodes['ShaderNodeRaycast']), ('Shader to RGB', nodes['ShaderNodeShaderToRGB'])])}",
         f"View transforms: {', '.join(caps['view_transforms'])} · glTF exporter {caps['gltf_exporter'] or 'missing'}",
         f"Filter lookups with: --blender {major_minor}"])
+
+
+def forge_catalog():
+    """Name and one-line purpose of every preset, part and material, read from forge.py without Blender."""
+    import ast
+    tree = ast.parse((ROOT / 'scripts' / 'forge.py').read_text(encoding='utf-8'))
+    docs = {n.name: next(iter((ast.get_docstring(n) or '').splitlines()), '') for n in tree.body if isinstance(n, ast.FunctionDef)}
+    ns = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') in ('BUILDERS', 'PARTS', 'BUILDS', 'PRESETS'):
+            ns[node.targets[0].id] = node.value
+    names = lambda key: [k.value for k in ns[key].keys]
+    builders = [n for n in docs if n in ('bottle', 'mug', 'table', 'chair', 'lantern', 'tree', 'house', 'car', 'humanoid', 'mannequin', 'sword', 'plant', 'rocks')]
+    parts = [n for n in docs if n in ('box', 'cyl', 'sphere', 'lathe', 'extrude', 'tube', 'loft', 'rock', 'limb')]
+    lines = ['PRESETS (make NAME key=value ...):'] + [f'  {n:9} {docs[n]}' for n in builders]
+    lines += ['PARTS (in a spec: {"kind": NAME, ...}):'] + [f'  {n:9} {docs[n]}' for n in parts]
+    lines += ['MATERIALS: ' + ', '.join(names('PRESETS')) + ' or "#rrggbb".', 'BUILDS for mannequin: ' + ', '.join(names('BUILDS'))]
+    return '\n'.join(lines)
+
+
+def forge_assets(dest=None):
+    """Download the CC0 MakeHuman base mesh files once (stdlib only, no Blender): returns the folder."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('forge_catalog', ROOT / 'scripts' / 'forge.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if dest:
+        os.environ['FORGE_ASSETS'] = str(dest)
+    try:
+        return module.ensure_assets()
+    except Exception as exc:
+        raise ValueError(str(exc)) from None
+
+
+def forge_run(args):
+    words = list(args.words)
+    if args.list or not words:
+        return forge_catalog()
+    exe = need_blender(args.exe)
+    if len(words) == 1 and words[0].endswith('.json'):
+        spec_path = Path(words[0]).resolve(strict=True)
+        spec = _strict_json(spec_path.read_text(encoding='utf-8'))
+    else:
+        item = {'preset': words[0]}
+        for word in words[1:]:
+            key, sep, value = word.partition('=')
+            if not sep:
+                raise ValueError(f'Expected key=value, got {word!r}')
+            try:
+                item[key] = json.loads(value)
+            except ValueError:
+                item[key] = value
+        spec = {'make': [item]}
+    for key in ('render', 'export', 'stage'):
+        if getattr(args, key):
+            spec[key] = getattr(args, key)
+    if args.render:
+        spec['render'] = str(Path(args.render).resolve())
+    if args.export:
+        spec['export'] = str(Path(args.export).resolve())
+    if any(item.get('preset') == 'humanoid' for item in spec.get('make', [])):
+        try:
+            forge_assets()  # the realistic person needs ~13 MB of CC0 data once; without it forge builds a mannequin
+        except (OSError, ValueError) as exc:
+            print(f'Note: base mesh not available ({exc}); a stylised mannequin is built instead.', file=sys.stderr)
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'spec.json'
+        path.write_text(json.dumps(spec), encoding='utf-8')
+        try:
+            run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
+                                  '--python', str(ROOT / 'scripts' / 'forge.py'), '--', str(path)],
+                                 capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900, env=blender_env(exe))
+        except subprocess.TimeoutExpired:
+            raise ValueError('Blender did not finish within 15 minutes. Lower res/samples or build fewer parts.') from None
+    out = [row for row in run.stdout.splitlines() if row.startswith('FORGE_')]
+    if run.returncode or not out:
+        raise ValueError(f'forge failed (exit {run.returncode}): {_failure(run)}')
+    report = next((json.loads(row[len('FORGE_REPORT '):]) for row in out if row.startswith('FORGE_REPORT ')), {})
+    return '\n'.join(out), 1 if report.get('issues') else 0
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# engine delivery checks: read a .glb/.gltf with no Blender and report what the target engine will reject or mangle
+# ---------------------------------------------------------------------------------------------------------------------------
+R15_GEO = {'Head': 4000, 'UpperTorso': 1750, 'LowerTorso': 1750, 'LeftUpperArm': 1248, 'RightUpperArm': 1248, 'LeftLowerArm': 1248,
+           'RightLowerArm': 1248, 'LeftHand': 1248, 'RightHand': 1248, 'LeftUpperLeg': 1248, 'RightUpperLeg': 1248, 'LeftLowerLeg': 1248,
+           'RightLowerLeg': 1248, 'LeftFoot': 1248, 'RightFoot': 1248}  # Creator Hub, character body specs (checked 2026-12); torso = 1750 for both parts together in the doc
+R15_JOINTS = ('HumanoidRootNode', 'LowerTorso', 'UpperTorso', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightUpperArm', 'RightLowerArm',
+              'RightHand', 'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', 'RightUpperLeg', 'RightLowerLeg', 'RightFoot')
+UNITY_HUMANOID = {'hips': ('hips', 'pelvis'), 'spine': ('spine',), 'head': ('head',), 'upperleg': ('upperleg', 'upper_leg', 'thigh'),
+                  'lowerleg': ('lowerleg', 'lower_leg', 'calf', 'shin'), 'foot': ('foot', 'ankle'), 'upperarm': ('upperarm', 'upper_arm'),
+                  'lowerarm': ('lowerarm', 'lower_arm', 'forearm'), 'hand': ('hand', 'wrist')}
+GODOT_TAGS = ('-col', '-convcol', '-colonly', '-convcolonly', '-noimp', '-occ', '-occonly', '-navmesh', '-rigid', '-vehicle', '-wheel', '-loop', '-cycle')
+
+
+def read_gltf(path):
+    """(json, binary chunk) of a .glb or .gltf; buffers named by uri are read from next to the file."""
+    import json as _json
+    import struct
+    data = Path(path).read_bytes()
+    if data[:4] == b'glTF':
+        length, off, js, binc = struct.unpack_from('<I', data, 8)[0], 12, None, b''
+        while off < len(data):
+            n, kind = struct.unpack_from('<II', data, off)
+            chunk = data[off + 8:off + 8 + n]
+            if kind == 0x4E4F534A:
+                js = _json.loads(chunk.decode('utf-8'))
+            elif kind == 0x004E4942:
+                binc = chunk
+            off += 8 + n
+        return js, binc
+    js = _json.loads(data.decode('utf-8'))
+    uri = (js.get('buffers') or [{}])[0].get('uri')
+    return js, (Path(path).parent / uri).read_bytes() if uri and not uri.startswith('data:') else b''
+
+
+def _accessor(js, binc, index):
+    import struct
+    a = js['accessors'][index]
+    bv = js['bufferViews'][a['bufferView']]
+    n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
+    fmt, size = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}[a['componentType']]
+    stride = bv.get('byteStride') or n * size
+    base = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+    return [struct.unpack_from('<' + fmt * n, binc, base + i * stride) for i in range(a['count'])], a
+
+
+def _image_size(js, binc, image, root):
+    import struct
+    if 'bufferView' in image:
+        bv = js['bufferViews'][image['bufferView']]
+        raw = binc[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']]
+    elif image.get('uri') and not image['uri'].startswith('data:'):
+        p = Path(root).parent / image['uri']
+        raw = p.read_bytes() if p.exists() else b''
+    else:
+        raw = b''
+    if raw[:8] == b'\x89PNG\r\n\x1a\n':
+        return struct.unpack('>II', raw[16:24])
+    if raw[:2] == b'\xff\xd8':
+        i = 2
+        while i + 9 < len(raw):
+            if raw[i] != 0xFF:
+                break
+            m, ln = raw[i + 1], struct.unpack('>H', raw[i + 2:i + 4])[0]
+            if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
+                return struct.unpack('>HH', raw[i + 5:i + 9])[::-1]
+            i += 2 + ln
+    return None
+
+
+def engine_check(path, target, kind='avatar'):
+    """Measure a glTF and judge it against one engine's import rules. Returns (facts, errors, warnings). target: roblox|unity|godot;
+    kind (roblox): avatar (R15 body parts, one mesh per part) | accessory (rigid) | layered (clothing with cages) | prop."""
+    js, binc = read_gltf(path)
+    err, warn, facts = [], [], {}
+    nodes = js.get('nodes', [])
+    mesh_nodes = [(n.get('name', 'node%d' % i), n['mesh']) for i, n in enumerate(nodes) if 'mesh' in n]
+    tri = {}
+    infl_max = {}
+    root_infl = False
+    skins = js.get('skins', [])
+    joint_names = {nodes[j].get('name', '') for sk in skins for j in sk.get('joints', [])}
+    joint_idx = {j: nodes[j].get('name', '') for sk in skins for j in sk.get('joints', [])}
+    root_ids = {nodes[sk['joints'][0]].get('name', '') for sk in skins if sk.get('joints')}
+    for name, mi in mesh_nodes:
+        t = 0
+        for pr in js['meshes'][mi]['primitives']:
+            at = pr['attributes']
+            t += (js['accessors'][pr['indices']]['count'] if 'indices' in pr else js['accessors'][at['POSITION']]['count']) // 3
+            if 'JOINTS_0' in at and 'WEIGHTS_0' in at:
+                sk = next((n.get('skin') for n in nodes if n.get('mesh') == mi and n.get('skin') is not None), None)
+                jts = skins[sk]['joints'] if sk is not None else []
+                total_infl = 0
+                for sfx in range(4):
+                    if 'JOINTS_%d' % sfx not in at:
+                        break
+                    ja, _ = _accessor(js, binc, at['JOINTS_%d' % sfx])
+                    wa, _ = _accessor(js, binc, at['WEIGHTS_%d' % sfx])
+                    if sfx == 0:
+                        per = [0] * len(ja)
+                    for k, (jv, wv) in enumerate(zip(ja, wa)):
+                        for jj, ww in zip(jv, wv):
+                            if ww > 1e-4:
+                                per[k] += 1
+                                if jts and jts[jj] in root_ids_set(js, skins, nodes):
+                                    root_infl = True
+                infl_max[name] = max(per) if per else 0
+        tri[name] = t
+    total = sum(tri.values())
+    textures = []
+    for i, im in enumerate(js.get('images', [])):
+        textures.append((im.get('name') or 'image%d' % i, _image_size(js, binc, im, path)))
+    facts.update(meshes=len(tri), triangles=total, bones=len(joint_names), skins=len(skins), images=len(textures), materials=len(js.get('materials', [])),
+                 max_influences=max(infl_max.values()) if infl_max else 0, per_mesh=tri)
+    for n, sz in textures:
+        if sz is None:
+            warn.append('texture %s: size not readable (external or unsupported format)' % n)
+    if any(i > 4 for i in infl_max.values()):
+        err.append('more than 4 bone influences per vertex on %s: limit weights to 4 and normalise' % ', '.join(k for k, v in infl_max.items() if v > 4))
+    if not js.get('materials') and tri:
+        warn.append('no materials: the engine shows a default grey')
+    if target == 'roblox':
+        facts['limits'] = '20,000 triangles per mesh; R15 body parts per Creator Hub; layered clothing 4,000; textures up to 2048'
+        for n, t in tri.items():
+            if t > 20000:
+                err.append('%s has %d triangles: a Roblox mesh may not exceed 20,000' % (n, t))
+        for n, sz in textures:
+            if sz and max(sz) > 2048:
+                err.append('texture %s is %dx%d: Roblox downscales above 2048' % (n, *sz))
+        if root_infl:
+            err.append('vertices are weighted to the root bone: Roblox forbids influences on Root')
+        if kind == 'avatar':
+            parts = {n[:-4] if n.endswith('_Geo') else n: t for n, t in tri.items() if not n.endswith(('_InnerCage', '_OuterCage'))}
+            missing = [p for p in R15_GEO if p not in parts]
+            if missing:
+                err.append('R15 body part meshes missing (name each mesh <Part>_Geo): ' + ', '.join(missing))
+            for p, lim in R15_GEO.items():
+                if p in parts and parts[p] > lim and p != 'UpperTorso' and p != 'LowerTorso':
+                    err.append('%s has %d triangles: limit %d' % (p, parts[p], lim))
+            if parts.get('UpperTorso', 0) + parts.get('LowerTorso', 0) > 1750:
+                err.append('UpperTorso + LowerTorso have %d triangles: limit 1,750 together' % (parts.get('UpperTorso', 0) + parts.get('LowerTorso', 0)))
+            lack = [b for b in R15_JOINTS if b not in joint_names]
+            if lack:
+                err.append('R15 rig bones missing: ' + ', '.join(lack))
+            if not any(n.endswith('_Att') for _, _ in [(n.get('name', ''), 0) for n in nodes]):
+                warn.append('no *_Att attachment nodes (face/hair/hat/waist attachments are made with the _Att suffix)')
+        elif kind == 'layered':
+            names = [n for n, _ in mesh_nodes]
+            outer = [n for n in names if n.endswith('_OuterCage')]
+            inner = [n for n in names if n.endswith('_InnerCage')]
+            main = [n for n in names if not n.endswith(('_OuterCage', '_InnerCage'))]
+            if not (inner and outer):
+                err.append('layered clothing needs <Name>_InnerCage and <Name>_OuterCage meshes next to the clothing mesh')
+            for m in main:
+                if tri[m] > 4000:
+                    err.append('%s has %d triangles: layered clothing is limited to 4,000' % (m, tri[m]))
+                if m + '_OuterCage' not in names or m + '_InnerCage' not in names:
+                    err.append('%s needs both %s_InnerCage and %s_OuterCage (named after the mesh)' % (m, m, m))
+            if not any(n.get('name', '').endswith('_Att') for n in nodes):
+                warn.append('layered accessories need at least one attachment (e.g. BodyFrontAttachment for tops, WaistCenterAttachment for bottoms; use the _Att suffix)')
+            if not skins:
+                err.append('layered clothing must be skinned to the R15 rig')
+        warn.append('not checkable from glTF: watertight/n-gons (glTF is triangulated), Humanoid description, UV overlap, size in studs (1 stud = 0.28 m)')
+    elif target == 'unity':
+        facts['limits'] = 'Humanoid needs 15 mapped bones; 4 skin weights by default; power-of-two textures compress best'
+        if kind == 'avatar':
+            low = {b.lower().replace('-', '').replace('.', '_') for b in joint_names}
+            for role, aliases in UNITY_HUMANOID.items():
+                if not any(a in b for b in low for a in aliases):
+                    err.append('no bone for the Humanoid role "%s" (names like %s)' % (role, '/'.join(aliases)))
+            if not skins:
+                err.append('no skin: Unity cannot build a Humanoid avatar from it')
+        for n, sz in textures:
+            if sz and (sz[0] & (sz[0] - 1) or sz[1] & (sz[1] - 1)):
+                warn.append('texture %s is %dx%d, not a power of two: no block compression without resizing' % (n, *sz))
+        names = [n for n, _ in mesh_nodes]
+        lods = [n for n in names if '_LOD' in n]
+        if lods and not any(n.endswith('_LOD0') for n in lods):
+            warn.append('LOD meshes without a *_LOD0: Unity builds an LOD group only from NAME_LOD0, NAME_LOD1 ...')
+        if total > 100000:
+            warn.append('%d triangles in total: heavy for a character on mobile' % total)
+        warn.append('Unity reads glTF only with a package (glTFast/UnityGLTF); FBX or the .blend go straight in. Roughness maps: Unity expects smoothness in the alpha of the metallic map (1 - roughness)')
+    elif target == 'godot':
+        facts['limits'] = 'alpha scissor for hair, 4 bone influences, no tag suffixes in names'
+        for n in [n.get('name', '') for n in nodes] + list(joint_names):
+            for tag in GODOT_TAGS:
+                if n.lower().endswith(tag) or tag + '-' in n.lower():
+                    warn.append('name "%s" ends in "%s": Godot treats it as an import hint (collision, no-import, loop ...) and changes the node' % (n, tag))
+            if any(c in n for c in ':@/"%'):
+                warn.append('name "%s" has characters Godot replaces in node names' % n)
+        for m in js.get('materials', []):
+            mode = m.get('alphaMode', 'OPAQUE')
+            if mode == 'BLEND' and any(k in m.get('name', '').lower() for k in ('hair', 'beard', 'brow', 'lash', 'card')):
+                warn.append('hair material "%s" is alpha BLEND: it sorts wrongly in Godot; use MASK (alpha scissor) with a cutoff near 0.15-0.5' % m.get('name'))
+            if mode == 'MASK' and not m.get('doubleSided'):
+                warn.append('material "%s" is MASK but single sided: hair cards vanish from behind' % m.get('name'))
+        if kind == 'avatar' and not skins:
+            warn.append('no skin: a character needs a Skeleton3D; retarget with a BoneMap on the SkeletonProfileHumanoid')
+        if js.get('extensionsUsed') and 'KHR_materials_pbrSpecularGlossiness' in js['extensionsUsed']:
+            warn.append('spec/gloss materials are not imported by Godot 4')
+        warn.append('not checkable here: Mapping/procedural nodes are lost on export (bake them first); import in Godot to see the scene tree')
+    return facts, err, warn
+
+
+def root_ids_set(js, skins, nodes):
+    return {nodes[sk['joints'][0]].get('name', '') for sk in skins if sk.get('joints')}
 
 
 def main():
@@ -2064,6 +2394,20 @@ def main():
     for probe in (strain, cuts, grid, intake):
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')
+    make = actions.add_parser('make', help='build a finished, measured model from a preset or a spec (see: make --list)')
+    make.add_argument('--list', action='store_true', help='print presets, parts and materials')
+    make.add_argument('words', nargs='*', help='PRESET [key=value ...] | spec.json')
+    make.add_argument('--render', metavar='DIR', help='write front/iso/side/top renders and a contact sheet into DIR')
+    make.add_argument('--export', metavar='FILE', help='write .glb .fbx .obj .usd or .blend')
+    make.add_argument('--stage', choices=('studio', 'warm', 'night', 'dark'), help='light and floor for the renders')
+    make.add_argument('--exe', help='Blender executable')
+    engine = actions.add_parser('engine', help='check an exported .glb/.gltf against Roblox, Unity or Godot import rules (no Blender needed)')
+    engine.add_argument('file', type=Path)
+    engine.add_argument('--target', choices=('roblox', 'unity', 'godot'), required=True)
+    engine.add_argument('--kind', choices=('avatar', 'accessory', 'layered', 'prop'), default='avatar', help='avatar = a whole character; layered = Roblox clothing with cages')
+    engine.add_argument('--json', action='store_true')
+    assets = actions.add_parser('assets', help='download the CC0 human base mesh used by `make humanoid` (~13 MB, once)')
+    assets.add_argument('--dest', type=Path, help='folder to keep it in (default: the user cache; or set FORGE_ASSETS)')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
     caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
     caps.add_argument("--json", action="store_true", help="print the raw probe record")
@@ -2137,6 +2481,39 @@ def main():
             parser.exit(2, f'{exc}\n')
         print(json.dumps(report, indent=2) if args.json else readable(lines))
         raise SystemExit(int(failed))
+    elif args.command == 'make':
+        try:
+            result = forge_run(args)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            parser.exit(2, f"{exc}\n")
+        if isinstance(result, tuple):
+            print(result[0])
+            raise SystemExit(result[1])
+        print(result)
+    elif args.command == 'engine':
+        if not args.file.exists():
+            sys.exit('file not found: %s' % args.file)
+        facts, errs, warns = engine_check(args.file, args.target, args.kind)
+        if args.json:
+            print(json.dumps(dict(facts=facts, errors=errs, warnings=warns), indent=1))
+        else:
+            per = facts.pop('per_mesh')
+            print('ENGINE %s (%s): %s' % (args.target, args.kind, ', '.join('%s=%s' % kv for kv in facts.items() if kv[0] != 'limits')))
+            print('LIMITS', facts.get('limits', ''))
+            for n, t in sorted(per.items(), key=lambda kv: -kv[1])[:8]:
+                print('  mesh %-28s %6d triangles' % (n, t))
+            for e in errs:
+                print('ERROR', e)
+            for w in warns:
+                print('WARN ', w)
+            print('RESULT', 'FAIL' if errs else 'PASS')
+        sys.exit(1 if errs else 0)
+    elif args.command == 'assets':
+        try:
+            folder = forge_assets(args.dest)
+        except (ValueError, OSError) as exc:
+            parser.exit(2, f"{exc}\n")
+        print(f'Human base mesh ready in {folder} ({sum(f.stat().st_size for f in Path(folder).iterdir()) // 1024} KB). CC0, MakeHuman community.')
     elif args.command == "caps":
         try:
             record = caps_probe(args.exe)
@@ -2151,4 +2528,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # Windows pipes default to a legacy code page that cannot encode the arrows and umlauts in the guides.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     main()
