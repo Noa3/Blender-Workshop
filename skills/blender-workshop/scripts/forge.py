@@ -176,7 +176,7 @@ def _weave(nt, tex, bsdf, base, kind):
     sep = nt.nodes.new('ShaderNodeSeparateXYZ')
     nt.links.new(tex.outputs['Object'], sep.inputs['Vector'])
     x, y, z = sep.outputs
-    k = {'plain': 520, 'twill': 620, 'knit': 200, 'slub': 450, 'satin': 900, 'pile': 300, 'strand': 1400}[kind]
+    k = {'plain': 1000, 'twill': 900, 'knit': 260, 'slub': 700, 'satin': 1400, 'pile': 500, 'strand': 1400}[kind]
     S = lambda v, f=1.0: _math(nt, 'SINE', _math(nt, 'MULTIPLY', v, k * f))
     if kind == 'twill':
         h = _math(nt, 'ADD', .5, _math(nt, 'MULTIPLY', S(_math(nt, 'ADD', x, _math(nt, 'ADD', y, z))), .5))
@@ -199,8 +199,8 @@ def _weave(nt, tex, bsdf, base, kind):
     nt.links.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
     mix = nt.nodes.new('ShaderNodeMix')
     mix.data_type = 'RGBA'
-    mix.inputs[6].default_value = tuple(c * .62 for c in base[:3]) + (1,)
-    mix.inputs[7].default_value = tuple(min(1, c * 1.12) for c in base[:3]) + (1,)
+    mix.inputs[6].default_value = tuple(c * .82 for c in base[:3]) + (1,)
+    mix.inputs[7].default_value = tuple(min(1, c * 1.06) for c in base[:3]) + (1,)
     nt.links.new(height, mix.inputs['Factor'])
     nt.links.new(mix.outputs[2], bsdf.inputs['Base Color'])
 
@@ -502,10 +502,24 @@ def stage(kind='studio', ground=True):
 VIEWS = {'front': (0, 0), 'side': (90, 0), 'back': (180, 0), 'top': (0, 89), 'iso': (35, 22), 'low': (30, 5)}
 
 
+CLOSE = {  # name: (x, z) as fractions of half-width / height, size as a fraction of height, azimuth, elevation
+    'face': (0, .935, .27, 0, 4), 'profile': (0, .935, .27, 90, 4), 'three_quarter': (0, .935, .27, 40, 6), 'hands': (.82, .6, .2, 25, 20),
+    'torso': (0, .72, .3, 15, 5), 'feet': (.2, .06, .22, 30, 15), 'legs': (0, .3, .5, 20, 5),
+}
+
+
 def _aim(view):
     cam = bpy.context.scene.camera
     *centre, size = bpy.context.scene['forge_frame']
-    az, el = VIEWS[view] if isinstance(view, str) else view
+    if isinstance(view, str) and view in CLOSE:  # a close-up of the figure: framed from its own bounds, so any height works
+        objs = meshes()
+        lo, hi = _bounds(objs)
+        fx, fz, fs, az, el = CLOSE[view]
+        height = hi.z - lo.z
+        centre = [(lo.x + hi.x) / 2 + fx * (hi.x - lo.x) / 2, (lo.y + hi.y) / 2 - .05 * height / 1.75, lo.z + fz * height]
+        size = fs * height * 1.8
+    else:
+        az, el = VIEWS[view] if isinstance(view, str) else view
     d = size * .62 / math.tan(math.radians(14.5))
     a, e = math.radians(az - 90 + 0), math.radians(el)
     cam.location = Vector(centre) + Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) * d
@@ -538,7 +552,7 @@ def render(folder, views=('front', 'iso', 'side', 'top'), res=480, samples=24, e
     tiles = []
     for v in views:
         _aim(v)
-        path = folder / f'{v if isinstance(v, str) else "view"}.png'
+        path = folder / f'{v if isinstance(v, str) else "view"}.png'  # names: front side back top iso low face profile three_quarter hands torso feet legs
         sc.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(str(path))
@@ -574,7 +588,7 @@ def report(print_line=True, max_tris=None):
         # a mesh meant to be closed shows open edges; plates and cloth may legitimately have them, so report not judge
         open_edges += bad
         loose += sum(1 for v in bm.verts if not v.link_edges)
-        if bad:
+        if bad and not o.get('forge_open'):
             issues.append(f'{o.name}: {bad} open edges')
         if min(o.scale) <= 0 or o.matrix_world.determinant() < 0:
             issues.append(f'{o.name}: negative scale, normals may be flipped')
@@ -635,7 +649,7 @@ def _ground(objs):
     """Move a finished set so it stands on z = 0, centred on x = y = 0."""
     if not objs:
         return objs
-    lo, hi = _bounds(objs)
+    lo, hi = _bounds([o for o in objs if o.type == 'MESH'] or objs)
     top = [o for o in objs if o.parent is None]
     for o in top:
         o.location -= Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
@@ -762,13 +776,877 @@ def car(paint='paint', h=1.35, L=4.4, W=1.8, **_):
     return parts
 
 
+# ---------------------------------------------------------------- people: the CC0 MakeHuman base mesh
+MPFB_SHA = '30c159e4632ce72a6c0c6ec9650987cf432608cc'  # pinned: the files below never change under you
+MPFB_RAW = f'https://raw.githubusercontent.com/makehumancommunity/mpfb2/{MPFB_SHA}/src/mpfb/data/'
+AGES, GENDERS, RACES = ('baby', 'child', 'young', 'old'), ('female', 'male'), ('african', 'asian', 'caucasian')
+LEVELS = (('min', 'average', 'max'))
+
+
+def asset_dir():
+    """Where the human base mesh is kept: $FORGE_ASSETS, else the user cache folder of the OS."""
+    import os
+    if os.environ.get('FORGE_ASSETS'):
+        return Path(os.environ['FORGE_ASSETS'])
+    base = os.environ.get('LOCALAPPDATA') or os.environ.get('XDG_CACHE_HOME') or str(Path.home() / '.cache')
+    return Path(base) / 'blender-workshop' / 'human'
+
+
+def asset_list():
+    """(url path, cache name) of every file the person builder reads: ~13 MB, CC0 (MakeHuman community, MPFB 2)."""
+    files = [('3dobjs/base.obj', 'base.obj'), ('rigs/standard/rig.default.json', 'rig.json'), ('rigs/standard/weights.default.json', 'weights.json')]
+    for g in GENDERS:
+        for a in AGES:
+            for m in LEVELS:
+                for w in LEVELS:
+                    n = f'universal-{g}-{a}-{m}muscle-{w}weight.target.gz'
+                    files.append((f'targets/macrodetails/{n}', n))
+    for r in RACES:
+        for g in GENDERS:
+            for a in AGES:
+                n = f'{r}-{g}-{a}.target.gz'
+                files.append((f'targets/macrodetails/{n}', n))
+    return files
+
+
+def ensure_assets(download=True):
+    """Make sure the base mesh files are in asset_dir(); download the missing ones (raw.githubusercontent.com, no login)."""
+    import urllib.request
+    root = asset_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    for remote, name in asset_list():
+        path = root / name
+        if path.is_file() and path.stat().st_size:
+            continue
+        if not download:
+            raise FileNotFoundError(f'{path} is missing: run `workshop.py assets` once (needs internet), or set FORGE_ASSETS')
+        with urllib.request.urlopen(MPFB_RAW + remote, timeout=60) as response:
+            data = response.read()
+        tmp = path.with_suffix(path.suffix + '.part')
+        tmp.write_bytes(data)
+        tmp.replace(path)
+    note = root / 'LICENSE.txt'
+    if not note.exists():
+        note.write_text('Base mesh, targets, rig and weights: MakeHuman community, MPFB 2 (github.com/makehumancommunity/mpfb2), '
+                        'released under CC0 1.0. Pinned to ' + MPFB_SHA + '.\n', encoding='utf-8')
+    return root
+
+
+def _axis_weights(g, age_years, muscle, weight):
+    """MakeHuman's macro blend: each axis gives two neighbouring targets and their weights."""
+    ages = [(1, 'baby'), (11, 'child'), (25, 'young'), (90, 'old')]
+    a = min(max(age_years, 1), 90)
+    out_age = {}
+    for (y0, n0), (y1, n1) in zip(ages, ages[1:]):
+        if y0 <= a <= y1:
+            t = (a - y0) / (y1 - y0)
+            out_age = {n0: 1 - t, n1: t}
+            break
+    lvl = lambda v, lo: {lo + 'x': 0} if False else ({'min': 1 - 2 * v, 'average': 2 * v} if v < .5 else {'average': 2 - 2 * v, 'max': 2 * v - 1})
+    return {'gender': {'female': 1 - g, 'male': g}, 'age': out_age, 'muscle': lvl(muscle, ''), 'weight': lvl(weight, '')}
+
+
+def human_shape(gender=.5, age=28, muscle=.5, weight=.5, race=None):
+    """Vertex offsets (decimetres, MakeHuman units) of the macro blend, as {index: [dx, dy, dz]}.
+    race = {'caucasian': 1} or any mix of african / asian / caucasian (default: caucasian)."""
+    import gzip
+    ax = _axis_weights(gender, age, muscle, weight)
+    root = asset_dir()
+    delta = {}
+
+    def add(name, k):
+        with gzip.open(root / name, 'rt') as fh:
+            for line in fh:
+                p = line.split()
+                if len(p) == 4 and not line.startswith('#'):
+                    d = delta.setdefault(int(p[0]), [0.0, 0.0, 0.0])
+                    d[0] += float(p[1]) * k
+                    d[1] += float(p[2]) * k
+                    d[2] += float(p[3]) * k
+    mix = race or {'caucasian': 1.0}
+    total = sum(mix.values())
+    for r, wr in mix.items():
+        for g, wg in ax['gender'].items():
+            for a, wa in ax['age'].items():
+                if wr * wg * wa / total > 1e-4:
+                    add(f'{r}-{g}-{a}.target.gz', wr * wg * wa / total)
+    for g, wg in ax['gender'].items():
+        for a, wa in ax['age'].items():
+            for m, wm in ax['muscle'].items():
+                for w, ww in ax['weight'].items():
+                    if wg * wa * wm * ww > 1e-4:
+                        add(f'universal-{g}-{a}-{m}muscle-{w}weight.target.gz', wg * wa * wm * ww)
+    return delta
+
+
+def _read_base():
+    """Parse base.obj into vertices, body faces (with uv) and the vertex indices of each helper/joint group."""
+    verts, uvs, faces, groups, cur = [], [], [], {}, None
+    with open(asset_dir() / 'base.obj', encoding='utf-8') as fh:
+        for line in fh:
+            if line.startswith('v '):
+                verts.append(tuple(map(float, line.split()[1:4])))
+            elif line.startswith('vt '):
+                uvs.append(tuple(map(float, line.split()[1:3])))
+            elif line.startswith('g '):
+                cur = line[2:].strip()
+            elif line.startswith('f '):
+                idx = [tuple(int(i) - 1 if i else -1 for i in tok.split('/')[:2]) for tok in line.split()[1:]]
+                if cur == 'body':
+                    faces.append(idx)
+                else:
+                    groups.setdefault(cur, set()).update(i[0] for i in idx)
+    return verts, uvs, faces, groups
+
+
+def _blender_xyz(p, scale):
+    return Vector((p[0] * scale, -p[2] * scale, p[1] * scale))  # MakeHuman is Y-up, faces +Z; Blender is Z-up, front view looks along +Y
+
+
+def person_body(name='body', gender=.5, age=28, muscle=.5, weight=.5, h=None, material='skin', race=None):
+    """The CC0 MakeHuman body in Blender units. Returns (object, joints) where joints maps group names to centres."""
+    ensure_assets()
+    verts, uvs, faces, groups = _read_base()
+    delta = human_shape(gender, age, muscle, weight, race)
+    pts = []
+    for i, p in enumerate(verts):
+        d = delta.get(i)
+        pts.append((p[0] + d[0], p[1] + d[1], p[2] + d[2]) if d else p)
+    nbody = max(i[0] for f in faces for i in f) + 1
+    low = min(p[1] for p in pts[:nbody])
+    top = max(p[1] for p in pts[:nbody])
+    scale = (h / ((top - low))) if h else .1
+    shifted = [(p[0], p[1] - low, p[2]) for p in pts]
+    bm = bmesh.new()
+    bv = [bm.verts.new(_blender_xyz(p, scale)) for p in shifted[:nbody]]
+    uv_layer = bm.loops.layers.uv.verify()
+    for f in faces:
+        try:
+            face = bm.faces.new([bv[i[0]] for i in f])
+        except ValueError:
+            continue
+        for loop, i in zip(face.loops, f):
+            if i[1] >= 0:
+                loop[uv_layer].uv = uvs[i[1]]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = _obj(name, bm, material, smooth=True)
+    joints = {g: sum((_blender_xyz(shifted[i], scale) for i in ids), Vector()) / len(ids) for g, ids in groups.items() if g.startswith('joint-')}
+    joints['_scale'] = scale
+    joints['_all'] = [_blender_xyz(p, scale) for p in shifted]
+    return obj, joints
+
+
+SKIN_TONES = {'pale': '#efc9b4', 'fair': '#e2b08f', 'olive': '#c99a72', 'tan': '#b9825a', 'brown': '#8a5a3c', 'dark': '#5b3b2b'}
+# colour, melanin, redness (Principled Hair BSDF) for realistic strands
+HAIR_COLORS = {'black': ('#14100e', .95, 0), 'darkbrown': ('#2a1b12', .85, .05), 'brown': ('#4a2f1d', .85, .04), 'chestnut': ('#6a3a1f', .7, .2),
+               'auburn': ('#7a3418', .45, .6), 'red': ('#9a3a1a', .3, 1.0), 'blond': ('#c9a063', .12, .1), 'platinum': ('#e0d2ae', .04, 0),
+               'grey': ('#8c8b88', .02, 0), 'white': ('#d9d8d4', 0, 0)}
+
+
+def _vnode(nt, kind, **kw):
+    n = nt.nodes.new(kind)
+    for k, v in kw.items():
+        setattr(n, k, v)
+    return n
+
+
+def _link(nt, a, b):
+    nt.links.new(a, b)
+
+
+def skin_material(tone='fair', mouth_z=1.58, bump=1.0):
+    """Skin: subsurface, colour breakup, fine pores and wrinkles, darker lips (placed by the face landmarks)."""
+    base = _rgb(SKIN_TONES.get(tone, tone))
+    m = bpy.data.materials.new('skin_' + str(tone))
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, bsdf = _vnode(nt, 'ShaderNodeOutputMaterial'), _vnode(nt, 'ShaderNodeBsdfPrincipled')
+    _link(nt, bsdf.outputs['BSDF'], out.inputs['Surface'])
+    tc = _vnode(nt, 'ShaderNodeTexCoord')
+    # colour breakup: slightly redder and darker patches
+    blotch = _vnode(nt, 'ShaderNodeTexNoise')
+    blotch.inputs['Scale'].default_value, blotch.inputs['Detail'].default_value = 9, 4
+    _link(nt, tc.outputs['Object'], blotch.inputs['Vector'])
+    mix = _vnode(nt, 'ShaderNodeMix', data_type='RGBA')
+    mix.inputs[6].default_value = base
+    mix.inputs[7].default_value = (base[0] * .92, base[1] * .66, base[2] * .6, 1)
+    _link(nt, blotch.outputs['Fac'], mix.inputs['Factor'])
+    # lips: an ellipse around the mouth in object space
+    mp = _vnode(nt, 'ShaderNodeMapping')
+    mp.inputs['Location'].default_value = (0, 0, -mouth_z)
+    mp.inputs['Scale'].default_value = (1 / .03, 1, 1 / .0105)
+    _link(nt, tc.outputs['Object'], mp.inputs['Vector'])
+    sep = _vnode(nt, 'ShaderNodeSeparateXYZ')
+    _link(nt, mp.outputs['Vector'], sep.inputs['Vector'])
+    comb = _vnode(nt, 'ShaderNodeCombineXYZ')
+    _link(nt, sep.outputs['X'], comb.inputs['X'])
+    _link(nt, sep.outputs['Z'], comb.inputs['Z'])
+    ln = _vnode(nt, 'ShaderNodeVectorMath', operation='LENGTH')
+    _link(nt, comb.outputs['Vector'], ln.inputs[0])
+    front = _vnode(nt, 'ShaderNodeMath', operation='LESS_THAN')  # only the front of the head: y < -0.06
+    _link(nt, sep.outputs['Y'], front.inputs[0])
+    front.inputs[1].default_value = -.06
+    lipramp = _vnode(nt, 'ShaderNodeValToRGB')
+    lipramp.color_ramp.elements[0].position, lipramp.color_ramp.elements[1].position = .55, .95
+    lipramp.color_ramp.elements[0].color, lipramp.color_ramp.elements[1].color = (1, 1, 1, 1), (0, 0, 0, 1)
+    _link(nt, ln.outputs['Value'], lipramp.inputs['Fac'])
+    lipmask = _vnode(nt, 'ShaderNodeMath', operation='MULTIPLY')
+    _link(nt, lipramp.outputs['Color'], lipmask.inputs[0])
+    _link(nt, front.outputs['Value'], lipmask.inputs[1])
+    lips = _vnode(nt, 'ShaderNodeMix', data_type='RGBA')
+    _link(nt, lipmask.outputs['Value'], lips.inputs['Factor'])
+    _link(nt, mix.outputs[2], lips.inputs[6])
+    lips.inputs[7].default_value = (base[0] * .85, base[1] * .38, base[2] * .4, 1)
+    _link(nt, lips.outputs[2], bsdf.inputs['Base Color'])
+    _set(bsdf, 'Roughness', .46)
+    _set(bsdf, ('Subsurface Weight', 'Subsurface'), .18)
+    _set(bsdf, 'Subsurface Radius', (1.0, .22, .12))
+    _set(bsdf, 'Subsurface Scale', .006)
+    _set(bsdf, ('Specular IOR Level', 'Specular'), .5)
+    pores = _vnode(nt, 'ShaderNodeTexNoise')
+    pores.inputs['Scale'].default_value, pores.inputs['Detail'].default_value, pores.inputs['Roughness'].default_value = 1200, 10, .65
+    _link(nt, tc.outputs['Object'], pores.inputs['Vector'])
+    fine = _vnode(nt, 'ShaderNodeTexNoise')
+    fine.inputs['Scale'].default_value, fine.inputs['Detail'].default_value = 160, 6
+    _link(nt, tc.outputs['Object'], fine.inputs['Vector'])
+    both = _vnode(nt, 'ShaderNodeMath', operation='ADD')
+    _link(nt, pores.outputs['Fac'], both.inputs[0])
+    _link(nt, fine.outputs['Fac'], both.inputs[1])
+    bp = _vnode(nt, 'ShaderNodeBump')
+    bp.inputs['Strength'].default_value, bp.inputs['Distance'].default_value = .35 * bump, .0006
+    _link(nt, both.outputs['Value'], bp.inputs['Height'])
+    _link(nt, bp.outputs['Normal'], bsdf.inputs['Normal'])
+    return m
+
+
+def eye_material(iris='#4a7a95'):
+    """Eyeball: pupil, iris with fibres and a dark limbal ring, white sclera, clear coat. Front looks along -Y."""
+    m = bpy.data.materials.new('eye')
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, bsdf = _vnode(nt, 'ShaderNodeOutputMaterial'), _vnode(nt, 'ShaderNodeBsdfPrincipled')
+    _link(nt, bsdf.outputs['BSDF'], out.inputs['Surface'])
+    tc = _vnode(nt, 'ShaderNodeTexCoord')
+    sep = _vnode(nt, 'ShaderNodeSeparateXYZ')
+    _link(nt, tc.outputs['Object'], sep.inputs['Vector'])
+    comb = _vnode(nt, 'ShaderNodeCombineXYZ')
+    _link(nt, sep.outputs['X'], comb.inputs['X'])
+    _link(nt, sep.outputs['Z'], comb.inputs['Z'])
+    ln = _vnode(nt, 'ShaderNodeVectorMath', operation='LENGTH')
+    _link(nt, comb.outputs['Vector'], ln.inputs[0])
+    rn = _vnode(nt, 'ShaderNodeMath', operation='DIVIDE')
+    _link(nt, ln.outputs['Value'], rn.inputs[0])
+    rn.inputs[1].default_value = .0115
+    fib = _vnode(nt, 'ShaderNodeTexNoise')
+    fib.inputs['Scale'].default_value, fib.inputs['Detail'].default_value = 420, 3
+    _link(nt, tc.outputs['Object'], fib.inputs['Vector'])
+    wob = _vnode(nt, 'ShaderNodeMath', operation='MULTIPLY_ADD')
+    _link(nt, fib.outputs['Fac'], wob.inputs[0])
+    wob.inputs[1].default_value = .14
+    _link(nt, rn.outputs['Value'], wob.inputs[2])
+    ramp = _vnode(nt, 'ShaderNodeValToRGB')
+    ic = _rgb(iris)
+    stops = [(0, (.01, .01, .012, 1)), (.2, (.01, .01, .012, 1)), (.24, (ic[0] * .5, ic[1] * .5, ic[2] * .5, 1)), (.36, ic),
+             (.45, (ic[0] * .75, ic[1] * .75, ic[2] * .75, 1)), (.5, (.03, .03, .03, 1)), (.53, (.78, .72, .68, 1)), (1.0, (.84, .8, .76, 1))]
+    el = ramp.color_ramp.elements
+    el[0].position, el[0].color = stops[0]
+    el[1].position, el[1].color = stops[1]
+    for pos, col in stops[2:]:
+        e = el.new(pos)
+        e.color = col
+    _link(nt, wob.outputs['Value'], ramp.inputs['Fac'])
+    _link(nt, ramp.outputs['Color'], bsdf.inputs['Base Color'])
+    _set(bsdf, 'Roughness', .12)
+    _set(bsdf, ('Coat Weight', 'Clearcoat'), 1.0)
+    _set(bsdf, ('Coat Roughness', 'Clearcoat Roughness'), .02)
+    return m
+
+
+def _landmarks(j):
+    g = lambda k: j[k]
+    eye = (g('joint-l-eye') + g('joint-r-eye')) / 2
+    head_pts = [p for p in j['_all'] if p.z > eye.z - .1 and abs(p.x) < .12]
+    top = max(p.z for p in head_pts)
+    front_mid = [p for p in head_pts if abs(p.x) < .012 and p.y < eye.y]
+    chin_z = min(p.z for p in front_mid if p.z > eye.z - .2)
+    return {'eye': eye, 'top': top, 'chin_z': chin_z, 'mouth_z': eye.z - .062 * (top - eye.z) / .11, 'neck_z': g('joint-neck').z,
+            'face_y': min(p.y for p in head_pts)}
+
+
+def _body_faces(bm):
+    return [(f, f.calc_center_median()) for f in bm.faces]
+
+
+def _sample_surface(bm, ok, count, rnd, normal_flip=False):
+    """Random points on faces whose centre passes ok(centre, normal): returns [(point, normal)] weighted by area."""
+    import bisect
+    faces = [f for f in bm.faces if ok(f.calc_center_median(), f.normal)]
+    if not faces:
+        return []
+    cum, total = [], 0.0
+    for f in faces:
+        total += f.calc_area()
+        cum.append(total)
+    out = []
+    for _ in range(count):
+        f = faces[min(bisect.bisect(cum, rnd.random() * total), len(faces) - 1)]
+        v = f.verts
+        a, b = rnd.random(), rnd.random()
+        if a + b > 1:
+            a, b = 1 - a, 1 - b
+        tri = (v[0], v[1], v[2]) if rnd.random() < .5 or len(v) < 4 else (v[0], v[2], v[3])
+        p = tri[0].co + (tri[1].co - tri[0].co) * a + (tri[2].co - tri[0].co) * b
+        n = (tri[0].normal + (tri[1].normal - tri[0].normal) * a + (tri[2].normal - tri[0].normal) * b).normalized()
+        if ok(p, n):
+            out.append((p, n))
+    return out
+
+
+def _groom_paths(roots, style, rnd, lm, colliders, clump=.6, guides=260):
+    """Strand polylines (numpy, one row per strand): out from the scalp, combed by style, bent by gravity, kept off the body,
+    pulled into clumps around a few guide strands. roots = [(point, normal)]."""
+    import numpy as np
+    P0 = np.array([[*p] for p, _ in roots], dtype=np.float64)
+    N0 = np.array([[*n] for _, n in roots], dtype=np.float64)
+    count, pts = len(P0), style['points']
+    length = np.array([rnd.uniform(*style['length']) for _ in range(count)])
+    comb = np.array(style.get('comb', (0, 0, 0)), dtype=np.float64)
+    grav = style.get('gravity', .5)
+    curl = style.get('curl', 0)
+    path = np.zeros((count, pts, 3))
+    path[:, 0] = P0
+    d = N0 * style.get('out', .6) + comb
+    d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+    side = np.array([rnd.uniform(-1, 1) for _ in range(count)])
+    for i in range(1, pts):
+        t = i / (pts - 1)
+        d = d + np.array([0, 0, -1.0]) * grav * t ** 1.3 * (1.0 / (pts - 1)) * 3.0
+        if curl:
+            d[:, 0] += curl * np.sin(t * 9 + side * 6) * .25
+            d[:, 1] += curl * np.cos(t * 9 + side * 6) * .25
+        d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+        path[:, i] = path[:, i - 1] + d * (length / (pts - 1))[:, None]
+        for c, r, k in colliders:  # ellipsoid colliders (centre, radii): push points that sank in back to the surface
+            q = (path[:, i] - c) / r
+            dist = np.linalg.norm(q, axis=1)
+            inside = dist < 1.0
+            if inside.any():
+                path[inside, i] = c + q[inside] / dist[inside, None] * r * 1.01
+    # clump: pull strands toward the nearest of a few guide strands along their length
+    if clump and count > guides * 2:
+        gi = np.array(sorted(rnd.sample(range(count), guides)))
+        G = path[gi]
+        near = np.argmin(((P0[:, None, :] - P0[gi][None, :, :]) ** 2).sum(-1), axis=1)
+        w = (np.linspace(0, 1, pts) ** .8 * clump)[None, :, None]
+        shift = (G[near] - path)
+        shift -= shift[:, :1, :]  # keep the root where it is
+        path = path + shift * w
+    return path
+
+
+def _hair_curves(name, path, material, radius=.00006):
+    import numpy as np
+    n, pts, _ = path.shape
+    hc = bpy.data.hair_curves.new(name)
+    hc.add_curves([pts] * n)
+    hc.points.foreach_set('position', path.astype(np.float32).ravel())
+    rad = np.tile(np.linspace(1, .25, pts), n).astype(np.float32) * radius
+    if 'radius' not in hc.attributes:
+        hc.attributes.new('radius', 'FLOAT', 'POINT')
+    hc.attributes['radius'].data.foreach_set('value', rad)
+    hc.materials.append(material)
+    o = bpy.data.objects.new(name, hc)
+    _col().objects.link(o)
+    return o
+
+
+def hair_material(color='brown', strands=True, tint=None):
+    hex_, mel, red = HAIR_COLORS.get(color, (color, .6, .1))
+    m = bpy.data.materials.new('hair_' + str(color))
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = _vnode(nt, 'ShaderNodeOutputMaterial')
+    if strands:
+        h = _vnode(nt, 'ShaderNodeBsdfHairPrincipled')
+        try:
+            h.parametrization = 'MELANIN'
+        except TypeError:
+            pass
+        _set(h, 'Melanin', mel)
+        _set(h, 'Melanin Redness', red)
+        _set(h, 'Roughness', .28)
+        _set(h, 'Radial Roughness', .3)
+        _set(h, 'Coat', .1)
+        _set(h, 'Random Color', .12)
+        _set(h, 'IOR', 1.55)
+        _link(nt, h.outputs[0], out.inputs['Surface'])
+        m['forge_color'] = hex_
+    return m
+
+
+HAIR_STYLES = {  # points, length range (m), out = share of the surface normal, comb = direction bias, gravity
+    'buzz': dict(points=3, length=(.003, .006), out=1.0, comb=(0, 0, 0), gravity=0),
+    'short': dict(points=7, length=(.04, .075), out=.28, comb=(0, .1, .06), gravity=3.0),
+    'medium': dict(points=9, length=(.10, .17), out=.25, comb=(0, .25, .05), gravity=3.2),
+    'long': dict(points=12, length=(.30, .45), out=.2, comb=(0, .35, 0), gravity=3.4),
+    'curly': dict(points=9, length=(.07, .12), out=.55, comb=(0, 0, .1), gravity=1.2, curl=1.0),
+}
+BEARD_STYLES = {
+    'stubble': dict(points=3, length=(.0015, .003), out=1.0, comb=(0, 0, -.2), gravity=.1),
+    'short': dict(points=5, length=(.012, .022), out=.8, comb=(0, -.2, -.5), gravity=.5),
+    'full': dict(points=7, length=(.04, .08), out=.5, comb=(0, -.3, -.7), gravity=1.2),
+    'mustache': dict(points=5, length=(.014, .026), out=.7, comb=(0, -.2, -.3), gravity=.7),
+}
+
+
+def _scalp_ok(lm):
+    e = lm['eye']
+
+    def ok(p, n):
+        if abs(p.x) > .105 or p.z < lm['neck_z'] + .015:
+            return False
+        if abs(p.x) > .066 and e.z - .06 < p.z < e.z + .022 and e.y + .06 < p.y < e.y + .125:
+            return False  # ears stay free
+        if p.z > e.z + .074 - .018 * min(1, abs(p.x) / .06):
+            return p.y > e.y - .03  # above the hairline, front to back
+        return (p.y > e.y + .012 and p.z > e.z + .012) or (p.y > e.y + .035 and p.z > e.z - .035) or (p.y > e.y + .075 and p.z > lm['neck_z'] + .015)  # sides above the ears and the back down to the nape
+    return ok
+
+
+def _beard_ok(lm, region):
+    e, mz, cz = lm['eye'], lm['mouth_z'], lm['chin_z']
+
+    def ok(p, n):
+        if p.y > e.y + .075 and not (p.z < cz + .01 and n.z < -.2):
+            return False
+        if abs(p.x) > .095 or p.z > e.z - .045 or p.z < cz - .045:
+            return False
+        lip = ((p.x / .031) ** 2 + ((p.z - mz) / .0125) ** 2) < 1
+        if lip:
+            return False
+        if region == 'mustache':
+            return mz + .008 < p.z < mz + .033 and abs(p.x) < .05 and p.y < e.y + .0
+        if p.z > mz + .033 and abs(p.x) < .045:
+            return False  # nose and upper lip skin below the nostrils stays bare for non-mustache styles? keep stubble only
+        return p.y < e.y + .08
+    return ok
+
+
+def _cards(name, path, rnd, width, material, cols=4):
+    """Ribbons along strand paths, UV-mapped into an atlas of `cols` strand-clump columns. Returns an object."""
+    import numpy as np
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.verify()
+    n, pts, _ = path.shape
+    centre = path[:, 0].mean(axis=0) + np.array([0, 0, -.05])
+    for i in range(n):
+        P = path[i]
+        T = np.gradient(P, axis=0)
+        T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
+        out = P - centre
+        out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-9
+        B = np.cross(T, out)
+        B /= np.linalg.norm(B, axis=1, keepdims=True) + 1e-9
+        col = rnd.randrange(cols)
+        w = width * rnd.uniform(.8, 1.25)
+        left, right = [], []
+        for k in range(pts):
+            tk = k / (pts - 1)
+            hw = w * (1 - .55 * tk ** 1.5) / 2
+            left.append(bm.verts.new(Vector(P[k] - B[k] * hw)))
+            right.append(bm.verts.new(Vector(P[k] + B[k] * hw)))
+        for k in range(pts - 1):
+            f = bm.faces.new((left[k], right[k], right[k + 1], left[k + 1]))
+            for loop in f.loops:
+                kk = [left[k], right[k], right[k + 1], left[k + 1]].index(loop.vert)
+                u0 = (col + (0 if kk in (0, 3) else 1)) / cols
+                loop[uv].uv = (u0, (k + (0 if kk < 2 else 1)) / (pts - 1))
+    o = _obj(name, bm, material, smooth=True)
+    o['forge_open'] = True  # ribbons are open surfaces by design
+    return o
+
+
+def hair_atlas(color, cols=4, w=128, h=1024, seed=3):
+    """Strand-clump atlas as an RGBA Blender image: every column is a clump of thin wavy strands that thin out toward the tip,
+    darker at the root, lighter at the tip, with an alpha channel. The hair colour is baked in (glTF-safe)."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    hexc = HAIR_COLORS.get(color, (color,))[0].lstrip('#')
+    base = np.array([int(hexc[i:i + 2], 16) / 255 for i in (0, 2, 4)])  # sRGB values: the image is tagged sRGB
+    img = np.zeros((h, cols * w, 4), dtype=np.float32)
+    yy = np.linspace(0, 1, h)
+    for c in range(cols):
+        for _ in range(16):
+            x0 = rng.uniform(.1, .9) * w
+            amp, ph, fr = rng.uniform(1, 5), rng.uniform(0, 6.3), rng.uniform(2, 6)
+            end = rng.uniform(.62, 1.0)
+            wid = rng.uniform(.9, 1.8)
+            shade = rng.uniform(.65, 1.25)
+            xs = x0 + np.sin(yy * fr + ph) * amp * (.3 + yy)
+            for row in range(h):
+                if yy[row] > end:
+                    break
+                taper = max(0.25, 1 - (yy[row] / end) ** 3)
+                cx = xs[row]
+                lo, hi = int(max(0, cx - 3)), int(min(w, cx + 4))
+                for x in range(lo, hi):
+                    a = max(0.0, 1 - abs(x - cx) / (wid * taper + .6))
+                    if a > img[row, c * w + x, 3]:
+                        k = shade * (.85 + .6 * yy[row])
+                        img[row, c * w + x, :3] = np.clip(base * k, 0, 1)
+                        img[row, c * w + x, 3] = a
+    image = bpy.data.images.new('hair_atlas', cols * w, h, alpha=True)
+    image.pixels.foreach_set(img.ravel())
+    image.pack()
+    return image
+
+
+def card_material(color, cols=4, name='hair_cards'):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, bsdf = _vnode(nt, 'ShaderNodeOutputMaterial'), _vnode(nt, 'ShaderNodeBsdfPrincipled')
+    _link(nt, bsdf.outputs['BSDF'], out.inputs['Surface'])
+    tex = _vnode(nt, 'ShaderNodeTexImage')
+    tex.image = hair_atlas(color, cols)
+    tex.interpolation = 'Linear'
+    _link(nt, tex.outputs['Color'], bsdf.inputs['Base Color'])
+    clip = _vnode(nt, 'ShaderNodeMath', operation='GREATER_THAN')  # glTF reads this pattern as alphaMode MASK with this cutoff
+    clip.inputs[1].default_value = .3
+    _link(nt, tex.outputs['Alpha'], clip.inputs[0])
+    _link(nt, clip.outputs['Value'], bsdf.inputs['Alpha'])
+    _set(bsdf, 'Roughness', .45)
+    _set(bsdf, ('Specular IOR Level', 'Specular'), .4)
+    for attr, val in (('surface_render_method', 'DITHERED'), ('blend_method', 'CLIP'), ('alpha_threshold', .35), ('use_backface_culling', False)):
+        try:
+            setattr(m, attr, val)
+        except (AttributeError, TypeError):
+            pass
+    return m
+
+
+_JOINTS = {}
+
+
+def _seg(p, a, b):
+    """Distance of p to the segment a-b and the position along it (0..1)."""
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / (ab.dot(ab) + 1e-12)))
+    return (p - (a + ab * t)).length, t
+
+
+def garment(body, kind, j, material, ease=None, thickness=.003, sleeve='short', length='long', name=None):
+    """A shell cut from the body surface and pushed out by an ease, then given thickness and fabric folds.
+    kind: shirt | pants | shoes. Hem, neckline and sleeve ends are planar cuts, not jagged face edges."""
+    import random
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table()
+    S = {1: (j['joint-l-shoulder'], j['joint-l-elbow'], j['joint-l-hand']), -1: (j['joint-r-shoulder'], j['joint-r-elbow'], j['joint-r-hand'])}
+    hip, knee, ankle = j['joint-l-upper-leg'], j['joint-l-knee'], j['joint-l-ankle']
+    pelvis, neck = j['joint-pelvis'], j['joint-neck']
+
+    def arm_of(p):
+        best = None
+        for sg, (a, e, w) in S.items():
+            for (u, v, t0, t1) in ((a, e, 0.0, .5), (e, w, .5, 1.0)):
+                d, t = _seg(p, u, v)
+                if best is None or d < best[0]:
+                    best = (d, sg, t0 + t * (t1 - t0))
+        return best  # distance, side, 0..1 along the arm
+
+    def cut(point, normal, keep):
+        geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=point, plane_no=normal)
+        doomed = [f for f in bm.faces if not keep(f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=doomed, context='FACES')
+
+    zhem = pelvis.z - .02 if kind == 'shirt' else None
+    if kind == 'shirt':
+        cut(Vector((0, 0, neck.z - .02)), Vector((0, 0, 1)), lambda c: c.z < neck.z - .02)
+        cut(Vector((0, 0, zhem)), Vector((0, 0, 1)), lambda c: c.z > zhem or (arm_of(c)[0] < .085 and c.z > pelvis.z + .1))
+        t_end = {'short': .42, 'long': .97, 'none': 0.04}[sleeve]
+        for sg, (a, e, w) in S.items():
+            tip = a + (e - a) * (t_end / .5) if t_end <= .5 else e + (w - e) * ((t_end - .5) / .5)
+            axis = ((e - a) if t_end <= .5 else (w - e)).normalized()
+            cut(tip, axis, lambda c, tip=tip, axis=axis, sg=sg: not (c.x * sg > .2 and (c - tip).dot(axis) > 0))
+    elif kind == 'pants':
+        belt = pelvis.z + .05
+        cut(Vector((0, 0, belt)), Vector((0, 0, 1)), lambda c: c.z < belt and abs(c.x) < .32)
+        zlow = {'long': ankle.z + .035, 'capri': knee.z - .12, 'shorts': knee.z + .12}[length]
+        cut(Vector((0, 0, zlow)), Vector((0, 0, 1)), lambda c: c.z > zlow and not (c.y < ankle.y - .075 and c.z < ankle.z + .16))
+    bm.verts.ensure_lookup_table()
+    bm.normal_update()
+    edge_z = {}  # hems, belt and neckline are horizontal planar cuts: keep their height exactly
+    for pz in {'shirt': (zhem, neck.z - .02), 'pants': (pelvis.z + .05, ankle.z + .035 if length == 'long' else (knee.z - .12 if length == 'capri' else knee.z + .12)),
+               }[kind]:
+        for v in bm.verts:
+            if abs(v.co.z - pz) < 2e-4:
+                edge_z[v.index] = v.co.z
+    rnd = random.Random(7)
+    base_ease = ease if ease is not None else {'shirt': .011, 'pants': .008, 'shoes': .017}[kind]
+    for v in bm.verts:
+        p = v.co
+        amt = base_ease
+        if kind == 'shirt':
+            d, sg, t = arm_of(p)
+            if d < .1:
+                amt = base_ease * .9
+            amt += .006 * max(0.0, 1 - abs(p.z - (pelvis.z + .22)) / .2)  # a looser waist
+        elif kind == 'pants':
+            amt = base_ease
+        # folds: creases that wrap limbs near elbows, knees, waist (sine in the axial coordinate, damped away from the joint)
+        fold = 0.0
+        joints = [(j['joint-l-elbow'], 0), (j['joint-r-elbow'], 0), (pelvis + Vector((0, 0, .17)), 1)] if kind == 'shirt' else \
+                 [(j['joint-l-knee'], 2), (j['joint-r-knee'], 2), (j['joint-l-ankle'] + Vector((0, 0, .05)), 2), (j['joint-r-ankle'] + Vector((0, 0, .05)), 2)] if kind == 'pants' else []
+        for jp, axis in joints:
+            dz = (p - jp).length
+            if dz < .11:
+                fold += .0042 * math.cos(((p.z if axis else (p - jp).dot(Vector((0, 0, 1)))) * 180) + abs(p.x) * 40) * math.exp(-(dz / .06) ** 2)
+        wob = noise.noise(p * 9 + Vector((3, 1, 2))) * .0025
+        v.co = p + v.normal * (amt + fold + wob)
+        if kind == 'pants' and v.co.z < knee.z + .06:  # below the knee the leg is a straight cone, whatever the calf and ankle do
+            sg = 1 if p.x >= 0 else -1
+            kx = Vector((sg * knee.x, knee.y, knee.z))
+            ax_ = Vector((sg * ankle.x, ankle.y, ankle.z))
+            t = max(0.0, min(1.0, (kx.z - v.co.z) / (kx.z - ax_.z)))
+            q = kx + (ax_ - kx) * t
+            radial = Vector((v.co.x - q.x, v.co.y - q.y, 0))
+            if radial.length > 1e-6:
+                w = max(0.0, min(1.0, (knee.z + .06 - v.co.z) / .12))
+                cone = (.098 - (.098 - .088) * t)
+                v.co = Vector((q.x, q.y, v.co.z)) + radial.normalized() * (radial.length * (1 - w) + cone * w)
+    for v in bm.verts:
+        if v.index in edge_z:
+            v.co.z = edge_z[v.index]
+    for f in bm.faces:
+        f.smooth = True
+    o = _obj(name or kind, bm, material, smooth=True)
+    m = o.modifiers.new('Thickness', 'SOLIDIFY')
+    m.thickness, m.offset = thickness, -1
+    return o
+
+
+def shoes_of(j, material, sole='rubber', scale=1.0, name='shoes'):
+    """Shoes lofted over the foot: a heel, a rounded toe box and a flat sole, one per foot, sized from the ankle and toe joints."""
+    objs = []
+    for sg, (ak, tk) in ((1, ('joint-l-ankle', 'joint-l-foot-2')), (-1, ('joint-r-ankle', 'joint-r-foot-2'))):
+        a, t = j[ak], j[tk]
+        y0, y1 = a.y + .07 * scale, t.y - .075 * scale  # heel back .. toe front (front is -Y)
+        stations = [(0.0, .02, .07), (.08, .045, .09), (.22, .052, .1), (.38, .052, .105), (.58, .05, .08), (.78, .046, .055), (.93, .035, .04), (1.0, .015, .018)]
+        rings = []
+        for u, hw, hh in stations:
+            y = y0 + (y1 - y0) * u
+            cx = a.x + (t.x - a.x) * u
+            hw, hh = (hw + .004) * scale, (hh + .003) * scale
+            ring = []
+            for i in range(20):
+                ang = math.tau * i / 20
+                cs, sn = math.cos(ang), math.sin(ang)
+                ex = math.copysign(abs(cs) ** .6, cs)  # a squarer section than an ellipse: flat bottom, upright sides
+                ez = math.copysign(abs(sn) ** .6, sn)
+                ring.append((cx + hw * ex, y, hh * (1 + ez) / 2 if ez > -.98 else 0.0))
+            rings.append(ring)
+        o = loft(f'{name}{"L" if sg > 0 else "R"}', rings, mat_=material, level=1)
+        o.data.materials.append(mat(sole))
+        for poly in o.data.polygons:
+            if poly.normal.z < -.5:
+                poly.material_index = 1
+        objs.append(o)
+    return objs
+
+
+def person(h=1.75, gender=.5, age=28, build=.5, muscle=.5, race=None, tone='fair', hair='short', hair_color='brown', beard='none', beard_color=None,
+           eyes='#4a7a95', shirt='cotton', pants='denim', shoes='leather', sleeve='short', length='long', clothed=True, hair_mode='auto',
+           rig=False, seed=5, **_):
+    """Realistic person from the CC0 MakeHuman body (downloaded once, ~13 MB): gender 0..1, age in years, build = weight 0..1,
+    muscle 0..1, race = {'caucasian': 1, ...}, tone = pale fair olive tan brown dark. Clothes are cut from the body surface with
+    real fabrics (shirt, pants, shoes; sleeve short|long|none, length long|capri|shorts). hair = bald buzz short medium long curly,
+    beard = none stubble short full mustache, hair_color = black darkbrown brown chestnut auburn red blond platinum grey white.
+    hair_mode = strands (Blender hair curves, best render) | cards (mesh ribbons with an alpha atlas, for glTF engines) | both | auto."""
+    import random
+    import numpy as np
+    rnd = random.Random(seed)
+    body, j = person_body('body', gender, age, muscle, build, h, 'matte', race)
+    _JOINTS['last'] = j
+    lm = _landmarks(j)
+    body.data.materials.clear()
+    body.data.materials.append(skin_material(tone, lm['mouth_z']))
+    parts = [body]
+    # eyes
+    scale = h / 1.75
+    for side, key in ((1, 'joint-l-eye'), (-1, 'joint-r-eye')):
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=.0118 * scale)
+        eye = _obj('eye' + ('L' if side > 0 else 'R'), bm, eye_material(eyes), tuple(j[key]), smooth=True)
+        parts.append(eye)
+    # hair and beard: strands for Blender, cards for engines
+    mode = hair_mode
+    if mode == 'auto':
+        mode = 'strands'
+    bmesh_body = bmesh.new()
+    bmesh_body.from_mesh(body.data)
+    bmesh_body.normal_update()
+    head_c = (lm['eye'] + Vector((0, .05, .01)))
+    colliders = [(np.array(head_c), np.array([.098, .118, .125]) * scale, 0), (np.array([0, -.015, lm['neck_z'] - .01]), np.array([.058, .062, .075]) * scale, 0),
+                 (np.array([0, 0.01, lm['neck_z'] - .17]), np.array([.2, .12, .12]) * scale, 0)]
+
+    def groom(name, ok, style, count, color, width, guides=240):
+        roots = _sample_surface(bmesh_body, ok, count, rnd)
+        if len(roots) < 20:
+            return []
+        paths = _groom_paths(roots, style, rnd, lm, colliders, clump=.6, guides=guides)
+        out = []
+        if mode in ('strands', 'both'):
+            out.append(_hair_curves(name, paths, hair_material(color, True), radius=.00006 if style['length'][1] > .01 else .00003))
+        if mode in ('cards', 'both') and style['length'][1] > .02:
+            cap = min(len(paths), guides * 5)
+            idx = np.array(sorted(rnd.sample(range(len(paths)), cap)))
+            out.append(_cards(name + '_cards', paths[idx], rnd, width, card_material(color, name=name + '_mat')))
+        return out
+    if hair != 'bald':
+        st = HAIR_STYLES[hair]
+        n = {'buzz': 14000, 'short': 22000, 'medium': 26000, 'long': 30000, 'curly': 24000}[hair]
+        parts += groom('hair', _scalp_ok(lm), st, n, hair_color, .045 * scale)
+        if hair == 'buzz':
+            pass
+    if beard != 'none':
+        bc = beard_color or hair_color
+        n = {'stubble': 20000, 'short': 12000, 'full': 16000, 'mustache': 5000}[beard]
+        parts += groom('beard', _beard_ok(lm, beard), BEARD_STYLES[beard], n, bc, .02 * scale, guides=100)
+    # eyebrows: short strands above the eyes
+    brow_color = hair_color
+    for side in (1, -1):
+        e = j['joint-l-eye' if side > 0 else 'joint-r-eye']
+        ok = lambda p, n, e=e, side=side: .017 * scale < side * p.x < .066 * scale and abs(p.z - (e.z + (.021 + .006 * (side * p.x - .017) / .05) * scale)) < .0065 * scale and p.y < e.y + .03 and n.y < -.2
+        roots = _sample_surface(bmesh_body, ok, 500, rnd)
+        if len(roots) > 20:
+            st = dict(points=3, length=(.008, .013), out=.35, comb=(.35 * side, 0, .1), gravity=.05)
+            paths = _groom_paths(roots, st, rnd, lm, [], clump=0, guides=10)
+            if mode in ('strands', 'both'):
+                parts.append(_hair_curves('brow', paths, hair_material(brow_color, True), radius=.00008))
+    bmesh_body.free()
+    if clothed:
+        if pants and pants != 'none':
+            parts.append(garment(body, 'pants', j, mat(pants), length=length))
+        if shirt and shirt != 'none':
+            parts.append(garment(body, 'shirt', j, mat(shirt), sleeve=sleeve))
+        if shoes and shoes != 'none':
+            parts += shoes_of(j, mat(shoes), scale=scale)
+    if mode != 'cards':  # engine delivery keeps the base mesh resolution; renders get one subdivision
+        body.modifiers.new('Subsurf', 'SUBSURF').levels = 1
+    for o in parts:
+        o['forge_free'] = True
+    return parts
+
+
+def person_rig(body, j, parts, rootname='Rig'):
+    """MakeHuman 'default' skeleton (163 bones incl. face and fingers) fitted to this body, with the published skin weights.
+    Garments, shoes and hair cards inherit the weights of the nearest body vertex; eyes follow their eye bones."""
+    import json as _json
+    from mathutils import kdtree
+    root = asset_dir()
+    rig = _json.loads((root / 'rig.json').read_text(encoding='utf-8'))
+    rig = rig.get('bones', rig)
+    weights = _json.loads((root / 'weights.json').read_text(encoding='utf-8'))['weights']
+    allv, scale = j['_all'], j['_scale']
+    jc = {k: v for k, v in j.items() if k.startswith('joint-')}
+
+    def place(spec):
+        strat = spec.get('strategy')
+        if spec.get('cube_name') in jc:
+            return jc[spec['cube_name']]
+        if strat == 'MEAN' and spec.get('vertex_indices'):
+            pts = [allv[i] for i in spec['vertex_indices']]
+            return sum(pts, Vector()) / len(pts)
+        d = spec['default_position']
+        return Vector((d[0], -d[2], d[1])) * (scale * 10)
+    arm = bpy.data.armatures.new(rootname)
+    ao = bpy.data.objects.new(rootname, arm)
+    _col().objects.link(ao)
+    bpy.context.view_layer.objects.active = ao
+    bpy.ops.object.mode_set(mode='EDIT')
+    bones = {}
+    for name, spec in rig.items():
+        eb = arm.edit_bones.new(name)
+        eb.head, eb.tail = place(spec['head']), place(spec['tail'])
+        if (eb.tail - eb.head).length < 1e-4:
+            eb.tail = eb.head + Vector((0, 0, .005))
+        bones[name] = eb
+    for name, spec in rig.items():
+        par = spec.get('parent')
+        if par in bones:
+            bones[name].parent = bones[par]
+            bones[name].use_connect = bool(spec.get('use_connect')) and (bones[name].head - bones[par].tail).length < 1e-3
+    bpy.ops.object.mode_set(mode='OBJECT')
+    n = len(body.data.vertices)
+    for name, lst in weights.items():
+        if name not in rig:
+            continue
+        vg = body.vertex_groups.new(name=name)
+        for idx, w in lst:
+            if idx < n and w > 1e-4:
+                vg.add([idx], w, 'REPLACE')
+    kd = kdtree.KDTree(n)
+    for i, v in enumerate(body.data.vertices):
+        kd.insert(v.co, i)
+    kd.balance()
+    groups = {vg.index: vg.name for vg in body.vertex_groups}
+    for o in parts:
+        if o is body or o.type != 'MESH':
+            continue
+        if o.name.startswith('eye'):
+            vg = o.vertex_groups.new(name='eye.L' if o.name.endswith('L') else 'eye.R')
+            vg.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
+        else:
+            made = {}
+            for v in o.data.vertices:
+                _, i, _ = kd.find(v.co)
+                for g in body.data.vertices[i].groups:
+                    name = groups[g.group]
+                    if name not in made:
+                        made[name] = o.vertex_groups.new(name=name)
+                    made[name].add([v.index], g.weight, 'REPLACE')
+        if o.name.startswith('eye') or o.vertex_groups:
+            m = o.modifiers.new('Armature', 'ARMATURE')
+            m.object = ao
+        o.parent = ao
+    m = body.modifiers.new('Armature', 'ARMATURE')
+    m.object = ao
+    body.parent = ao
+    for o in parts:
+        if o.type == 'CURVES':
+            o.parent = ao
+    parts.append(ao)
+    return ao
+
+
+def humanoid(h=1.75, rig=False, **kw):
+    """Realistic person: the CC0 MakeHuman body with skin, eyes, brows, hair and beard (strands or cards), cut-to-fit clothes and shoes.
+    gender 0..1, age years, build 0..1, muscle 0..1, tone, hair (bald buzz short medium long curly), hair_color, beard (none stubble short full mustache),
+    shirt pants shoes (fabric or colour), sleeve, length, hair_mode (strands|cards|both), rig. First use downloads ~13 MB (CC0); offline: a mannequin."""
+    try:
+        ensure_assets()
+    except Exception as exc:  # no network and no cache: still return something usable
+        print(f'FORGE_NOTE realistic person needs the base mesh ({exc}); built the stylised mannequin instead')
+        return mannequin(h=h, rig=rig)
+    parts = person(h=h, rig=False, **kw)
+    if rig:
+        person_rig(parts[0], _JOINTS['last'], parts)
+    return parts
+
+
 BUILDS = {  # width of torso/limbs, limb thickness, head size, all relative to the average adult
     'average': (1.0, 1.0, 1.0, 7.5), 'slim': (.88, .85, 1.0, 7.75), 'stocky': (1.18, 1.2, 1.0, 7.2), 'child': (.9, .95, 1.28, 5.5), 'heroic': (1.12, 1.05, .92, 8.0)}
 
 
-def humanoid(h=1.75, build='average', skin='skin', shirt='cotton', pants='denim', shoes='leather', hair='hair', hair_style='short',
+def mannequin(h=1.75, build='average', skin='skin', shirt='cotton', pants='denim', shoes='leather', hair='hair', hair_style='short',
              eyes='#3d6f8c', clothed=True, rig=False, **_):
-    """Clothed figure in one skin, 7.5 heads, rigged on request; shirt, pants and shoes get real fabric textures.
+    """Stylised mannequin (no download needed): one skinned body, 7.5 heads, offline fallback for `humanoid`.
     One continuous body (Skin modifier on a joint graph), clothed by zone:
     shirt, trousers, shoes, belt and collar rings, face with eyes, nose and ears, hair. build: average slim stocky child heroic.
     shirt/pants/shoes take any textile or material preset (cotton denim wool linen silk velvet leather) or '#colour'.
@@ -953,7 +1831,7 @@ def rocks(m='stone', n=5, spread=1.2, seed=4, **_):
     return out
 
 
-BUILDERS = {f.__name__: f for f in (bottle, mug, table, chair, lantern, tree, house, car, humanoid, sword, plant, rocks)}
+BUILDERS = {f.__name__: f for f in (bottle, mug, table, chair, lantern, tree, house, car, humanoid, mannequin, sword, plant, rocks)}
 PARTS = {f.__name__: f for f in (box, cyl, sphere, lathe, extrude, tube, loft, rock, limb)}
 
 

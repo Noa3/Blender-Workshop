@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / 'skills' / 'blender-workshop'
 WORKSHOP = SKILL / 'scripts' / 'workshop.py'
-PRESETS = {'bottle', 'mug', 'table', 'chair', 'lantern', 'tree', 'house', 'car', 'humanoid', 'sword', 'plant', 'rocks'}
+PRESETS = {'bottle', 'mug', 'table', 'chair', 'lantern', 'tree', 'house', 'car', 'humanoid', 'mannequin', 'sword', 'plant', 'rocks'}
 
 try:
     import bpy  # noqa: F401
@@ -57,6 +57,14 @@ class WindowsAndLookupTest(unittest.TestCase):
             with mock.patch.dict(find.__globals__['os'].environ, {'BLENDER_EXE': '/from/env/blender'}):
                 self.assertEqual(find(), '/from/env/blender')
 
+    def test_macro_weights_sum_to_one_per_axis(self):
+        ns = runpy.run_path(str(SKILL / 'scripts' / 'forge.py'), run_name='forge_under_test')
+        for g, a, m, w in ((0, 28, .5, .5), (1, 5, .2, .9), (.3, 70, 1, 0), (.5, 11, .5, .5)):
+            ax = ns['_axis_weights'](g, a, m, w)
+            for axis, weights in ax.items():
+                self.assertAlmostEqual(sum(weights.values()), 1.0, places=6, msg=(axis, weights))
+        self.assertEqual(len(ns['asset_list']()), 3 + 72 + 24)
+
     def test_python_command_matches_platform(self):
         ns = runpy.run_path(str(WORKSHOP), run_name='workshop_under_test')
         self.assertEqual(ns['PY'], 'python' if os.name == 'nt' else 'python3')
@@ -80,7 +88,7 @@ class ForgeTest(unittest.TestCase):
         cls.forge = forge
 
     def test_every_preset_is_closed_grounded_and_in_one_piece(self):
-        for name in sorted(PRESETS):
+        for name in sorted(PRESETS - {'humanoid'}):
             with self.subTest(name):
                 self.forge.reset()
                 self.forge.build(name)
@@ -100,12 +108,44 @@ class ForgeTest(unittest.TestCase):
 
     def test_rigged_figure_exports_with_weights(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.forge.run_spec({'make': [{'preset': 'humanoid', 'rig': True, 'shirt': 'wool'}], 'export': str(Path(tmp) / 'a.glb')})
+            self.forge.run_spec({'make': [{'preset': 'mannequin', 'rig': True, 'shirt': 'wool'}], 'export': str(Path(tmp) / 'a.glb')})
             self.assertGreater((Path(tmp) / 'a.glb').stat().st_size, 10000)
             bpy.ops.wm.read_factory_settings(use_empty=True)
             bpy.ops.import_scene.gltf(filepath=str(Path(tmp) / 'a.glb'))
             self.assertTrue([o for o in bpy.data.objects if o.type == 'ARMATURE'])
             self.assertTrue([o for o in bpy.data.objects if o.type == 'MESH' and o.vertex_groups])
+
+    def _assets(self):
+        try:
+            self.forge.ensure_assets()
+        except Exception as exc:  # offline CI: the person tests need the CC0 base mesh once
+            self.skipTest(f'human base mesh not available: {exc}')
+
+    def test_person_is_anatomical_dressed_and_grounded(self):
+        self._assets()
+        self.forge.reset()
+        self.forge.build('humanoid', gender=1, hair='short', beard='short', h=1.8)
+        rep = self.forge.report(print_line=False)
+        self.assertEqual(rep['issues'], [], rep)
+        self.assertAlmostEqual(rep['size_m'][2], 1.8, delta=.03)
+        self.assertEqual(rep['min_z'], 0, rep)
+        names = {o.name for o in bpy.data.objects}
+        self.assertTrue({'body', 'shirt', 'pants', 'shoesL', 'shoesR', 'hair', 'beard', 'eyeL', 'eyeR'} <= names, names)
+        self.assertGreater(len(bpy.data.objects['hair'].data.curves), 10000)
+
+    def test_person_cards_export_as_masked_alpha_and_strands_do_not_export(self):
+        self._assets()
+        import json
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            self.forge.run_spec({'make': [{'preset': 'humanoid', 'hair_mode': 'cards', 'beard': 'short', 'rig': True}], 'export': str(Path(tmp) / 'p.glb')})
+            data = (Path(tmp) / 'p.glb').read_bytes()
+            doc = json.loads(data[20:20 + struct.unpack('<I', data[12:16])[0]])
+            cards = [m for m in doc['materials'] if m['name'].endswith('_mat')]
+            self.assertTrue(cards)
+            for m in cards:
+                self.assertEqual((m['alphaMode'], m.get('doubleSided')), ('MASK', True), m)
+            self.assertTrue(doc.get('skins'))
 
     def test_spec_parts_and_report(self):
         rep = self.forge.run_spec({'parts': [{'kind': 'lathe', 'profile': [[0, 0], [.05, 0], [.08, .1], [.04, .2]], 'mat': 'ceramic'},

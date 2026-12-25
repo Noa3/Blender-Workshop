@@ -33,7 +33,29 @@ From your own Blender script: `sys.path.insert(0, '<skill>/scripts'); from forge
 <a name="forge-humanoid"></a>
 ## People and avatars
 
-`humanoid` is one continuous skinned body with face, hair, collar, belt and hems, clothed by zone, 7.5 heads. Options: `build` (average slim stocky child heroic), `h` height, `shirt`, `pants`, `shoes`, `hair`, `hair_style` (short long bald), `eyes` colour, `skin`, `clothed=false`, `rig=true` (armature with automatic weights, kept on export). It is a clean, stylised base, not a finished character: add the face, hair cards and costume from [human production](figure-workflows.md#human-production) on top, and check it with `fit`, `keys`, `orbit` and `strain`. Fix shape before surface: view front and side first, then dress it.
+`humanoid` builds a realistic person on the CC0 MakeHuman body (anatomy, hands with fingers, face, feet), not from primitives. The first call downloads about 13 MB once (`workshop.py assets`; raw.githubusercontent.com, no login) into the user cache; offline it falls back to a stylised `mannequin`.
+
+```sh
+python scripts/workshop.py make humanoid gender=1 age=34 tone=olive hair=short hair_color=chestnut beard=full shirt=denim pants=wool --render out/p
+python scripts/workshop.py make humanoid gender=0 age=24 hair=long hair_color=blond hair_mode=cards rig=true --export out/p.glb
+```
+
+Options: `gender` 0..1, `age` in years, `build` (weight) and `muscle` 0..1, `race` (`{"asian":.5,"caucasian":.5}`), `tone` (pale fair olive tan brown dark), `h` height, `hair` (bald buzz short medium long curly), `hair_color` (black darkbrown brown chestnut auburn red blond platinum grey white), `beard` (none stubble short full mustache), `eyes` colour, `shirt` `pants` `shoes` (any fabric or colour), `sleeve` (short long none), `length` (long capri shorts), `clothed=false`, `rig=true`.
+
+What you get: skin with subsurface, pores and darker lips; eyes with iris, limbal ring and clear coat; brows; hair and beard grown on the scalp and face (see below); shirt, trousers and shoes cut from the body surface with planar hems, ease, fold lines and real fabric; optional 163-bone MakeHuman skeleton with its published weights, clothes, shoes and cards inheriting the nearest body weights. Shape the person before dressing it: look at front and side, then close-ups of face, hands and fabric (`--render` writes `sheet.png`; for a close-up call `stage()`, set `bpy.context.scene['forge_frame'] = [x, y, z, size]` and `render()` from your own script). Not covered: teeth and tongue, individual face sculpting (the MakeHuman face targets are not fetched), loose garments such as skirts and coats, cloth simulation. Check the result with `fit`, `keys`, `orbit` and `strain`, and read [human production](figure-workflows.md#human-production) for what goes on top.
+
+<a name="forge-hair"></a>
+## Hair and beard: strands for Blender, cards for engines
+
+Two routes from the same grooming (`hair_mode`):
+
+- **strands** (default): Blender hair curves with Principled Hair BSDF (melanin and redness set by `hair_color`), clumped around guide strands, tapered, combed by style and bent by gravity, kept off head and neck by colliders. Use this for renders in Cycles. Stubble is 20,000 hairs of 2 mm; a full beard 16,000.
+- **cards**: ribbon meshes along the guide strands with UVs into a generated strand atlas (alpha, colour baked in). This is what an engine can take: a glTF export carries meshes only. Checked on Blender 5.3: exporting strand hair writes empty nodes (`hair`, `beard`, `brow` with no mesh), so a game needs `hair_mode=cards`. Cards are exported as `alphaMode: MASK`, `alphaCutoff: 0.3`, `doubleSided: true`.
+- `both` keeps both for a scene that renders and exports.
+
+Engine notes (from the sources below, not tested in Godot here): Godot imports cards as alpha scissor at 0.5; fine strands vanish at that value, so lower the scissor to about 0.15 and turn on Alpha Antialiasing = Alpha To Coverage with MSAA, and keep culling off. A hair-card material in Godot 4.2 lost its Blender Mapping node (issue 93228): write UVs in the mesh, as here, and do not rely on Mapping nodes. Prefer MASK over BLEND to avoid sorting flicker, and reserve BLEND for a sparse outer layer. Budget: 4,000 to 12,000 triangles of cards for mobile or stylised, 18,000 to 45,000 for PC. Hero close-ups: strands, not cards. Sources: [Mint guide](https://docs.mint.gg/guides/blender-particles-hair-curves-grooming-and-real-time-game-export-guide), [HumGen3D export to Godot](https://humgen3d.com/docs/process/export-to-godot), [Godot issue 93228](https://github.com/godotengine/godot/issues/93228).
+
+How to do it by hand, in order: 1. Place roots only where hair grows (hairline about 7 cm above the eye line at the centre, lower at the temples; ears free; beard from the jaw line to below the lower lip, bare lips and nose). 2. Guides first (150 to 600), then children that follow their guide more with length. 3. Length, comb and gravity per style; check silhouette from the side. 4. Colour from melanin and redness, not from a brown RGB. 5. Keep the cards route separate and measure it (triangles, alpha mode) before the engine sees it. Procedural skin, eye and cloth shaders do not survive a glTF export (they export as constants); bake them to textures before delivery.
 
 <a name="forge-textiles"></a>
 ## Cloth that already looks like cloth

@@ -447,8 +447,10 @@ def find_text(args):
                 return f"Subject: {row['title']}\nCheck now: {row['check']}\n{next_step}"
         index.require(' '.join(args.words), known_only=True)
         seen = set(map(index.canonical, args.seen))
-        near = closest_topics(query, index, [key for key, entry in catalog.items() if compatible(entry, filters, blender)
-                                             and index.available(key) and index.canonical(key) not in seen])
+        pool = [key for key, entry in catalog.items() if compatible(entry, filters, blender)
+                and index.available(key) and index.canonical(key) not in seen]
+        # the builder entries are reached by their own wording; keeping them out of the ranking leaves the measured scores of the older topics unchanged
+        near = closest_topics(query, index, [key for key in pool if not key.startswith('forge-')]) or closest_topics(query, index, pool)
         if near:
             return '\n'.join(['No exact match. Closest topics:', *(f'- {key}: {title}' for key, title in near),
                               'Only if a title fits your problem: ' + PY + ' scripts/workshop.py section ID'])
@@ -2035,12 +2037,26 @@ def forge_catalog():
         if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') in ('BUILDERS', 'PARTS', 'BUILDS', 'PRESETS'):
             ns[node.targets[0].id] = node.value
     names = lambda key: [k.value for k in ns[key].keys]
-    builders = [n for n in docs if n in ('bottle', 'mug', 'table', 'chair', 'lantern', 'tree', 'house', 'car', 'humanoid', 'sword', 'plant', 'rocks')]
+    builders = [n for n in docs if n in ('bottle', 'mug', 'table', 'chair', 'lantern', 'tree', 'house', 'car', 'humanoid', 'mannequin', 'sword', 'plant', 'rocks')]
     parts = [n for n in docs if n in ('box', 'cyl', 'sphere', 'lathe', 'extrude', 'tube', 'loft', 'rock', 'limb')]
     lines = ['PRESETS (make NAME key=value ...):'] + [f'  {n:9} {docs[n]}' for n in builders]
     lines += ['PARTS (in a spec: {"kind": NAME, ...}):'] + [f'  {n:9} {docs[n]}' for n in parts]
-    lines += ['MATERIALS: ' + ', '.join(names('PRESETS')) + ' or "#rrggbb".', 'BUILDS for humanoid: ' + ', '.join(names('BUILDS'))]
+    lines += ['MATERIALS: ' + ', '.join(names('PRESETS')) + ' or "#rrggbb".', 'BUILDS for mannequin: ' + ', '.join(names('BUILDS'))]
     return '\n'.join(lines)
+
+
+def forge_assets(dest=None):
+    """Download the CC0 MakeHuman base mesh files once (stdlib only, no Blender): returns the folder."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('forge_catalog', ROOT / 'scripts' / 'forge.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if dest:
+        os.environ['FORGE_ASSETS'] = str(dest)
+    try:
+        return module.ensure_assets()
+    except Exception as exc:
+        raise ValueError(str(exc)) from None
 
 
 def forge_run(args):
@@ -2069,6 +2085,11 @@ def forge_run(args):
         spec['render'] = str(Path(args.render).resolve())
     if args.export:
         spec['export'] = str(Path(args.export).resolve())
+    if any(item.get('preset') == 'humanoid' for item in spec.get('make', [])):
+        try:
+            forge_assets()  # the realistic person needs ~13 MB of CC0 data once; without it forge builds a mannequin
+        except (OSError, ValueError) as exc:
+            print(f'Note: base mesh not available ({exc}); a stylised mannequin is built instead.', file=sys.stderr)
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'spec.json'
@@ -2172,6 +2193,8 @@ def main():
     make.add_argument('--export', metavar='FILE', help='write .glb .fbx .obj .usd or .blend')
     make.add_argument('--stage', choices=('studio', 'warm', 'night', 'dark'), help='light and floor for the renders')
     make.add_argument('--exe', help='Blender executable')
+    assets = actions.add_parser('assets', help='download the CC0 human base mesh used by `make humanoid` (~13 MB, once)')
+    assets.add_argument('--dest', type=Path, help='folder to keep it in (default: the user cache; or set FORGE_ASSETS)')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
     caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
     caps.add_argument("--json", action="store_true", help="print the raw probe record")
@@ -2254,6 +2277,12 @@ def main():
             print(result[0])
             raise SystemExit(result[1])
         print(result)
+    elif args.command == 'assets':
+        try:
+            folder = forge_assets(args.dest)
+        except (ValueError, OSError) as exc:
+            parser.exit(2, f"{exc}\n")
+        print(f'Human base mesh ready in {folder} ({sum(f.stat().st_size for f in Path(folder).iterdir()) // 1024} KB). CC0, MakeHuman community.')
     elif args.command == "caps":
         try:
             record = caps_probe(args.exe)

@@ -1529,5 +1529,29 @@
       "forge-make",
       "woven-cloth"
     ]
+  },
+  "forge-hair": {
+    "route": "model",
+    "anchor": "forge-hair",
+    "terms": [
+      "hair and beard",
+      "beard",
+      "haare",
+      "bart",
+      "hair cards",
+      "hair strands",
+      "hair in godot",
+      "hair export gltf",
+      "haare godot",
+      "bart godot",
+      "hair curves",
+      "haare realistisch",
+      "hair looks bad",
+      "beard looks bad"
+    ],
+    "related": [
+      "forge-humanoid",
+      "forge-make"
+    ]
   }
 }
