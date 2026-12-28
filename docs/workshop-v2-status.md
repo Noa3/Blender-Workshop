@@ -1,6 +1,17 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 3.3.1 — Windows and macOS
+## Current checkpoint: 3.4.0 — Claude Code, the Claude app and Codex
+
+The topics are unchanged. `.claude-plugin/marketplace.json` lets Claude Code, the Claude app and Codex install the skill from this repository. `docs/evidence/agent_checks.py` has Claude Code 2.1.336 and Codex 0.180.0 load it without an account and asks each what it sees; the workflow repeats that on Windows, macOS and Linux.
+
+- **Metadata:** `version` and `author` stood outside `metadata`. Claude Code, Codex and Hermes ignore that, but the validators of the [Agent Skills standard](https://agentskills.io/specification) and of Anthropic refused the file, and uploads to claude.ai follow the same rule. Both accept it now. The description names more subjects, because Claude and Codex choose a skill by it.
+- **Codex:** with the skill's own folder as plugin it reported "installed, enabled" and loaded nothing. The plugin is therefore the folder above it.
+- **Working folder:** Claude Code and Codex stay in the project, where a printed `python3 scripts/workshop.py ...` led nowhere. Outside the skill folder answers now carry the full path.
+- **Codex sandbox on Linux:** Blender 5.3.1 from the Arch packages printed its result and then hung, because the sandbox blocks PulseAudio. The skill's own Blender checks now run without sound and finish.
+
+A reviewer solved three small tasks from an unrelated project folder with nothing but `SKILL.md`. Not tested: a conversation in which Claude or Codex uses the skill for a Blender task (no account was signed in), the steps in the Claude app, and the Codex sandbox on Windows and macOS.
+
+## 3.3.1 — Windows and macOS
 
 The topics are unchanged. `.github/workflows/platforms.yml` installs the official Blender 5.3.1 on Windows Server 2025, macOS 26 (Apple silicon) and Ubuntu 26.04 and runs the whole suite there. Against the 3.3.0 script it showed:
 

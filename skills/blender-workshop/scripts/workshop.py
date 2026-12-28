@@ -12,6 +12,7 @@ import math
 import os
 from pathlib import Path, PureWindowsPath
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -963,6 +964,7 @@ def blender_env(exe):
                'XAUTHORITY', 'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME',
                'CUDA_VISIBLE_DEVICES', 'HIP_VISIBLE_DEVICES', 'ROCR_VISIBLE_DEVICES', 'DRI_PRIME')
     env = {name: value for name in allowed if (value := os.getenv(name)) is not None}
+    env['ALSOFT_DRIVERS'] = 'null'    # no sound: with PulseAudio blocked, as in the Codex sandbox, Blender never quits
     if sys.platform.startswith('linux'):
         binary = shutil.which(str(exe))
         if binary:
@@ -2006,15 +2008,32 @@ def caps_text(caps):
         f"Filter lookups with: --blender {major_minor}"])
 
 
+def quoted(path, windows):
+    if not windows:
+        return shlex.quote(path)
+    return path if re.fullmatch(r'[\w./:~-]+', path) else f'"{path}"'    # cmd does not know single quotes
+
+
 def show(text):
-    """On Windows `python` and `py` are the usual commands; not every installation has `python3`."""
-    print(text.replace('python3 scripts/', 'python scripts/') if os.name == 'nt' else text)
+    """Print commands that run as they stand: from the reader's folder and, on Windows, without `python3`."""
+    def command(match):
+        script = match[1]
+        if away:
+            script = quoted((ROOT / script).as_posix(), os.name == 'nt')
+        return f"{'python' if os.name == 'nt' else 'python3'} {script}"
+
+    try:
+        away = Path.cwd().resolve() != ROOT
+    except OSError:    # the folder is gone
+        away = True
+    print(re.sub(r'python3 (scripts/\w+\.py)', command, text))
 
 
 def main():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):    # a closed or replaced stream has nothing to set
-            stream.reconfigure(encoding='utf-8', newline='\n')    # a pipe on Windows would use a code page without arrows
+            # A pipe on Windows would use a code page without arrows. Folder names on Linux can hold any bytes.
+            stream.reconfigure(encoding='utf-8', errors='surrogateescape', newline='\n')
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="command", required=True)
     cards = load_cards()

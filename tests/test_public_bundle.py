@@ -133,5 +133,7 @@ class PublicBundleTest(unittest.TestCase):
         self.assertTrue(readme.is_file(), "The public installation guide is missing")
         text = readme.read_text(encoding="utf-8")
         self.assertIn(f"hermes skills install {REPO}/skills/{SLUG}", text)
-        self.assertIn(f"/{SLUG} Plants from my Geometry Nodes", text)
+        for command in ("claude plugin marketplace add {r}", "claude plugin install {s}@noa3", "codex plugin marketplace add {r}", "codex plugin add {s}@noa3"):
+            self.assertIn(command.format(r=REPO, s=SLUG), text)
+        self.assertIn(f"Use {SLUG}: Plants from my Geometry Nodes", text)
         self.assertNotIn("blender-werkstatt", text)

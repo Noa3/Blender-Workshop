@@ -3,7 +3,7 @@ name: Platforms
 
 on:
   push:
-    paths: ['README.md', 'skills/**', 'tests/**', 'tools/**', 'docs/evidence/**', '.github/workflows/platforms.yml']
+    paths: ['README.md', '.claude-plugin/**', 'skills/**', 'tests/**', 'tools/**', 'docs/evidence/**', '.github/workflows/platforms.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,27 @@ env:
   RELEASE: https://download.blender.org/release/Blender5.3
 
 jobs:
+  agents:
+    name: Claude Code and Codex load the skill
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@2.1.336 @openai/codex@0.180.0
+      - run: |
+          command -v claude
+          command -v codex
+          "$([ "$RUNNER_OS" = Windows ] && echo python || echo python3)" docs/evidence/agent_checks.py
+
   test:
     strategy:
       fail-fast: false

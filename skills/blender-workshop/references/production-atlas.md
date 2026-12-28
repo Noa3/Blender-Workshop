@@ -1,6 +1,6 @@
 # Choose one Blender check
 
-Without a shell, open **one** small page from this table. In Hermes use `skill_view` with the page's relative `file_path`, not a whole reference volume. A browser can follow the links.
+Without a shell, open **one** small page from this table. In Hermes use `skill_view` with the page's relative `file_path`; elsewhere read that file, not a whole reference volume. A browser can follow the links.
 
 | If this must pass | Read |
 |---|---|

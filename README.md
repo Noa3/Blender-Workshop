@@ -1,22 +1,56 @@
-# Blender Workshop for Hermes Agent
+# Blender Workshop
 
-Model, shade, animate, and verify Blender scenes. Look up one action and one observable check for the current problem. Load a specific section next only if you need more detail.
+A skill for Hermes Agent, Claude Code, the Claude app and Codex. Model, shade, animate, and verify Blender scenes. Look up one action and one observable check for the current problem. Load a specific section next only if you need more detail.
 
 [Install and try it](#install-and-try-it) · [What you need](#what-you-need) · [Local lookup](#local-lookup) · [See the Blender showcase](#blender-showcase)
 
 ## Install and try it
 
-With [Hermes Agent](https://hermes-agent.nousresearch.com/docs/) installed, run these in the profile you use for chat:
+Pick your program. A skill is a set of instructions and scripts that your agent follows, so look through the source first. Claude Code and Codex fetch it with [Git](https://git-scm.com/downloads), which Windows does not bring along.
+
+### Hermes Agent
+
+Run these in the profile you use for chat:
 
 ```sh
 hermes skills inspect Noa3/Blender-Workshop/skills/blender-workshop
 hermes skills install Noa3/Blender-Workshop/skills/blender-workshop
 ```
 
-Review the source and the install prompt. The Hub installs the published version; use [local lookup](#local-lookup) to try changes in a checkout before release. In a new Hermes chat, try:
+Update with `hermes skills update blender-workshop`. If it answers that Hermes no longer uses skills.sh, run the install command again with `--force`. Call it with `/blender-workshop`.
+
+### Claude Code
+
+```sh
+claude plugin marketplace add Noa3/Blender-Workshop
+claude plugin install blender-workshop@noa3
+```
+
+Start a new session. Update with `claude plugin marketplace update noa3` and then `claude plugin update blender-workshop@noa3`. Call it with `/blender-workshop:blender-workshop`.
+
+### Claude app
+
+Turn on **Code execution and file creation** under **Settings → Capabilities**. Then open **Customize → Plugins**, choose **Add → Add marketplace**, enter `Noa3/Blender-Workshop` and add the plugin. A chat in the cloud can look things up but has no access to the Blender on your computer; use Claude Code for that. (These steps follow Anthropic's documentation and were not tried here.)
+
+### Codex
+
+```sh
+codex plugin marketplace add Noa3/Blender-Workshop
+codex plugin add blender-workshop@noa3
+```
+
+Start a new session. Update with `codex plugin marketplace upgrade noa3`. Call it with `$blender-workshop:blender-workshop`. Commands that start Blender may ask for permission.
+
+### Other agents
+
+Copy the folder `skills/blender-workshop` to where your agent looks for skills, for example `~/.agents/skills/`. Use one way per program, or the skill appears twice.
+
+### Try it
+
+Describe your problem in a new chat. The agent picks the skill by itself, or you call it by name:
 
 ```text
-/blender-workshop Plants from my Geometry Nodes setup are scattered on a path. No Blender tools are available. Give me one action and one check.
+Use blender-workshop: Plants from my Geometry Nodes setup are scattered on a path. No Blender tools are available. Give me one action and one check.
 ```
 
 Expected: choose `procedural`, preview the placement mask before instancing, and check that it excludes the path but includes the planting bed. This is guidance, not a verified Blender edit.
@@ -166,7 +200,7 @@ Three original workshop stills rendered in Blender Cycles. They illustrate the t
 
 **Hard-surface modeling and product lighting.** The red needle leads the eye across the dial, while the edge light shows the case profile and knurling without washing out the graduations.
 
-## Find it in the Skills Hub
+## Find it in the Hermes Skills Hub
 
 Add the GitHub repo as a search source (a tap), then search by name:
 
@@ -175,8 +209,8 @@ hermes skills tap add Noa3/Blender-Workshop
 hermes skills search blender-workshop --source github
 ```
 
-Adding the tap is optional. If search does not return the skill yet, the exact install command above still works. The skill also has a [public listing on skills.sh](https://skills.sh/noa3/blender-workshop/blender-workshop).
+Adding the tap is optional. If search does not return the skill yet, the exact install command above still works.
 
-You can read the [field cards](skills/blender-workshop/references/field-cards.md) on GitHub without using Hermes.
+You can read the [field cards](skills/blender-workshop/references/field-cards.md) on GitHub without any agent.
 
 Original workshop by Noa3. [MIT license](skills/blender-workshop/references/LICENSE.md).
