@@ -1,6 +1,12 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 3.2.0 — outside models, places and web viewers
+## Current checkpoint: 3.3.0 — bodies, twist helpers and blinking
+
+Four topics, `twist-bones`, `blink-mix`, `tape-girth` and `parametric-body`, and additions to `avatar-eye`, `soft-vrm`, `pose-strain` and `human-proportions`. They came out of a study of anime-body 0.2.0; [the workflow](body-workflow.md) lists what was used, what was left out, every measurement with its limit and what was not run. The skill stays at 50 files. The catalog has 127 entries.
+
+The evidence script extracts the printed code from the chapter and runs it on Blender 4.5.18 LTS, 5.2.6 LTS and 5.3.1 with the same numbers. `docs/evidence/body_faults.py` puts 14 deliberate faults into that code; each makes a named check fail. An independent review before the release found helper names that broke mirrored rigs and a reversed description of `overrideBlink`; both are corrected. One rule of the source did not hold and was corrected: eye keys have to be divided by their sum before the blink scales them, not after.
+
+## 3.2.0 — outside models, places and web viewers
 
 Sixteen topics and one local check, `intake`, for things that were not built in Blender: generated, scanned and downloaded meshes, foreign textures, splats, real terrain, panoramas, solved cameras and pages in three.js or Babylon.js. Content was selected from 20 public repositories and one more that their list points to; [the workflow](outside-assets.md) names revisions, licenses, every measurement with its limit and what was not run. The skill stays at 50 files. The catalog has 123 entries.
 

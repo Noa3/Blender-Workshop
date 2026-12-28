@@ -22,6 +22,8 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **Checks in motion:** [Read coordinates](figure-workflows.md#avatar-grid) · [Drawn turn angle](figure-workflows.md#drawn-turn-angle) · [Surface breaks and pops](figure-workflows.md#pose-strain) · [Resize a rig](figure-workflows.md#rig-resize) · [Clean a face capture](figure-workflows.md#face-capture)
 
+**Bodies and helpers:** [Parametric body](figure-workflows.md#parametric-body) · [Girth like a tape](figure-workflows.md#tape-girth) · [Twist helper bones](figure-workflows.md#twist-bones) · [Blink with expression](figure-workflows.md#blink-mix)
+
 **Shots:** [Readable timing](motion.md#read-timing) · [Expression switch](motion.md#expression-switch) · [Boiling lines](motion.md#line-boil) · [Beats on markers](motion.md#beat-map) · [Motion across a cut](production.md#cut-match) · [Layered 2.5D](production.md#layered-cutout) · [Control passes for video models](production.md#video-control-pass) · [Interpolate or upscale](production.md#interpolate-upscale)
 
 **Outside models and scans:** [Check before editing](modeling.md#mesh-intake) · [New topology, same look](modeling.md#mesh-rebuild) · [Image to 3D](modeling.md#ai-3d-models) · [Scan from photos](modeling.md#photo-scan) · [Painted light and dead channels](materials.md#generated-textures) · [Real size of a tiling texture](materials.md#texture-real-size) · [Parts without weights](deformation.md#skipped-weights)

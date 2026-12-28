@@ -105,6 +105,23 @@ The 2.5.0 pass added no files (the bundle remains at 50) and added six catalog e
 
 Five catalog entries point to new anchors in `references/materials.md`; no skill files were added (still 50 files / 50 catalog entries). Full replay: `docs/evidence/retrieval-2.6.0.json` (entry 684 body / 1,255 full tokens, path-dependent by a few tokens). Deterministic CLI stdout (`o200k_base`): `find -- 'Welche Textur Maps nutzt ein Spiel?'` 751, `'PBR Maps und Channel Packing'` 751, `'Normal Map backen'` 696, `'Specular Map aus Roughness'` 696, `'Dirt Map erzeugen'` 703, `'Kantenabnutzung an bemaltem Metall'` 703, `'Parallax Shader im Spiel'` 616, `'Beispiel PBR Textur'` 577. `section` outputs are 611–785 tokens. Not model billing or cache data.
 
+## 3.3.0 — bodies, twist helpers and blinking
+
+Measured with `python3 tools/replay_lookup.py --base 87a1b6a` (3.2.0). All 1,810 phrases of 3.2 open the same topic as before.
+
+| Questions | 3.2.0 | 3.3.0 |
+|---|---|---|
+| 29 typed by the author before the topics existed: accepted topic first / among three | 12 / 14 | 27 / 28 |
+| the same 29: opened a wrong section | 2 | 0 |
+| 24 of the reviewer, half of them German, written before seeing the index: first / among three | 1 / 1 | 11 / 13 unseen, 21 / 23 after adding phrases |
+| the same 24: opened a wrong section | 10 | 9 unseen, 1 after |
+| 551 older ones, 298 answerable: first / among three | 236 / 263 | 235 / 262 |
+| the same 551: opened a wrong section | 29 | 29 |
+
+Only the unseen score of the reviewer's 24 says something about unknown wording: the right topic came first for fewer than half, and nine questions opened a wrong section. All the others were used to write the phrases. Among the older questions, one about a turn around a character for a preview video lost its topic from the suggestions, and one about skin weights at the shoulders now gets `twist-bones` before `pose-strain`. Both are in German.
+
+Replies, counted with `o200k_base` over the whole output: `twist-bones` 1083 tokens, `blink-mix` 706, `tape-girth` 704, `parametric-body` 590. The first is long because it prints a complete script. Asking again with `--seen` costs 27–37. Entry content stays at 500 tokens without the frontmatter.
+
 ## 3.2.0 — outside models, places and web viewers
 
 Measured with `python3 tools/replay_lookup.py --base 4000e55` (3.1.0) and 551 questions. Nobody who wrote a question had seen the index, except for the author's own groups and the ones marked *aimed*.

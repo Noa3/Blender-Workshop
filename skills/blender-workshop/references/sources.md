@@ -524,3 +524,11 @@ Numbered references resolve to the documents, public recordings or course indice
 [572] https://polyhaven.com/a/brick_wall_001 — Poly Haven — Brick Wall 001: real width shown on the page (CC0); for `texture-real-size`
 [573] https://polyhaven.com/license — Poly Haven — license of textures, models and HDRIs (CC0); for `texture-real-size`
 [574] https://github.com/princeton-vl/infinigen/blob/3a33ea7191a9cece395eb572ee6136643b3c2a80/src/infinigen/core/util/math.py — Infinigen — math.py: a fixed seed per block and a hash that survives a restart (BSD-3-Clause); for `stable-seeds`
+[575] https://github.com/aigamedev916/anime-body/blob/4aacaa28a10673ab5ef089005f35ece02b76667e/body_gen/README.md — anime-body — README.md: measures, ranges, lid rule, what the model contains (Apache-2.0); for `parametric-body`, `blink-mix`, `tape-girth`
+[576] https://github.com/aigamedev916/anime-body/blob/4aacaa28a10673ab5ef089005f35ece02b76667e/body_gen/src/twist.rs — anime-body — twist.rs: helper steps for wrist and shoulder (Apache-2.0); for `twist-bones`
+[577] https://github.com/aigamedev916/anime-body/blob/4aacaa28a10673ab5ef089005f35ece02b76667e/body_gen/src/tape.rs — anime-body — tape.rs: tight loop around a section (Apache-2.0); for `tape-girth`
+[578] https://github.com/aigamedev916/anime-body/blob/4aacaa28a10673ab5ef089005f35ece02b76667e/body_gen/src/gaze.rs — anime-body — gaze.rs: iris slid along the white (Apache-2.0); for `avatar-eye`
+[579] https://github.com/aigamedev916/anime-body/blob/4aacaa28a10673ab5ef089005f35ece02b76667e/body_convert/README.md — anime-body — body_convert README.md: VRM and GLB limits (Apache-2.0); for `soft-vrm`, `twist-bones`, `blink-mix`
+[580] https://github.com/aigamedev916/anime-body/blob/4aacaa28a10673ab5ef089005f35ece02b76667e/LICENSE-MODEL.md — anime-body — LICENSE-MODEL.md: Model Data Terms 1.1 for the bodies (own terms); for `parametric-body`
+[581] https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa6cf0337c4421728640e5252dd38e/specification/VRMC_vrm-1.0/expressions.md — VRM Consortium — VRM 1.0 expressions: `overrideBlink`; for `blink-mix`
+[582] https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa6cf0337c4421728640e5252dd38e/specification/VRMC_node_constraint-1.0/README.md — VRM Consortium — roll and aim constraints; for `twist-bones`

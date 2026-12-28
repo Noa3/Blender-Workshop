@@ -75,6 +75,8 @@ For an illustrated landscape, separate three groups in depth: foreground framing
 
 **Pass:** In the receiver, open the same avatar in front and side light, check the shadow width and duplicate eye highlights, and test a blink over a speaking pose. If changing a parameter does nothing, check importer/spec versions before repainting. Reference-based workflow; this edition does not claim a native VRM import test.
 
+**If it fails:** Blotchy face shadow in side light → bend the face normals toward a smooth direction and weaken the normal map there by the same share. Skin missing or a shader error in three-vrm 3.7.0 → export without tangents. MatCap too bright → MToon only adds it, so put its darkest tone into the base color. Black under an environment map alone → add a directional or ambient light. (Reported by anime-body, not run here.)
+
 <a name="semi-real"></a>
 
 ### Semi-real skin: keep the realistic response that improves the face

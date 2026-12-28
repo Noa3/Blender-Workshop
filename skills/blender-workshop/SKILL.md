@@ -1,7 +1,7 @@
 ---
 name: blender-workshop
 description: Use for Blender scene work. Model, shade, animate, verify.
-version: 3.2.0
+version: 3.3.0
 author: Noa3
 license: MIT
 metadata:

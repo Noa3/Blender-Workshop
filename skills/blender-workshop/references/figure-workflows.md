@@ -5,6 +5,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - People and clothing: [start here](#human-production) · [fit](#human-reference-fit) · [patterns](#garment-patterns) · [review](#character-review)
 - Avatar from drawings: [head](#avatar-build) · [mouth turn](#avatar-turn) · [hair](#avatar-hair) · [acting](#avatar-acting)
 - Measure and check: [read coordinates](#avatar-grid) · [drawn turn angle](#drawn-turn-angle) · [surface in motion](#pose-strain) · [resize a rig](#rig-resize) · [face capture](#face-capture)
+- Bodies and helpers: [parametric body](#parametric-body) · [girth](#tape-girth) · [twist bones](#twist-bones) · [blink and expression](#blink-mix)
 - [Functional anatomy: build the adult figure from the support up](#chapter-human-anatomy)
 - [Characters: build the person before the costume](#chapter-character-contact)
 - [Adult figure studies: stage contact, then add the effects](#chapter-adult-figure-staging)
@@ -22,7 +23,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 <a name="human-proportions"></a>
 ## Block the body from measurements
 
-**Action:** Set units and floor; mark sole, knee, hip pivot, waist, shoulder, chin and crown without shoes or hair. Record known lengths separately from estimated ratios. At each torso level use front width and profile depth around its own center to loft rings; bridge pelvis and rib cage with a flexible waist. Measure circumference along a closed section, not across a photo.
+**Action:** Set units and floor; mark sole, knee, hip pivot, waist, shoulder, chin and crown without shoes or hair. Record known lengths separately from estimated ratios. At each torso level use front width and profile depth around its own center to loft rings; bridge pelvis and rib cage with a flexible waist. Measure circumference along a closed section (`tape-girth`), not across a photo.
 
 **Pass:** Recheck locked lengths in the same neutral pose. The side view retains chest, back and seat depth while both soles meet the floor.
 
@@ -547,7 +548,7 @@ Save this synthetic example as `fit.json` and run `python3 scripts/workshop.py f
 
 **Action:** Measure the visible width, maximum gap, location of that gap, corner tilt and exposed iris independently. Draw a section through the socket. For a spherical surface of radius R at lateral offset x the depth loss is `R - sqrt(R² - x²)`. If the lid bulges, compare a larger radius at a recessed center while keeping the target opening. Size the iris from the opening, not a fixed fraction of R. A cropped asymmetric helper's bounding box does not locate the pupil; use the actual gaze center.
 
-For projected iris travel d along one axis, start at `asin(d/R)` radians from neutral. Recompute eye-bone angles, lid follow, animation and export limits together. If the rotating white exposes a corner or pierces the temple, use a stationary white under a moving curved iris and separate highlights. Check that the receiver preserves these weights. Keep the rim behind both lids. Build the blink along the surface, not a chord through the eye; add an intermediate correction if necessary.
+For projected iris travel d along one axis, start at `asin(d/R)` radians from neutral. Recompute eye-bone angles, lid follow, animation and export limits together. If the rotating white exposes a corner or pierces the temple, use a stationary white under a moving curved iris and separate highlights. A flat iris in front of a white that is no sphere around the eye bone sinks in when rotated: slide it with four keys (left, right, up, down) instead. Check that the receiver preserves these weights. Keep the rim behind both lids. Build the blink along the surface, not a chord through the eye; add an intermediate correction if necessary.
 
 **Pass:** Inspect both eyes at 0/25/50/75/100% closure, then one wink, wide, smile plus blink, and blink at gaze limits. Render front, oblique, low and high. Use a flat contrasting eye material to find leaks. No eye pixels through a closed lid, no double lash, no uncovered corner or cheek bump. Inspect the moving frames between poses.
 
@@ -738,7 +739,7 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 
 **Pass:** No CHECK, or each reported frame was rendered from the side that shows it and accepted. Include the extremes the shot or game can reach: arms up, deep sit, widest stride, tilted head with an open mouth. For scale: on one imported game character the skirt read 0% in idle, 6% in the walk and 22% in the run. Renders showed it wrapping each thigh like trousers, with the hem pulled to a spike. The body stayed at or below 0.1% in every clip.
 
-**If it fails:** A skirt or coat stretched between two thighs → it follows each leg separately; share weights across the gap, add a cloth chain or simulate. A collapsed ring at one joint → spread the twist over extra bones or correct it with a shape key. One abrupt frame → look for a stepped key, a quaternion sign flip, an IK switch or a constraint turning on. A deliberate impact also reports; note it and move on. A small broken area can still ruin a face, and a clean report says nothing about intersections or appeal.
+**If it fails:** A skirt or coat stretched between two thighs → it follows each leg separately; share weights across the gap, add a cloth chain or simulate. A collapsed ring at one joint → spread the twist over extra bones (`twist-bones`) or correct it with a shape key. One abrupt frame → look for a stepped key, a quaternion sign flip, an IK switch or a constraint turning on. A deliberate impact also reports; note it and move on. A small broken area can still ruin a face, and a clean report says nothing about intersections or appeal.
 
 <a name="drawn-turn-angle"></a>
 ## Match the drawn turn, not the angle on the slider
@@ -785,3 +786,146 @@ Then multiply stored distances by `factor`: bone location keys and, for VRM spri
 **If it fails:** Lids never close → the closed reading is missing or clamped too early. One eye winks during turns → the hidden-eye rule is off or uses the wrong side. Lips come late → the filter adds delay; run it forward and backward offline or reduce it there. Curves right but the face wrong → test the rig with `avatar-keys`.
 
 **Studied values:** Kalidokit (MIT) switches to the visible eye beyond 0.5 rad of head yaw and accepts a wink only from a difference of 0.8. Use them as a start, not as a target. Manual advice, untested on a recorded take here.
+
+<a name="twist-bones"></a>
+## Spread a twist over helper bones before the wrist collapses
+
+**Action:** Where the skin blends between two bones, twisting them apart thins the limb: 59% of the cross-section is left at 80°, 25% at 120°. Three helper steps keep 88% at 120°, six keep 97%. Save a copy, stay in Object Mode with the armature visible. The Y axis of both bones must run along the limb, as in rigs built in Blender. Set the first two lines and run once per limb:
+
+```python
+import bpy, re
+rig, limb, source = bpy.data.objects['Rig'], 'Forearm', 'Hand'
+steps, reach = 6, 1.0
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode='EDIT')
+own, names, shares = rig.data.edit_bones[limb], [], {}
+for k in range(steps + 1):
+    share = k / steps - (source == limb)
+    # ForearmTwist1.L: mirroring needs the side at the end
+    names.append(re.sub(r'(?i)([._ -][lr]|[._ -]?(left|right))?$', rf'Twist{k}\g<1>', limb, count=1) if share else limb)
+    if share:
+        new = rig.data.edit_bones.new(names[k])
+        new.head = own.head.lerp(own.tail, reach * k / steps)
+        new.tail, new.roll, new.parent = new.head + own.vector * .1, own.roll, own
+        shares[names[k]] = share
+bpy.ops.object.mode_set(mode='OBJECT')
+for name, share in shares.items():
+    rig.pose.bones[name].rotation_mode = 'XYZ'
+    driver = rig.pose.bones[name].driver_add('rotation_euler', 1).driver
+    driver.expression, read = f'twist * {share}', driver.variables.new()
+    read.name, read.type, of = 'twist', 'TRANSFORMS', read.targets[0]
+    of.id, of.bone_target, of.transform_space = rig, source, 'LOCAL_SPACE'
+    of.transform_type, of.rotation_mode = 'ROT_Y', 'SWING_TWIST_Y'
+bone = rig.data.bones[limb]
+skins = [o for o in bpy.data.objects if o.type == 'MESH' and o.find_armature() == rig and limb in o.vertex_groups]
+for skin in {o.data: o for o in skins}.values():
+    groups = [skin.vertex_groups.get(n) or skin.vertex_groups.new(name=n) for n in names]
+    old, local = skin.vertex_groups[limb], bone.matrix_local.inverted() @ rig.matrix_world.inverted() @ skin.matrix_world
+    for v in skin.data.vertices:
+        if weight := next((g.weight for g in v.groups if g.group == old.index), 0):
+            at = steps * min(1, max(0, (local @ v.co).y / bone.length / reach))
+            low = min(int(at), steps - 1)
+            old.remove([v.index])
+            for k, part in ((low, low + 1 - at), (low + 1, at - low)):
+                if part:
+                    groups[k].add([v.index], weight * part, 'REPLACE')
+    skin.data.update()    # a Mirror modifier must notice the new groups
+```
+
+Sleeves on the same rig are split alike. With a *Mirror* modifier run both sides, or the mirrored half follows this one. For a shoulder use the upper arm as `limb` and as `source`: its helpers then undo the twist toward the chest. `reach = .65` ends them before the elbow blend. Afterwards run *Limit Total* (4 for most engines) and *Normalize All*.
+
+*Copy Rotation* limited to Y is no substitute: with the wrist bent 70° its default order passed on 20° of a 90° twist. This driver reads the twist alone, even with scripts disabled.
+
+**Pass:** Turn the hand 80° and 120° each way, straight and with a bent wrist. The wrist keeps its thickness, the elbow tip and the other arm stay still, no ring shows. The exported clip has keys for the helpers: glTF wrote them by default, not without *Sampling Animations*.
+
+**If it fails:** The wrist flips past 180° → the reading jumps from +180 to −180; keep the hand inside. Thin in the engine only → *Preserve Volume* hid it in Blender and is not in a GLB. The engine turns the hand itself (IK, tracking) → helpers must be driven there. VRM 1.0 has a roll constraint for the forearm; the negative shares of a shoulder also need an aim constraint (documented, not run here).
+
+<a name="blink-mix"></a>
+## Mix blink and expression so that the lid stops when closed
+
+**Action:** Keys that move the same lid add up. On one avatar a full blink moved the lashes 33 mm; blink plus laughing eyes moved them 52 mm, far past the closed line. First divide the other eye keys by their sum if it exceeds 1, then multiply them by 1 − blink. In this order all weights together never pass 1; the other way round, half a blink over two full expressions adds up to 1.5. Animate controls on the rig; drivers write the keys, separately per eye so that a wink works:
+
+```python
+import bpy
+rig, face = bpy.data.objects['Rig'], bpy.data.objects['Face']
+others, blink = ['joy', 'wide', 'half', 'squint'], 'blink'    # keys that move the lid, without the side
+blocks = face.data.shape_keys.key_blocks
+absent = {name + side for name in [*others, blink] for side in ('Left', 'Right')} - set(blocks.keys())
+assert not absent, f'Not on this face: {absent}'
+for side in ('Left', 'Right'):
+    keys = dict(zip('abcdefghijklmnopqrstuvwxy', (name + side for name in others)), z=blink + side)
+    total = ' + '.join(k for k in keys if k != 'z')
+    for name in keys.values():
+        rig[name] = 0.0
+        rig.id_properties_ui(name).update(min=0, max=1)
+    for letter, name in keys.items():
+        driver = blocks[name].driver_add('value').driver
+        for k, control in keys.items():
+            read = driver.variables.new()
+            read.name, read.targets[0].id, read.targets[0].data_path = k, rig, f'["{control}"]'
+        driver.expression = 'z' if letter == 'z' else f'{letter} * (1 - z) / max(1, {total})'
+```
+
+Mouth and brow keys may be added freely. A smaller iris is no lid key. Move existing keyframes of these keys to the controls first; a driven key ignores its own. For a GLB make the face a child of the rig; with only an *Armature* modifier the export had no track for the keys. In an engine write the same rule in code.
+
+VRM 1.0 goes the other way: `overrideBlink` set to `blend` weakens the blink by the strength of the expression, so a fully laughing avatar does not blink at all. Use that or this rule, not both (documented, not run here).
+
+**Pass:** At blink 1 the lid line is the same under every expression. At blink 0.5 with each expression at 1, no lash enters the cheek and the eye never reopens on the way down.
+
+**If it fails:** One expression still overshoots → its key also moves the lid but is missing in `others`. The closed eye leaks at blink 1 alone → repair the lid itself with `avatar-eye`.
+
+<a name="tape-girth"></a>
+## Measure a girth like a tape around the body
+
+**Action:** Hold the arms away from the torso. This cuts the posed mesh horizontally and pulls a tight loop around each separate outline, straight across hollows as a tape does:
+
+```python
+import bpy, bmesh
+from mathutils import geometry
+
+def girths(name, height):
+    """[(girth, middle x, open ends)] in meters, largest first."""
+    obj, bm = bpy.data.objects[name], bmesh.new()
+    bm.from_object(obj, bpy.context.evaluated_depsgraph_get())
+    bm.transform(obj.matrix_world)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)    # imported meshes are split along UV seams
+    cut = bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=(0, 0, height), plane_no=(0, 0, 1))
+    edges = {e for e in cut['geom_cut'] if isinstance(e, bmesh.types.BMEdge)}
+    left, found = set(edges), []
+    while left:
+        stack, ring = [left.pop()], set()
+        while stack:
+            for v in stack.pop().verts:
+                ring.add(v)
+                near = left.intersection(v.link_edges)
+                left -= near
+                stack += near
+        ends = sum(len(edges.intersection(v.link_edges)) < 2 for v in ring)
+        points = list({v.co.to_2d().freeze() for v in ring})
+        loop = [points[i] for i in geometry.convex_hull_2d(points)]
+        found.append((sum((a - b).length for a, b in zip(loop, loop[1:] + loop[:1])), sum(p.x for p in loop) / len(loop), ends))
+    bm.free()
+    return sorted(found, reverse=True)
+
+print(max((girths('Body', 1.14 + i * .002)[0], i) for i in range(21)))
+```
+
+A body measure is a rule, not a height: bust and hip are the largest loop inside a band of a few centimeters, the waist the smallest. Note band and pose with the number. Garment girth minus body girth at the same height is the ease for `garment-patterns`.
+
+**Pass:** Open ends are 0. A test cylinder of radius 0.1 m reads 0.628 m. On a body generated with stated measurements, bust, waist, hip, thigh, calf and neck came out within 0.4 mm.
+
+**If it fails:** Bust jumps by a hand's width → the arm joined the loop; raise it or cut lower. Open ends above 0 → the outline has a hole or seams more than 0.01 mm apart. The tape bridges it or falls into several loops, and the number can look right: the cylinder without a quarter of its wall reads 0.613 m. A tilted limb reads too large → turn it upright first; the cut is horizontal.
+
+<a name="parametric-body"></a>
+## Start from a parametric body
+
+**Action:** Decide what the base must allow before choosing it: sex, age, style, triangle budget, and whether you will pass the *model* on or only a picture, video or game.
+
+- **Ready-made:** [anime-body](https://github.com/aigamedev916/anime-body) 0.2.0 builds a stylized woman from 38 numbers in the browser or by library and saves GLB or VRM. No man, hair or clothes yet; 82,000 triangles at its lightest. Its models may go into games, videos and images, also sold, with the stated credit. Handing on the model itself is not allowed, not even dressed, converted or in an asset pack, so keep it out of public repositories. Read its Model Data Terms before use; the Apache license covers only the code. For realistic people see `chapter-makehuman-morphs`.
+- **Your own:** one mesh, one relative shape key per measure, vertex order and weights unchanged. Build each key at both ends of its range, read the result with `tape-girth` and store measure, minimum and maximum. Joints must move with the shape: place them again for each body, before animating. Where two measures depend on each other (a hip encloses both thighs), narrow the range and say so instead of clamping silently. This bullet is manual advice, untested here.
+
+After importing such a GLB check what arrived. From anime-body in Blender 5.3.1: height, 90 bones, 32 face movements and the `_SHADE` attribute were there. Its 36 twist helpers had no constraint or driver, only a custom property `twist`, so the wrist kept 32% of its section at 120°; driven, 92%. Their twist axis is X, not Y, so read `SWING_TWIST_X` and use the stored shares instead of building new helpers. The skin glows by design; give it your own material.
+
+**Pass:** Three bodies, both extremes and one mixed, stand on the floor, keep closed armpits and crotch in T-pose, arms down and sitting, and match their numbers on the tape. The license note and the credit lie next to the file.
+
+**If it fails:** Skin passes through itself only at one combination → limit that pair, not the whole slider. Elbows bend beside the crease → the joints stayed at the old size. The face changes with the weight → separate head and body keys at the neck.

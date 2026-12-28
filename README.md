@@ -87,6 +87,17 @@ python3 scripts/workshop.py section web-viewer          # why the same GLB looks
 
 `intake` opens the file in a separate Blender process and changes nothing. It names open rims, doubled surfaces, hidden shells, crumbs, transparency that is not connected and vertices that follow no bone. It cannot tell whether the model looks right. Further topics cover photo scans, Gaussian splats, real terrain, panoramas, rooms people can walk through, solved cameras and focus in a mirror. See [what was measured, with which version, and the sources](docs/outside-assets.md).
 
+### Bodies that bend and blink
+
+```sh
+python3 scripts/workshop.py section twist-bones         # keep wrist and shoulder thick when they turn
+python3 scripts/workshop.py section blink-mix           # blink during a smile without pushing the lid too far
+python3 scripts/workshop.py section tape-girth          # bust, waist and hip of the posed mesh
+python3 scripts/workshop.py section parametric-body     # choose a base body and know what its license allows
+```
+
+The first three contain short scripts to paste into Blender. See [what was measured and what was not run](docs/body-workflow.md).
+
 ### What's included
 
 - A [workshop library](skills/blender-workshop/references/workshop-index.md) with workflows for modeling, texturing and UVs, Geometry Nodes, animation, rigging, rendering, and delivery.

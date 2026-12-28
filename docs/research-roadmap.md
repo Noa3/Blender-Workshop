@@ -71,3 +71,7 @@ Readable timing, expression switches, boiling lines, beats, cuts, layered 2.5D, 
 ### 3.2.0 — Outside models, places and web viewers (partial)
 
 Mesh intake and rebuild, image-to-3D and photo scans, painted light, real texture size, skipped weights, furnished rooms, splats, terrain, panoramas, stable seeds, solved cameras, live sessions, mirror focus and web viewers are searchable. Next: run one generator and one photo reconstruction end to end, load a captured splat scene instead of synthetic ones, and compare the web page on a phone. See `docs/outside-assets.md`.
+
+### 3.3.0 — Bodies, twist helpers and blinking (partial)
+
+Twist helper bones, limits for combined eye keys, girths on the posed mesh and parametric base bodies are searchable. Next: open a rig with driven helpers in an engine and in a VRM viewer, and dress and animate one character on such a base. See `docs/body-workflow.md`.

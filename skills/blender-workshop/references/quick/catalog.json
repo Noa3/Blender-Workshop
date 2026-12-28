@@ -1143,8 +1143,9 @@
   "avatar-eye": {
     "route": "anime", "anchor": "avatar-eye", "diagnostic": true,
     "terms": ["anime eyes", "anime augen", "eyelid clipping", "blink", "blinzeln", "iris travel", "lid follow", "gaze tracking", "eye tracking", "eyeball radius", "augenlider", "augenöffnung", "augapfel", "blickrichtung"],
-    "symptoms": ["augen blinzeln", "lid auge", "eyelids intersect", "eye pops out", "eyes bulge", "eye blink clipping", "iris disappears"],
-    "related": ["avatar-fit", "avatar-keys", "avatar-turn"]
+    "symptoms": ["augen blinzeln", "lid auge", "eyelids intersect", "eye pops out", "eyes bulge", "eye blink clipping", "iris disappears", "iris sinks white", "iris sinks eye", "iris verschwindet augenweiß", "iris versinkt auge"],
+    "hints": ["flat iris", "flache iris", "iris slides"],
+    "related": ["blink-mix", "avatar-fit", "avatar-keys", "avatar-turn"]
   },
   "avatar-springs": {
     "route": "animation", "anchor": "avatar-springs", "diagnostic": true,
@@ -1269,7 +1270,7 @@
     "terms": ["skinning check", "stress pose", "stress poses", "candy wrapper", "skinning prüfen", "stresspose", "bonbonpapier effekt"],
     "symptoms": ["skirt stretches legs", "skirt like trousers", "rock dehnt beine", "rock wie hose", "rock verzerrt laufen", "mesh tears animation", "mesh jumps frame", "mesh pops frame", "mesh springt frame", "mesh reißt animation", "forearm collapses twist", "unterarm verdreht eingeschnürt", "unterarm verdrehen", "forearm twist", "clothes deform moving", "mesh stretches pose", "mesh stretched pose", "mesh jitters animation", "mesh ruckelt animation", "rock verzieht laufen", "kleid verzerrt laufen", "skirt deforms walk", "dress deforms walk"],
     "hints": ["deformation check", "deformation test", "vertex pop", "animation pop", "verformung prüfen", "gewichte prüfen", "rock verzerrt", "animation springt", "arm verdreht", "skinning motion", "kleid verzieht", "kleid verzerrt", "rock verzieht", "kleidung verzerrt", "dress deforms", "skirt deforms", "skirt distorts", "mesh deforms animation", "mesh verformt animation", "mesh stretches animation", "mesh verzerrt animation"],
-    "related": ["joint-contact", "garment-motion-check", "avatar-keys", "rig-resize"]
+    "related": ["twist-bones", "joint-contact", "garment-motion-check", "avatar-keys", "rig-resize"]
   },
   "drawn-turn-angle": {
     "route": "anime", "anchor": "drawn-turn-angle", "diagnostic": true,
@@ -1457,5 +1458,33 @@
     "terms": ["three.js", "threejs", "babylon.js", "babylonjs", "web viewer", "3d model on a website", "3d modell auf einer webseite", "theatre.js", "react three fiber", "webgl"],
     "symptoms": ["glb too bright browser", "glb overexposed web", "lights too bright threejs", "glb zu hell browser", "farben anders browser", "colors differ browser", "glb washed out browser", "lights too bright three js", "website colors differ blender", "webseite farben anders"],
     "related": ["engine-matrix", "game-texture-maps", "version-compat"]
+  },
+  "twist-bones": {
+    "route": "rigging", "anchor": "twist-bones", "diagnostic": true,
+    "terms": ["twist bones", "twist bone", "twist helper bones", "roll bones", "twist knochen", "twistknochen", "verdrehknochen", "swing twist"],
+    "symptoms": ["wrist candy wrapper", "handgelenk bonbonpapier", "forearm twist exporting", "forearm twist export", "forearm twist engine", "schulter fällt zusammen drehen", "wrist collapses twist", "wrist collapses turning", "wrist thin twist", "wrist thin turning", "wrist thin rotating", "handgelenk dünn drehen", "handgelenk dünn verdreht", "handgelenk eingeschnürt", "unterarm dünn drehen", "shoulder thin twist", "copy rotation twist wrist", "copy rotation twist bent", "preserve volume missing engine", "preserve volume lost export", "preserve volume game engine", "volumen erhalten export"],
+    "hints": ["helper bones", "hilfsknochen", "preserve volume", "volumen erhalten", "wrist collapse", "wrist pinched", "forearm rotation bones", "unterarm drehung", "twist driver"],
+    "related": ["pose-strain", "joint-contact", "character-game-export", "parametric-body"]
+  },
+  "blink-mix": {
+    "route": "anime", "anchor": "blink-mix", "diagnostic": true,
+    "terms": ["blink mix", "mix blink and smile", "combine blink and expression", "combine eye expressions", "overrideblink", "blink over smile", "blink during a smile", "blinzeln beim lächeln", "blinzeln beim lachen"],
+    "symptoms": ["smiles blinks", "smile blink", "blinzeln lachen", "blinzeln lächeln", "blinzeln gesichtsausdruck", "blinzeln gesichtsausdrücke", "blinzeln mimik", "shape keys stacking eyes", "shape keys closed eyes", "blink smile overshoots", "blink smile too far", "blink closes too far", "blink goes too far", "eyelid closes too far", "lashes cheek blink", "blinzeln lachen zusammen", "blinzeln lächeln zusammen", "blinzeln ausdruck mischen", "lid schließt weit blinzeln", "wimpern wange blinzeln", "eye expressions add up", "eye shape keys add up"],
+    "hints": ["shape keys add up", "expressions add up", "combined expressions", "ausdrücke mischen", "ausdrücke kombinieren", "blendshapes overlap", "wink while smiling", "zwinkern", "eyelid overshoot"],
+    "related": ["avatar-eye", "avatar-keys", "expression-switch", "face-capture"]
+  },
+  "tape-girth": {
+    "route": "model", "anchor": "tape-girth", "diagnostic": true,
+    "terms": ["tape girth", "measure girth", "measure a girth", "measure circumference", "measure the circumference", "umfang messen", "brustumfang messen", "taillenumfang messen", "hüftumfang messen", "körperumfang"],
+    "symptoms": ["measure waist", "measure hips", "chest circumference", "circumference mesh", "girth mesh", "umfang mesh", "taille messen figur", "hüfte messen figur", "bust waist hip measure"],
+    "hints": ["tape measure body", "massband", "maßband", "circumference", "brustumfang", "taillenumfang", "hüftumfang", "girth", "ease of a garment"],
+    "related": ["human-proportions", "garment-patterns", "parametric-body"]
+  },
+  "parametric-body": {
+    "route": "model", "anchor": "parametric-body", "diagnostic": true,
+    "terms": ["parametric body", "body generator", "body sliders", "anime body generator", "anime base body", "anime base mesh", "base mesh generator", "anime basiskörper", "parametrischer körper", "körper generator", "körpergenerator", "body from numbers", "körper aus zahlen", "körper mit reglern"],
+    "symptoms": ["generate anime body", "anime körper generieren", "sliders body shape", "regler körper form", "limits body sliders"],
+    "hints": ["basisfigur", "fertige basisfigur", "körpermodell weitergeben", "pass on model license", "anime body", "anime körper", "charaktereditor", "slider limits", "limits of sliders", "regler grenzen", "base mesh", "basemesh", "basiskörper", "vroid alternative", "ready-made body"],
+    "related": ["chapter-makehuman-morphs", "human-production", "twist-bones", "blink-mix", "tape-girth"]
   }
 }
