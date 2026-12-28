@@ -1,0 +1,130 @@
+# Runs the tests on Windows, macOS and Linux with the official Blender builds, installed the way a user installs them.
+name: Platforms
+
+on:
+  push:
+    paths: ['README.md', 'skills/**', 'tests/**', 'tools/**', 'docs/evidence/**', '.github/workflows/platforms.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RELEASE: https://download.blender.org/release/Blender5.3
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            file: blender-5.3.1-windows-x64.msi
+            sha256: 7fee8f729b655c758097c70800d0e9c582f7308b6c619647d1cf0bfbe423e8b0
+          - os: macos-latest
+            file: blender-5.3.1-macos-arm64.dmg
+            sha256: 06033f8b57a87dc29cd93ad0046cb9b8aabfdcc7f03414bf31d652670da7288f
+          - os: ubuntu-latest
+            file: blender-5.3.1-linux-x64.tar.xz
+            sha256: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lookup before Blender is installed
+        run: |
+          python3 --version || true
+          python --version || true
+          cd skills/blender-workshop
+          "$([ "$RUNNER_OS" = Windows ] && echo python || echo python3)" scripts/workshop.py find -- 'Umfang messen'
+
+      - name: Download Blender
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/${{ matrix.file }}" "$RELEASE/${{ matrix.file }}"
+          cd "$RUNNER_TEMP"
+          echo "${{ matrix.sha256 }}  ${{ matrix.file }}" > sum
+          if command -v sha256sum; then sha256sum -c sum; else shasum -a 256 -c sum; fi
+
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process msiexec -ArgumentList '/i', "$env:RUNNER_TEMP\${{ matrix.file }}", '/qn', '/norestart' -Wait -PassThru
+          if ($p.ExitCode) { exit $p.ExitCode }
+          "$env:ProgramFiles\Blender Foundation\Blender 5.3" | Out-File -Append -Encoding utf8 "$env:RUNNER_TEMP\blender-path"
+
+      - name: Install (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/${{ matrix.file }}"
+          cp -R "$RUNNER_TEMP/dmg/Blender.app" /Applications/
+          hdiutil detach -quiet "$RUNNER_TEMP/dmg"
+          echo /Applications/Blender.app/Contents/MacOS > "$RUNNER_TEMP/blender-path"
+
+      - name: Install (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxrender1 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3
+          tar xf "$RUNNER_TEMP/${{ matrix.file }}" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-5.3.1-linux-x64" > "$RUNNER_TEMP/blender-path"
+
+      - name: Blender on PATH for the tests
+        run: tr -d '\r' < "$RUNNER_TEMP/blender-path" | sed '1s/^\xEF\xBB\xBF//' >> "$GITHUB_PATH"
+
+      - name: Platform tests
+        run: |
+          command -v blender # without it the tests that need Blender would be skipped
+          PYTHON="$([ "$RUNNER_OS" = Windows ] && echo python || echo python3)"
+          "$PYTHON" -B -m unittest discover -v -s tests -p test_platforms.py
+
+      - name: Python 3.9 that comes with the Xcode tools
+        if: always() && runner.os == 'macOS'
+        run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 -B -m unittest discover -s tests -p test_platforms.py
+
+      - name: Commands of the README for a computer without Python
+        if: always() && runner.os != 'Linux'
+        working-directory: skills/blender-workshop
+        run: |
+          block() { sed -n "/^# $1\$/,/^\`\`\`/p" ../../README.md | grep -v '^```'; }
+          if [ "$RUNNER_OS" = Windows ]; then
+            block 'Windows, PowerShell' > "$RUNNER_TEMP/try.ps1"
+            powershell -NoProfile -ExecutionPolicy Bypass -File "$RUNNER_TEMP/try.ps1" > "$RUNNER_TEMP/out"
+          else
+            block macOS > "$RUNNER_TEMP/try.sh"
+            bash -e "$RUNNER_TEMP/try.sh" > "$RUNNER_TEMP/out"
+          fi
+          cat "$RUNNER_TEMP/out"
+          grep -q 'Section: tape-girth' "$RUNNER_TEMP/out"
+
+      - name: Characters in Windows PowerShell 5.1
+        if: always() && runner.os == 'Windows'
+        shell: powershell
+        working-directory: skills/blender-workshop
+        run: |
+          $arrow = [string][char]0x2192
+          [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(1252)
+          if ((python scripts/workshop.py section twist-bones) -match $arrow) { 'The control should show wrong characters'; exit 1 }
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          if (-not ((python scripts/workshop.py section twist-bones) -match $arrow)) { 'No arrow in the answer'; exit 1 }
+          'arrow arrives'
+
+      - name: Full suite
+        if: always()
+        env:
+          PYTHONUTF8: '1' # the test files decode with the default encoding
+        run: |
+          PYTHON="$([ "$RUNNER_OS" = Windows ] && echo python || echo python3)"
+          "$PYTHON" -B -m unittest discover -s tests

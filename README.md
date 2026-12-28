@@ -2,7 +2,7 @@
 
 Model, shade, animate, and verify Blender scenes. Look up one action and one observable check for the current problem. Load a specific section next only if you need more detail.
 
-[Install and try it](#install-and-try-it) · [Local lookup](#local-lookup) · [See the Blender showcase](#blender-showcase)
+[Install and try it](#install-and-try-it) · [What you need](#what-you-need) · [Local lookup](#local-lookup) · [See the Blender showcase](#blender-showcase)
 
 ## Install and try it
 
@@ -21,9 +21,45 @@ Review the source and the install prompt. The Hub installs the published version
 
 Expected: choose `procedural`, preview the placement mask before instancing, and check that it excludes the path but includes the planting bed. This is guidance, not a verified Blender edit.
 
+## What you need
+
+The skill works on Windows, macOS and Linux.
+
+| | Needed for | Notes |
+|---|---|---|
+| **Python 3.9 or newer** | the lookup and all commands below | No packages to install. |
+| **Blender** | `caps`, `keys`, `orbit`, `strain`, `cuts`, `grid`, `intake` and the scripts to paste | Found on `PATH` or where the official installer puts it. Elsewhere, pass `--exe` with the path. |
+
+**Install Python if it is missing:**
+
+- **Windows:** get it from [python.org](https://www.python.org/downloads/) or the Microsoft Store. Then type `python` (or `py`) wherever an example says `python3`.
+- **macOS:** run `xcode-select --install`, or use [python.org](https://www.python.org/downloads/). The command is `python3`.
+- **Linux:** it is usually there. The command is `python3`.
+
+**Or use the Python inside Blender.** The official builds bring one, so nothing else has to be installed. Get the files with `git clone https://github.com/Noa3/Blender-Workshop.git` or *Code → Download ZIP*, open a terminal in the folder `skills/blender-workshop` and run:
+
+```powershell
+# Windows, PowerShell
+& "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe" scripts/workshop.py find -- 'measure girth'
+```
+
+```sh
+# macOS
+/Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 scripts/workshop.py find -- 'measure girth'
+```
+
+The answer starts with `Section: tape-girth`. Two things to adapt:
+
+- **Another Blender version:** change both version numbers in the path. On a Mac the last part differs too, for example `python3.11` in Blender 4.5; look into the `bin` folder.
+- **Follow-up commands:** answers suggest commands that begin with `python` or `python3`. Put the long path in its place.
+
+If Windows PowerShell 5.1 shows `â†’` or `Ã¼` in text that you pipe or save, run `[Console]::OutputEncoding = [Text.Encoding]::UTF8` first. The answers are always UTF-8.
+
+Every change to the scripts is [tested on all three systems](https://github.com/Noa3/Blender-Workshop/actions/workflows/platforms.yml) with Blender 5.3.1. Macs with an Intel processor are not part of that test.
+
 ## Local lookup
 
-In this checkout (or the complete installed skill folder), use Python 3.9+ with no extra dependencies. From the repository root:
+In a checkout (`git clone https://github.com/Noa3/Blender-Workshop.git`) or the complete installed skill folder, from the repository root:
 
 ```sh
 cd skills/blender-workshop

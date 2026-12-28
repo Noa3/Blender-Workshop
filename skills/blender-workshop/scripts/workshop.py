@@ -926,6 +926,34 @@ print('WORKSHOP_CAPS ' + json.dumps(caps, sort_keys=True))
 '''
 
 
+def installed_blenders():
+    """Where the official installers put Blender. On Windows and macOS they leave PATH alone."""
+    if sys.platform == 'darwin':
+        return [file for base in (Path('/Applications'), Path.home() / 'Applications')
+                for file in base.glob('Blender*.app/Contents/MacOS/Blender')]
+    if os.name == 'nt':
+        return list(Path(os.getenv('ProgramFiles', r'C:\Program Files')).glob('Blender Foundation/Blender*/blender.exe'))
+    return []
+
+
+def newest_blender(files):
+    """Every build keeps its own files in a folder named after the version, beside the program or in Resources."""
+    def version(file):
+        names = [item.name for base in (file.parent, file.parents[1] / 'Resources') for item in base.glob('[0-9]*.[0-9]*')]
+        return max((tuple(map(int, name.split('.'))) for name in names if re.fullmatch(r'\d+\.\d+', name)), default=(0, 0))
+    return max(files, key=version, default=None)
+
+
+def find_blender(exe=None):
+    if exe:
+        inside = Path(exe, 'Contents/MacOS/Blender')    # a Mac user names the app
+        return str(inside) if inside.is_file() else exe
+    found = shutil.which('blender') or newest_blender(installed_blenders())
+    if not found:
+        raise ValueError('No Blender on PATH or in the usual folder. Pass --exe with the path of blender, blender.exe or Blender.app.')
+    return str(found)
+
+
 def blender_env(exe):
     """Isolate only the child. A distro Blender can locate Python via PATH even in factory mode."""
     # Do not forward the caller's entire environment to a scene reader. Retain only
@@ -1657,9 +1685,7 @@ print('WORKSHOP_INTAKE ' + json.dumps(dict(objects=rows, left_out=left_out, unit
 
 
 def scene_probe(args, marker, script, values, target=None):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = find_blender(args.exe)
     scene = args.file.resolve(strict=True)
     if not scene.is_file() or scene.suffix.lower() != '.blend':
         raise ValueError('Expected a local .blend file')
@@ -1820,9 +1846,7 @@ def cuts_report(args):
 
 
 def grid_report(args):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = find_blender(args.exe)
     image, out = args.image.resolve(strict=True), args.out.parent.resolve() / args.out.name
     if args.step < 0 or not all(math.isfinite(value) for mark in args.mark for value in mark):
         raise ValueError('Use a positive step and finite marks')
@@ -1830,6 +1854,8 @@ def grid_report(args):
     try:
         if out.suffix.lower() != '.png':
             raise FileNotFoundError
+        if out.is_symlink():    # Windows would create the file the link points to
+            raise FileExistsError
         out.open('xb').close()  # reserves the name: neither a file nor a link that appears meanwhile is replaced
     except (FileExistsError, FileNotFoundError):
         if out.is_file() and not out.stat().st_size:
@@ -1858,9 +1884,7 @@ SPECK = .005  # parts below this share of the area: crumbs of a generated or sca
 
 
 def intake_report(args):
-    exe = args.exe or shutil.which('blender')
-    if not exe:
-        raise ValueError('No Blender on PATH. Pass --exe /path/to/blender.')
+    exe = find_blender(args.exe)
     file = args.file.resolve(strict=True)
     if not file.is_file() or file.suffix.lower() not in ('.blend', '.glb', '.gltf', '.obj', '.fbx'):
         raise ValueError('Expected a local .blend, .glb, .gltf, .obj or .fbx file')
@@ -1947,7 +1971,7 @@ def _failure(run):
 def _probe(exe, marker, arguments):
     try:
         run = subprocess.run([exe, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '3',
-                              *arguments], capture_output=True, text=True, timeout=240, env=blender_env(exe))
+                              *arguments], capture_output=True, encoding='utf-8', errors='replace', timeout=240, env=blender_env(exe))
     except subprocess.TimeoutExpired:  # its message would repeat the whole probe
         raise ValueError('Blender did not finish within 240 seconds. Use fewer frames or a lighter copy.') from None
     records = [row for row in run.stdout.splitlines() if row.startswith(marker)]
@@ -1957,10 +1981,7 @@ def _probe(exe, marker, arguments):
 
 
 def caps_probe(exe):
-    exe = exe or shutil.which('blender')
-    if not exe:
-        raise ValueError("No Blender on PATH. Pass --exe /path/to/blender.")
-    return _probe(exe, 'WORKSHOP_CAPS ', ['--python-expr', CAPS_PROBE])
+    return _probe(find_blender(exe), 'WORKSHOP_CAPS ', ['--python-expr', CAPS_PROBE])
 
 
 def caps_text(caps):
@@ -1985,7 +2006,15 @@ def caps_text(caps):
         f"Filter lookups with: --blender {major_minor}"])
 
 
+def show(text):
+    """On Windows `python` and `py` are the usual commands; not every installation has `python3`."""
+    print(text.replace('python3 scripts/', 'python scripts/') if os.name == 'nt' else text)
+
+
 def main():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):    # a closed or replaced stream has nothing to set
+            stream.reconfigure(encoding='utf-8', newline='\n')    # a pipe on Windows would use a code page without arrows
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="command", required=True)
     cards = load_cards()
@@ -2065,7 +2094,7 @@ def main():
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
-    caps.add_argument("--exe", help="Blender executable (default: blender on PATH)")
+    caps.add_argument("--exe", help="Blender executable (default: PATH, then the usual install folder)")
     caps.add_argument("--json", action="store_true", help="print the raw probe record")
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # an orderly exit stops Blender and removes an unfinished grid
@@ -2074,13 +2103,13 @@ def main():
     elif args.command in ("subject", "find", "section", "style"):
         try:
             if args.command == "subject":
-                print(subject_text(args.words))
+                show(subject_text(args.words))
             elif args.command == "find":
-                print(find_text(args))
+                show(find_text(args))
             elif args.command == "style":
-                print(style_text(args))
+                show(style_text(args))
             else:
-                print(section_text(args))
+                show(section_text(args))
         except (ValueError, OSError) as exc:
             parser.exit(2, f"{exc}\n")
     elif args.command == "step":

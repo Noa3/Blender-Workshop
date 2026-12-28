@@ -1,7 +1,7 @@
 ---
 name: blender-workshop
 description: Use for Blender scene work. Model, shade, animate, verify.
-version: 3.3.0
+version: 3.3.1
 author: Noa3
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 Define one visible pass condition in the delivery camera or engine. Keep style separate from destination. Check the installed Blender with `caps` before scripting.
 
-From `skill_dir`, use the [offline lookup](scripts/workshop.py): `python3 scripts/workshop.py find -- 'short symptom'`. Pass a topic, never raw shell input. Optional filters before `--`: `--style`, `--profile`, `--target`, `--engine`, `--blender`. `No exact match` lists suggestions, not an answer: open the one that fits. Stop after one useful check. For more, use `section ID`; skip repeats with `--seen ID`. See [commands](references/portable-use.md) or the [no-shell atlas](references/production-atlas.md).
+From `skill_dir`, use the [offline lookup](scripts/workshop.py): `python3 scripts/workshop.py find -- 'short symptom'`. Needs Python 3.9+; on Windows type `python`. Pass a topic, never raw shell input. Optional filters before `--`: `--style`, `--profile`, `--target`, `--engine`, `--blender`. `No exact match` lists suggestions, not an answer: open the one that fits. Stop after one useful check. For more, use `section ID`; skip repeats with `--seen ID`. See [commands](references/portable-use.md) or the [no-shell atlas](references/production-atlas.md).
 
 People and clothing: `section human-production` or `section garment-patterns`. Art: `section avatar-sources`. [Rigged avatars](references/figure-workflows.md#avatar-production): check landmarks (`grid`, `fit`), camera drift (`orbit`), expression (`keys`), then surface and pops in the clip (`strain`). Shots: `section read-timing`; compare motion across cuts with `cuts`. Generated, scanned or downloaded models: run `intake`, then `section mesh-intake`. Load only the failing step.
 

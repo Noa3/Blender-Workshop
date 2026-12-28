@@ -133,6 +133,7 @@ class CapsTest(unittest.TestCase):
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
         return str(exe)
 
+    @unittest.skipIf(os.name == 'nt', 'uses a script as stand-in for Blender')
     def test_probe_record_becomes_a_short_decision_summary(self):
         exe = self.fake(f"print('noise'); print('WORKSHOP_CAPS ' + {json.dumps(json.dumps(FAKE_CAPS))})")
         run = cli('caps', '--exe', exe)
@@ -147,6 +148,7 @@ class CapsTest(unittest.TestCase):
         raw = cli('caps', '--exe', exe, '--json')
         self.assertEqual(json.loads(raw.stdout), FAKE_CAPS)
 
+    @unittest.skipIf(os.name == 'nt', 'uses a script as stand-in for Blender')
     def test_a_failed_probe_is_an_error_not_a_summary(self):
         exe = self.fake("sys.stderr.write('Traceback: boom\\n'); sys.exit(3)")
         run = cli('caps', '--exe', exe)

@@ -1,6 +1,17 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 3.3.0 — bodies, twist helpers and blinking
+## Current checkpoint: 3.3.1 — Windows and macOS
+
+The topics are unchanged. `.github/workflows/platforms.yml` installs the official Blender 5.3.1 on Windows Server 2025, macOS 26 (Apple silicon) and Ubuntu 26.04 and runs the whole suite there. Against the 3.3.0 script it showed:
+
+- **Windows:** the lookup stopped with `'charmap' codec can't encode character` as soon as an answer contained an arrow, in 62 of 127 topics. Hermes sets UTF-8 for its own processes; a plain console or another tool does not. The script now always writes UTF-8 with the same line ends as elsewhere.
+- **Windows and macOS:** no command found Blender, because the installers leave `PATH` alone. The usual folders are searched now, newest version first, and `--exe` accepts `Blender.app`.
+- **Windows:** answers told the reader to run `python3`, which not every installation there has; the [Python documentation](https://docs.python.org/3/using/windows.html) recommends `python` or `py`. They say `python` now.
+- **Windows:** `grid` wrote through a link whose target did not exist instead of refusing the name.
+
+With the fixes all 154 tests pass on the three systems; six are skipped on Windows, three on macOS and two on Ubuntu because they need another system or a missing Blender. The Python 3.9.6 of the Xcode tools and the Python inside Blender run the lookup as well, and the README commands for computers without Python are run as printed. The entry grew from 500 to 514 tokens. An independent review before the release found that a closed output stream stopped the lookup and that the README left beginners without the folder and the follow-up commands; both are corrected. Not tested: Macs with an Intel processor, Windows on ARM, Blender from Steam or the Microsoft Store, and the older lab scripts on Windows and macOS.
+
+## 3.3.0 — bodies, twist helpers and blinking
 
 Four topics, `twist-bones`, `blink-mix`, `tape-girth` and `parametric-body`, and additions to `avatar-eye`, `soft-vrm`, `pose-strain` and `human-proportions`. They came out of a study of anime-body 0.2.0; [the workflow](body-workflow.md) lists what was used, what was left out, every measurement with its limit and what was not run. The skill stays at 50 files. The catalog has 127 entries.
 

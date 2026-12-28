@@ -101,7 +101,7 @@ class RetrievalDepthTest(unittest.TestCase):
             if not cursor:
                 break
             command = shlex.split(cursor.removeprefix('Next page: '))
-            self.assertEqual(command[:3], ['python3', 'scripts/workshop.py', 'section'])
+            self.assertEqual(command[:3], ['python' if sys.platform == 'win32' else 'python3', 'scripts/workshop.py', 'section'])
             self.assertEqual(command[command.index('--page') + 1], str(page + 1))
             text = self.cli(*command[2:])
         else:
