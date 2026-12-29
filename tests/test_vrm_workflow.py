@@ -18,6 +18,7 @@ class LookupTest(unittest.TestCase):
         expected = {
             'vrm-export': ('export the character as VRM', 'Figur aus Blender als VRM exportieren', 'the clothes are missing in the VRM', 'in der VRM fehlen die Haare'),
             'avatar-receivers': ('Perfect Sync in VMagicMirror', 'which format does VTuber software need', 'welches Format braucht mein VTuber-Programm', 'avatar for TalkingHead'),
+            'vrm-spring-chain': ('Zopfende bleibt steif in VRM', 'hair does not swing in the VRM', 'VRM Haare schwingen nicht'),
             'soft-vrm': ('mtoon', 'vrm'), 'face-capture': ('mediapipe', 'webcam mimik'), 'avatar-springs': ('VRM spring bones',),
         }
         for topic, questions in expected.items():
@@ -33,7 +34,7 @@ class LookupTest(unittest.TestCase):
         self.assertLessEqual(sum(bool(opened) and opened not in row['accept'] for row, (opened, _) in zip(rows, found)), 1)
 
     def test_sections_carry_action_result_and_recovery(self):
-        for topic, chapter in {'vrm-export': 'game-assets', 'avatar-receivers': 'game-assets', 'soft-vrm': 'character-surfaces'}.items():
+        for topic, chapter in {'vrm-export': 'game-assets', 'vrm-spring-chain': 'game-assets', 'avatar-receivers': 'game-assets', 'soft-vrm': 'character-surfaces'}.items():
             section = (SKILL / f'references/{chapter}.md').read_text(encoding='utf-8').split(f'<a name="{topic}"></a>')[1].split('<a name=')[0]
             with self.subTest(topic=topic):
                 for part in ('**Action:**', '**Pass:**', '**If it fails:**'):
@@ -53,7 +54,7 @@ class PrintedCodeTest(unittest.TestCase):
                 self.fail('The VRM add-on should be installed here')
             self.skipTest('The VRM add-on is not installed')
         self.assertEqual(run.returncode, 0, run.stdout[-2000:] + run.stderr[-2000:])
-        for line in ('8 of 18 presets empty', 'one per lock after renaming', 'ten wrong set-ups refused', 'MASK with its threshold kept, six materials refused', '46 of 52', 'VRM_CHECKS_OK'):
+        for line in ('8 of 18 presets empty', 'one per lock after renaming', 'thirteen wrong set-ups refused', 'MASK with its threshold kept, ten materials refused', '46 of 52', 'VRM_CHECKS_OK'):
             self.assertIn(line, run.stdout)
 
 

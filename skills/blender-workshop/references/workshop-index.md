@@ -22,7 +22,7 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **Checks in motion:** [Read coordinates](figure-workflows.md#avatar-grid) · [Drawn turn angle](figure-workflows.md#drawn-turn-angle) · [Surface breaks and pops](figure-workflows.md#pose-strain) · [Resize a rig](figure-workflows.md#rig-resize) · [Clean a face capture](figure-workflows.md#face-capture)
 
-**Avatars in use:** [Export as VRM](game-assets.md#vrm-export) · [What a live program wants](game-assets.md#avatar-receivers) · [MToon shading](character-surfaces.md#soft-vrm)
+**Avatars in use:** [Export as VRM](game-assets.md#vrm-export) · [Swinging hair in a VRM](game-assets.md#vrm-spring-chain) · [What a live program wants](game-assets.md#avatar-receivers) · [MToon shading](character-surfaces.md#soft-vrm)
 
 **Bodies and helpers:** [Parametric body](figure-workflows.md#parametric-body) · [Girth like a tape](figure-workflows.md#tape-girth) · [Twist helper bones](figure-workflows.md#twist-bones) · [Blink with expression](figure-workflows.md#blink-mix) · [Two expressions that fold together](figure-workflows.md#combination-key) · [Expressions on a new mesh](figure-workflows.md#carry-expressions) · [Skin under clothes](figure-workflows.md#cover-check)
 

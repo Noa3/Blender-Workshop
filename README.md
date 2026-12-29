@@ -184,10 +184,11 @@ python3 scripts/workshop.py section carry-expressions   # keep the expressions a
 ```sh
 python3 scripts/workshop.py section vrm-export          # leave Blender as VRM with the right bones, size and direction
 python3 scripts/workshop.py section soft-vrm            # MToon without white shadows and solid lashes
+python3 scripts/workshop.py section vrm-spring-chain    # hair and ribbons that swing to the last link
 python3 scripts/workshop.py section avatar-receivers    # which file and which face keys a program wants
 ```
 
-All three contain short scripts and need the free [VRM add-on](https://extensions.blender.org/add-ons/vrm/). See [what was measured and which programs were not run](docs/vrm-workflow.md).
+All four contain short scripts and need the free [VRM add-on](https://extensions.blender.org/add-ons/vrm/). See [what was measured and which programs were not run](docs/vrm-workflow.md).
 
 ### What's included
 

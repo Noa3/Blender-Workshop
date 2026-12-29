@@ -7,6 +7,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [The import check before the first fix](#engine-matrix)
 - [Make a three.js or Babylon.js page look like Blender](#web-viewer)
 - [Export a figure as VRM](#vrm-export)
+- [Let hair swing in a VRM](#vrm-spring-chain)
 - [What a live program wants](#avatar-receivers)
 
 <a name="chapter-game-art"></a>
@@ -132,19 +133,19 @@ Choose industrial manipulator, humanoid service robot, toy, or graphic mecha. Na
 <a name="vrm-export"></a>
 ## Export a figure as VRM
 
-**Action:** Install *VRM format* from *Preferences ▸ Get Extensions* (here 4.10.8). The figure stands on the floor and looks along −Y; modifiers and an A-pose may stay. Do the colors first (`soft-vrm`). On a copy:
+**Action:** Install *VRM format* from *Preferences ▸ Get Extensions* (here 4.10.8). The figure stands on the floor and looks along −Y; modifiers and an A-pose may stay. Do colors (`soft-vrm`) and swinging hair (`vrm-spring-chain`) first. On a copy:
 
 ```python
-import bpy
+import bpy, json
 RIG, AUTHOR, OUT = 'Rig', '', '/full/path/figure.vrm'
-SPRINGS = ['braid1']    # first bone of each lock; [] for none
 rig = bpy.data.objects[RIG]
 ext = rig.data.vrm_addon_extension
-vrm, springs = ext.vrm1, ext.spring_bone1.springs
+vrm = ext.vrm1
 assert ext.spec_version == '1.0', 'Set to VRM 0.x: switch to 1.0 in the VRM panel'
-loose = [o.name for o in bpy.context.selectable_objects if o.type == 'MESH' and o.parent_type != 'BONE'
-         and not any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers)]
-assert not loose, f'Hide these, or give them an Armature modifier with {RIG}: {loose}'
+loose = [o.name for o in bpy.context.visible_objects if (hasattr(o.data, 'materials') or o.instance_collection) and not (
+    o.type == 'MESH' and not o.hide_select and (o.parent == rig and o.parent_type == 'BONE' or
+                                                any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers)))]
+assert not loose, f'Hide, or make selectable meshes with an Armature modifier for {RIG}: {loose}'
 if not any(a.value for a in vrm.meta.authors):
     assert AUTHOR, 'Fill in AUTHOR'
     vrm.meta.authors.add().value = AUTHOR
@@ -154,14 +155,37 @@ human = {k.value: rig.matrix_world @ rig.data.bones[h.node.bone_name].head_local
          vrm.humanoid.human_bones.human_bone_name_to_human_bone().items() if h.node.bone_name}
 head = human.get('head')
 assert head and head.z == max(p.z for p in human.values()), 'Wrong bones: assign them in the VRM panel'
-assert human['leftHand'].x > head.x > human['rightHand'].x, 'Turn it to look along -Y; or left and right are swapped'
+assert human['leftHand'].x > head.x > human['rightHand'].x, 'Turn it to look along -Y, or swap left and right'
 feet = min(p.z for p in human.values())
-assert .3 < head.z < 3 and abs(feet) < .3, f'Head at {head.z:.3f} m, feet at {feet:.3f} m: scale it, stand it on the floor'
+assert .3 < head.z < 3 and abs(feet) < .3, f'Head at {head.z:.3f} m, feet at {feet:.3f} m: scale it, put it on the floor'
+bpy.ops.vrm.assign_vrm1_expressions_automatically(armature_object_name=RIG)
+assert bpy.ops.export_scene.vrm(filepath=OUT, armature_object_name=RIG) == {'FINISHED'}, 'Not exported'
+data = open(OUT, 'rb').read()
+moods = json.loads(data[20:20 + int.from_bytes(data[12:16], 'little')])['extensions']['VRMC_vrm']['expressions']
+print('EMPTY', [n for kind in moods.values() for n, mood in kind.items() if not any('Binds' in k and mood[k] for k in mood)])
+```
+
+**Pass:** No error. Moods after `EMPTY` do nothing: bind keys to those you need. In the destination look at arms, blink and vowels (`aa` opens the jaw by half).
+
+**If it fails:** *Not exported* → the console names the missing bone. A part is missing → it was hidden. All moods empty → only key names of ARKit, MMD, VRChat and Ready Player Me are known. The add-on alone accepted a head on an arm, a figure looking along +Y and one 2 cm tall. Run on 4.5, 5.2 and 5.3; opened only in three-vrm 3.7.0.
+
+<a name="vrm-spring-chain"></a>
+## Let hair and ribbons swing in a VRM
+
+**Action:** Every lock is a chain of bones without branches, weighted to the hair. The last bone of a chain never swings, so this gives it an end, then makes one spring per chain. Run it before `vrm-export`:
+
+```python
+import bpy
+RIG, SPRINGS = 'Rig', ['braid1']    # first bone of each lock or ribbon
+rig = bpy.data.objects[RIG]
+ext = rig.data.vrm_addon_extension
+assert ext.spec_version == '1.0', 'Set to VRM 0.x: switch to 1.0 in the VRM panel'
+springs = ext.spring_bone1.springs
 for first in SPRINGS:
     chain = [rig.data.bones[first]] + rig.data.bones[first].children_recursive
     assert all(len(b.children) < 2 for b in chain), f'{first} branches: list each branch'
     names = [b.name for b in chain]
-    if not names[-1].endswith('_end'):    # the last bone never swings: give the chain an end
+    if not names[-1].endswith('_end'):
         bpy.context.view_layer.objects.active = rig
         bpy.ops.object.mode_set(mode='EDIT')
         last, end = rig.data.edit_bones[names[-1]], rig.data.edit_bones.new(names[-1] + '_end')
@@ -175,15 +199,14 @@ for first in SPRINGS:
         spring.vrm_name = first
         for name in names:
             spring.joints.add().node.bone_name = name
-bpy.ops.vrm.assign_vrm1_expressions_automatically(armature_object_name=RIG)
-print('SPRINGS', [s.vrm_name for s in springs], 'EMPTY', [k.name for k, e in
-      vrm.expressions.preset.expression_preset_and_expressions() if not e.morph_target_binds])
-assert bpy.ops.export_scene.vrm(filepath=OUT, armature_object_name=RIG) == {'FINISHED'}, 'Not exported'
+print('SPRINGS', [s.vrm_name for s in springs])
 ```
 
-**Pass:** No error. Moods after `EMPTY` have no key: bind those you need. In the destination look at arms, blink, vowels (`aa` opens the jaw by half) and the end of each lock in a quick turn.
+New joints have stiffness 1, drag 0.5 and no gravity. Tune them in the VRM panel under *Spring Bone*; another run keeps your values. Against hair in the neck add colliders there (not run here).
 
-**If it fails:** *Not exported* → the console names the missing bone. A part is missing → it was hidden. All moods empty → only names of ARKit, MMD, VRChat and Ready Player Me are known. The add-on alone reported success with the head on an arm, a figure looking along +Y and one 2 cm tall. Run on 4.5, 5.2 and 5.3; opened only in three-vrm 3.7.0.
+**Pass:** One entry per lock. In the destination every link swings in a quick turn, also the last one, and comes to rest.
+
+**If it fails:** *Incomplete spring* → the chain got longer or its parts were changed; remove that spring and run again. An entry you no longer want stays until you remove it in the panel. Nothing swings → the mesh has no weights on these bones. Measured in three-vrm 3.7.0: four links turned 55 to 82 degrees while the hips moved to and fro; without the end bone the last one stood still.
 
 <a name="avatar-receivers"></a>
 ## Which file and which keys a live program wants
@@ -204,18 +227,19 @@ assert bpy.ops.export_scene.vrm(filepath=OUT, armature_object_name=RIG) == {'FIN
 - **lilToon** is a Unity shader and is not part of a VRM. Set MToon for the VRM and lilToon in Unity.
 - **Money:** AITuberKit needs a paid license for commercial use, and sample avatars carry terms of their own.
 
-For *Perfect Sync*, check the 52 names with `keys FILE.blend Face --arkit`, then make the expressions and see which of them do nothing:
+For *Perfect Sync*, check the 52 names with `keys FILE.blend Face --arkit`, then make the expressions and run `vrm-export`:
 
 ```python
 import bpy
 RIG = 'Rig'
+ext = bpy.data.objects[RIG].data.vrm_addon_extension
+assert ext.spec_version == '1.0', 'Set to VRM 0.x: switch to 1.0 in the VRM panel'
 bpy.ops.vrm.assign_vrm1_expressions_from_arkit(armature_object_name=RIG)
-custom = bpy.data.objects[RIG].data.vrm_addon_extension.vrm1.expressions.custom
-print('WITHOUT EFFECT', [e.custom_name for e in custom if not (e.morph_target_binds or e.material_color_binds or e.texture_transform_binds)])
+print(len(ext.vrm1.expressions.custom), 'custom expressions')
 ```
 
-Leave the empty ones in: VMagicMirror's guide asks for all 52 and allows empty ones.
+`EMPTY` then names those without effect. Leave them in: VMagicMirror's guide asks for all 52 and allows empty ones.
 
-**Pass:** Only keys you left out on purpose are listed. In the program every tracked key moves the face, and a blink under a smile still closes (`blink-mix`).
+**Pass:** `EMPTY` holds only keys you left out on purpose. In the program every tracked key moves the face, and a blink under a smile still closes (`blink-mix`).
 
-**If it fails:** Face frozen with tracking on → names differ, or its expression is listed as without effect. The mouth moves twice → vowels and tracking run together; switch one off. Only the block was run here, none of the programs.
+**If it fails:** Face frozen with tracking on → names differ, or its expression is in `EMPTY`. The mouth moves twice → vowels and tracking run together; switch one off. Only the block was run here, none of the programs.

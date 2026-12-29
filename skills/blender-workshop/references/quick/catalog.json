@@ -1564,9 +1564,15 @@
   "vrm-export": {
     "route": "game", "anchor": "vrm-export", "diagnostic": true,
     "terms": ["vrm export", "export vrm", "export as vrm", "vrm exportieren", "als vrm exportieren", "als vrm speichern", "save as vrm", "vrm add-on", "vrm addon", "vrm-datei", "vrm file", "vrm 1.0"],
-    "symptoms": ["vrm arms wrong", "vrm arme falsch", "vrm clothes missing", "vrm kleidung fehlt", "vrm hair missing", "vrm haare fehlen", "vrm tiny", "vrm winzig", "vrm t-pose", "vrm expressions empty", "vrm mimik fehlt", "blender figur vrm", "blender character vrm", "last hair bone stiff", "export character vrm", "export figure vrm", "export avatar vrm", "charakter vrm exportieren", "avatar vrm exportieren", "figur vrm exportieren", "vrm export fails", "vrm export fehler", "vrm zopfende steif", "zopf steif vrm", "last braid bone vrm", "avatar tiny after export", "vrm avatar centimeters", "avatar few centimeters tall"],
-    "hints": ["humanoid bones assigned wrong", "avatar arrives broken", "avatar kommt kaputt an", "spring bone end"],
-    "related": ["soft-vrm", "avatar-receivers", "avatar-springs"]
+    "symptoms": ["vrm arms wrong", "vrm arme falsch", "vrm clothes missing", "vrm kleidung fehlt", "vrm hair missing", "vrm haare fehlen", "vrm tiny", "vrm winzig", "vrm t-pose", "vrm expressions empty", "vrm mimik fehlt", "blender figur vrm", "blender character vrm", "export character vrm", "export figure vrm", "export avatar vrm", "charakter vrm exportieren", "avatar vrm exportieren", "figur vrm exportieren", "vrm export fails", "vrm export fehler", "avatar tiny after export", "vrm avatar centimeters", "avatar few centimeters tall"],
+    "hints": ["humanoid bones assigned wrong", "avatar arrives broken", "avatar kommt kaputt an"],
+    "related": ["soft-vrm", "vrm-spring-chain", "avatar-receivers"]
+  },
+  "vrm-spring-chain": {
+    "route": "game", "anchor": "vrm-spring-chain", "diagnostic": true,
+    "terms": ["vrm springs setup", "spring bone end", "spring end bone", "vrm federn", "vrm haarphysik", "vrm hair physics"],
+    "symptoms": ["vrm hair stiff", "vrm haare steif", "vrm haare starr", "vrm zopfende steif", "zopf steif vrm", "last braid bone vrm", "last hair bone stiff", "vrm hair swing", "vrm haare schwingen", "vrm zopf schwingen", "vrm ribbon swing"],
+    "related": ["avatar-springs", "avatar-spring-rest", "vrm-export"]
   },
   "avatar-receivers": {
     "route": "game", "anchor": "avatar-receivers", "diagnostic": true,

@@ -71,13 +71,26 @@ For an illustrated landscape, separate three groups in depth: foreground framing
 
 ### Soft avatar cel: choose what the receiver actually reads
 
-**Action:** Name the VRM version and the receiver first; MToon stores only [what its specification lists](https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0). Keep eyes and strands separate from body shading. `shading_toony_factor` near 0 gives a soft boundary, near 1 a distinct edge.
+**Action:** Name the receiver first; MToon stores only [what its specification lists](https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0). Keep eyes and strands separate from body shading. `shading_toony_factor` near 0 gives a soft boundary, near 1 a distinct edge.
 
-Switching MToon on in the VRM add-on (4.10.8) makes shadows white, multiplies the image by the old color and turns lashes and hair opaque. This sets all three on *Principled* materials:
+Switching MToon on in the VRM add-on (4.10.8) makes shadows white, applies the color twice and turns lashes and hair opaque. This sets all three on *Principled* materials:
 
 ```python
 import bpy
 RIG, SHADE = 'Rig', (.72, .6, .68)    # shadow = your color times this
+MATH = {'ROUND': lambda x, y: x >= .5, 'SUBTRACT': lambda x, y: x - y,
+        'LESS_THAN': lambda x, y: x < y, 'GREATER_THAN': lambda x, y: x > y}
+
+def value(socket, a):
+    if not socket.links:
+        return socket.default_value
+    link = socket.links[0]
+    node = link.from_node
+    if node == pic and link.from_socket.name == 'Alpha':
+        return a
+    assert node.type == 'MATH' and node.operation in MATH and not node.mute, f'{mat.name}: take transparency from the alpha of the color image'
+    return MATH.get(node.operation)(*[value(s, a) for s in node.inputs[:2]])
+
 rig = bpy.data.objects[RIG]
 worn = {o for o in bpy.data.objects if any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers)}
 for mat in {s.material for ob in worn | set(rig.children_recursive) for s in ob.material_slots if s.material}:
@@ -90,19 +103,15 @@ for mat in {s.material for ob in worn | set(rig.children_recursive) for s in ob.
     base, alpha = shader.inputs['Base Color'], shader.inputs['Alpha']
     pic = base.links[0].from_node if base.links else None
     image = getattr(pic, 'image', None)
-    assert not pic or image and all(k.from_socket.name == 'UV' for k in pic.inputs['Vector'].links), f'{mat.name}: bake the base color to an image without tiling first'
-    steps, cut, link = set(), .5, alpha.links[0] if alpha.links else None
-    while link and link.from_node.type == 'MATH':
-        node = link.from_node
-        steps.add(node.operation)
-        cut = node.inputs[1].default_value if 'THAN' in node.operation else cut
-        link = next((k for i in node.inputs for k in i.links), None)
-    assert link and link.from_node == pic and link.from_socket.name == 'Alpha' or not alpha.links and alpha.default_value == 1, f'{mat.name}: take the transparency from the alpha of the color image'
-    assert steps in (set(), {'ROUND'}, {'GREATER_THAN'}, {'LESS_THAN', 'SUBTRACT'}), f'{mat.name}: simplify the alpha nodes'
+    assert not pic or image and {(k.from_node.type, k.from_socket.name) for k in pic.inputs['Vector'].links} <= {('TEX_COORD', 'UV')}, f'{mat.name}: bake the color to one image, no tiling, no UV Map node'
+    ramp = [k / 1000 for k in range(1001)]
+    curve = [value(alpha, a) for a in ramp]
+    cut = next((a for a, v in zip(ramp, curve) if v), 0)
+    assert curve in (ramp, [a >= cut for a in ramp]), f'{mat.name}: use plain image alpha or one threshold'
     color = (1, 1, 1) if image else tuple(base.default_value)[:3]
-    mode = 'MASK' if steps else 'BLEND' if link else 'OPAQUE'
+    mode = 'BLEND' if curve == ramp else 'MASK' if cut else 'OPAQUE'
     gltf.enabled = True    # rebuilds the nodes
-    gltf.alpha_mode, gltf.alpha_cutoff = mode, cut
+    gltf.alpha_mode, gltf.alpha_cutoff = mode, cut or .5
     toon = gltf.extensions.vrmc_materials_mtoon
     gltf.pbr_metallic_roughness.base_color_factor = (*color, 1)
     gltf.pbr_metallic_roughness.base_color_texture.index.source = image
@@ -111,9 +120,9 @@ for mat in {s.material for ob in worn | set(rig.children_recursive) for s in ob.
     toon.shading_toony_factor, toon.shading_shift_factor = .95, -.05
 ```
 
-**Pass:** In the receiver, compare front and side light: shadow width, no doubled eye highlights, a blink over a speaking pose. A parameter does nothing → check importer and spec versions before repainting. Run on 4.5, 5.2 and 5.3; looked at in three-vrm 3.7.0 only, with a test figure and two game characters. Then `vrm-export`.
+**Pass:** In the receiver, compare front and side light: shadow width, no doubled eye highlights, a blink over a speaking pose. Run on 4.5, 5.2 and 5.3; seen only in three-vrm 3.7.0. Then `vrm-export`.
 
-**If it fails:** Blotchy face shadow in side light → bend the face normals toward a smooth direction and weaken the normal map there by the same share. Skin missing or a shader error in three-vrm 3.7.0 → export without tangents. MatCap too bright → MToon only adds it, so put its darkest tone into the base color. Black under an environment map alone → add a directional or ambient light. (Reported by anime-body, not run here.)
+**If it fails:** Blotchy face shadow in side light → bend the face normals toward a smooth direction and weaken the normal map there by the same share. Skin missing or a shader error in three-vrm 3.7.0 → export without tangents. MatCap too bright → MToon only adds it, so put its darkest tone into the base color. Black under an environment map alone → add a directional or ambient light. (From anime-body, not run here.)
 
 <a name="semi-real"></a>
 

@@ -2,7 +2,7 @@
 
 ## Current checkpoint: 3.6.0 — VRM export and live programs
 
-Two topics, `vrm-export` and `avatar-receivers`; `soft-vrm` now carries code for MToon, and `layered-cutout` a way to take clothes off a drawn figure layer by layer. The VRM add-on reports success for figures with a wrong head, a wrong direction or a wrong size; the printed code stops there. A reviewer refused the first draft: it deleted expressions of the user, left out meshes and lost transparency without a word; these cases are checked now. `docs/evidence/vrm_checks.py` runs it on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/vrm_faults.py` breaks it in 29 places, `docs/evidence/vrm_receiver.mjs` opens the files in three-vrm. Not run: any of the live programs, VRM 0.x, a figure with all 52 face keys. See [measurements and selection](vrm-workflow.md).
+Three topics, `vrm-export`, `vrm-spring-chain` and `avatar-receivers`; `soft-vrm` now carries code for MToon, and `layered-cutout` a way to take clothes off a drawn figure layer by layer. The VRM add-on reports success for figures with a wrong head, a wrong direction or a wrong size; the printed code stops there. A reviewer refused two drafts: they deleted expressions of the user, left out locked meshes, took curves along and lost transparency without a word; these cases are checked now. `docs/evidence/vrm_checks.py` runs it on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/vrm_faults.py` breaks it in 36 places, `docs/evidence/vrm_receiver.mjs` opens the files in three-vrm. Not run: any of the live programs, VRM 0.x, a figure with all 52 face keys. See [measurements and selection](vrm-workflow.md).
 
 ## 3.5.0 — repair of generated characters, expressions and layers
 

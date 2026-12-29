@@ -690,7 +690,7 @@
     {"q": "textures are white after exporting my avatar to vrm", "accept": ["vrm-export", "soft-vrm"]},
     {"q": "the VRM addon says required bones are not assigned", "accept": ["vrm-export"]},
     {"q": "Wie exportiere ich meine Figur aus Blender als VRM?", "accept": ["vrm-export"]},
-    {"q": "Beim VRM Export sind die Haare steif", "accept": ["vrm-export"]},
+    {"q": "Beim VRM Export sind die Haare steif", "accept": ["vrm-spring-chain", "vrm-export"]},
     {"q": "Nach dem VRM-Export fehlen die Gesichtsausdrücke", "accept": ["vrm-export"]},
     {"q": "VRM Datei ist riesig und die Materialien sehen ganz anders aus", "accept": ["vrm-export", "soft-vrm"]},
     {"q": "what blendshapes do I need for VSeeFace face tracking", "accept": ["avatar-receivers"]},

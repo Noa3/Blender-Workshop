@@ -171,7 +171,7 @@ A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup to
 
 ## 3.6.0 — VRM and live programs
 
-24 questions on the two new topics, toon shading and neighbors, written by a reviewer before reading them (`review_3_6`). 23 have an answer here; the draft put the right topic first for 20 and opened a wrong section for 3. After adding phrases: 22 and 1, measured on known questions. The one left asks for MToon on a "vrm avatar", a phrase that belongs to `avatar-production` since 2.7. All phrases listed on `main` before still open the same topic.
+24 questions on `vrm-export`, `avatar-receivers`, toon shading and neighbors, written by a reviewer before reading them (`review_3_6`). 23 have an answer here; the draft put the right topic first for 20 and opened a wrong section for 3. After adding phrases: 22 and 1, measured on known questions. The one left asks for MToon on a "vrm avatar", a phrase that belongs to `avatar-production` since 2.7. All phrases listed on `main` before still open the same topic.
 
 ## 3.5.0 — repair, expressions and layers
 
