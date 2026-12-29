@@ -71,27 +71,38 @@ For an illustrated landscape, separate three groups in depth: foreground framing
 
 ### Soft avatar cel: choose what the receiver actually reads
 
-**Action:** Treat VRM/MToon as a runtime material contract, not a name for a Koikatsu shader. Identify the targeted VRM version and receiver; the [MToon 1.0 specification](https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0) lists what it can store. Keep eyes and strands separate from body shading. Compare a soft boundary (`shading_toony_factor` near 0) and a distinct edge (near 1) without changing the lit swatch.
+**Action:** Name the VRM version and the receiver first; MToon stores only [what its specification lists](https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0). Keep eyes and strands separate from body shading. `shading_toony_factor` near 0 gives a soft boundary, near 1 a distinct edge.
 
-Switching MToon on in the VRM add-on (4.10.8) makes every shadow white, multiplies the image by the old color and turns lashes and hair opaque. This sets all three for a rig with *Principled* materials:
+Switching MToon on in the VRM add-on (4.10.8) makes shadows white, multiplies the image by the old color and turns lashes and hair opaque. This sets all three on *Principled* materials:
 
 ```python
 import bpy
 RIG, SHADE = 'Rig', (.72, .6, .68)    # shadow = your color times this
-for mat in {s.material for ob in bpy.data.objects[RIG].children_recursive for s in ob.material_slots if s.material}:
+rig = bpy.data.objects[RIG]
+worn = {o for o in bpy.data.objects if any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers)}
+for mat in {s.material for ob in worn | set(rig.children_recursive) for s in ob.material_slots if s.material}:
     gltf = mat.vrm_addon_extension.mtoon1
     if gltf.enabled:
         continue
-    shader = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
-    assert shader, f'{mat.name}: no Principled BSDF'
-    link = next(iter(shader.inputs['Base Color'].links), None)
-    image = getattr(link.from_node, 'image', None) if link else None
-    assert image or not link, f'{mat.name}: bake the base color to an image first'
-    alpha = next(iter(shader.inputs['Alpha'].links), None)
-    color = (1, 1, 1) if image else tuple(shader.inputs['Base Color'].default_value)[:3]
-    mode = 'OPAQUE' if not alpha else 'BLEND' if alpha.from_node.type == 'TEX_IMAGE' else 'MASK'
-    gltf.enabled = True    # rebuilds the nodes, sets shadows to white and drops transparency
-    gltf.alpha_mode = mode
+    out = mat.node_tree and mat.node_tree.get_output_node('ALL')
+    shader = next((k.from_node for k in out.inputs['Surface'].links), None) if out else None
+    assert shader and shader.type == 'BSDF_PRINCIPLED', f'{mat.name}: no Principled BSDF at the output'
+    base, alpha = shader.inputs['Base Color'], shader.inputs['Alpha']
+    pic = base.links[0].from_node if base.links else None
+    image = getattr(pic, 'image', None)
+    assert not pic or image and all(k.from_socket.name == 'UV' for k in pic.inputs['Vector'].links), f'{mat.name}: bake the base color to an image without tiling first'
+    steps, cut, link = set(), .5, alpha.links[0] if alpha.links else None
+    while link and link.from_node.type == 'MATH':
+        node = link.from_node
+        steps.add(node.operation)
+        cut = node.inputs[1].default_value if 'THAN' in node.operation else cut
+        link = next((k for i in node.inputs for k in i.links), None)
+    assert link and link.from_node == pic and link.from_socket.name == 'Alpha' or not alpha.links and alpha.default_value == 1, f'{mat.name}: take the transparency from the alpha of the color image'
+    assert steps in (set(), {'ROUND'}, {'GREATER_THAN'}, {'LESS_THAN', 'SUBTRACT'}), f'{mat.name}: simplify the alpha nodes'
+    color = (1, 1, 1) if image else tuple(base.default_value)[:3]
+    mode = 'MASK' if steps else 'BLEND' if link else 'OPAQUE'
+    gltf.enabled = True    # rebuilds the nodes
+    gltf.alpha_mode, gltf.alpha_cutoff = mode, cut
     toon = gltf.extensions.vrmc_materials_mtoon
     gltf.pbr_metallic_roughness.base_color_factor = (*color, 1)
     gltf.pbr_metallic_roughness.base_color_texture.index.source = image
@@ -100,9 +111,9 @@ for mat in {s.material for ob in bpy.data.objects[RIG].children_recursive for s 
     toon.shading_toony_factor, toon.shading_shift_factor = .95, -.05
 ```
 
-**Pass:** In the receiver, open the same avatar in front and side light, check the shadow width and duplicate eye highlights, and test a blink over a speaking pose. If changing a parameter does nothing, check importer/spec versions before repainting. Run on three Blender versions and looked at in three-vrm 3.7.0 with a test figure and two game characters; other receivers were not opened. Then `vrm-export`.
+**Pass:** In the receiver, compare front and side light: shadow width, no doubled eye highlights, a blink over a speaking pose. A parameter does nothing → check importer and spec versions before repainting. Run on 4.5, 5.2 and 5.3; looked at in three-vrm 3.7.0 only, with a test figure and two game characters. Then `vrm-export`.
 
-**If it fails:** *Bake the base color* → MToon reads an image or one color, no other nodes. Blotchy face shadow in side light → bend the face normals toward a smooth direction and weaken the normal map there by the same share. Skin missing or a shader error in three-vrm 3.7.0 → export without tangents. MatCap too bright → MToon only adds it, so put its darkest tone into the base color. Black under an environment map alone → add a directional or ambient light. (Reported by anime-body, not run here.)
+**If it fails:** Blotchy face shadow in side light → bend the face normals toward a smooth direction and weaken the normal map there by the same share. Skin missing or a shader error in three-vrm 3.7.0 → export without tangents. MatCap too bright → MToon only adds it, so put its darkest tone into the base color. Black under an environment map alone → add a directional or ambient light. (Reported by anime-body, not run here.)
 
 <a name="semi-real"></a>
 

@@ -7,6 +7,8 @@ Needs the VRM add-on (MIT or GPL-3.0-or-later). Set BLENDER_USER_RESOURCES to an
 Without the add-on it prints VRM_CHECKS_SKIPPED. Add `-- --keep FOLDER` to keep the files for docs/evidence/vrm_receiver.mjs.
 """
 import argparse
+import contextlib
+import io
 import json
 import math
 from pathlib import Path
@@ -47,10 +49,10 @@ def run(topic, *swap):
     return space
 
 
-def export(name, springs="['braid1']"):
+def export(name, springs="['braid1']", author="'A. Uthor'"):
     path = FOLDER / f'{name}.vrm'
     path.unlink(missing_ok=True)
-    run('vrm-export', ("'/full/path/figure.vrm'", repr(str(path))), ("['braid1']", springs))
+    run('vrm-export', ("'/full/path/figure.vrm'", repr(str(path))), ("['braid1']", springs), ("'Rig', '',", f"'Rig', {author},"))
     return read(path)
 
 
@@ -139,6 +141,20 @@ def shader(obj):
     return tree, next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
 
 
+def edit_bones(rig, change):
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    change(rig.data.edit_bones)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def branch(name, parent):
+    def change(bones):
+        new, old = bones.new(name), bones[parent]
+        new.parent, new.head, new.tail = old, old.tail, old.tail + Vector((.1, 0, 0))
+    return change
+
+
 def picture(obj, alpha=False, through=False):
     tree, principled = shader(obj)
     image = bpy.data.images.new('Cloth', 8, 8, alpha=True)
@@ -150,13 +166,16 @@ def picture(obj, alpha=False, through=False):
     if alpha:
         out = node.outputs['Alpha']
         if through:
-            step = tree.nodes.new('ShaderNodeMath')
-            step.operation = 'GREATER_THAN'
+            step, turn = tree.nodes.new('ShaderNodeMath'), tree.nodes.new('ShaderNodeMath')    # the way the glTF importer writes a cutout
+            step.operation, turn.operation = 'LESS_THAN', 'SUBTRACT'
+            step.inputs[1].default_value, turn.inputs[0].default_value = .42, 1
             tree.links.new(out, step.inputs[0])
-            out = step.outputs[0]
+            tree.links.new(step.outputs[0], turn.inputs[1])
+            out = turn.outputs[0]
         tree.links.new(out, principled.inputs['Alpha'])
     if not obj.data.uv_layers:
         obj.data.uv_layers.new()
+    return tree, principled, node
 
 
 def whole():
@@ -179,7 +198,27 @@ def whole():
         preset = gltf['extensions']['VRMC_vrm']['expressions']['preset']
         check(sorted(k for k, e in preset.items() if not e.get('morphTargetBinds')) == sorted(MOODS), 'Other moods are empty than printed in the docs')
         check(preset['aa']['morphTargetBinds'][0]['weight'] == .5, 'The vowel weight changed')
+        meta = gltf['extensions']['VRMC_vrm']['meta']
+        check((meta['name'], meta['authors']) == (('Rig', ['A. Uthor']) if number == 1 else ('Lena', ['A. Uthor'])), f'Title or author: {meta}')
+        rig.data.vrm_addon_extension.vrm1.meta.vrm_name = 'Lena'
     print('WHOLE T-pose, 6 keys under a Subdivision, braid with end,', len(MOODS), 'of 18 presets empty, second run the same')
+
+
+def springs():
+    """The code is run again after the rig or the list has changed."""
+    kept = lambda gltf: [[gltf['nodes'][j['node']]['name'] for j in s['joints']] for s in gltf['extensions'].get('VRMC_springBone', {}).get('springs', [])]
+    rig = fresh()[0]
+    export('springs')
+    rig.data.vrm_addon_extension.spring_bone1.springs[0].joints[0].stiffness = 2.5    # tuned by hand
+    rig.data.bones['braid1'].name = 'lock'
+    gltf, _ = export('springs', "['lock']")
+    check(kept(gltf) == [['lock', 'braid2', 'braid3', 'braid4', 'braid4_end']], f'After renaming a bone: {kept(gltf)}')
+    check(gltf['extensions']['VRMC_springBone']['springs'][0]['joints'][0]['stiffness'] == 2.5, 'The tuned stiffness is gone')
+    edit_bones(rig, branch('tip', 'braid4_end'))
+    refused('incomplete spring', export, 'springs', "['lock']")
+    fresh()
+    check(kept(export('springless', '[]')[0]) == [], 'Springs without being asked')
+    print('SPRINGS one per lock after renaming, tuning kept, a longer lock refused')
 
 
 def guards():
@@ -202,21 +241,25 @@ def guards():
         at = read(FOLDER / 'bare.vrm')[1]
         wrong = {'names': at['head'].y < at['leftUpperArm'].y, 'turned': at['leftUpperArm'].x * at['leftHand'].x < 0, 'small': at['head'].y < .02}
         check(wrong[name], f'{name}: exported correctly without the check, {at}')
-    rig = fresh()[0]
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode='EDIT')
-    rig.data.edit_bones.remove(rig.data.edit_bones['foot.L'])
-    bpy.ops.object.mode_set(mode='OBJECT')
+    edit_bones(fresh()[0], lambda bones: bones.remove(bones['foot.L']))
     refused('Not exported', export, 'footless')
-    rig = fresh()[0]
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode='EDIT')
-    bones = rig.data.edit_bones
-    fork = bones.new('fork')
-    fork.parent, fork.head, fork.tail = bones['braid2'], bones['braid2'].tail, bones['braid2'].tail + Vector((.1, 0, 0))
-    bpy.ops.object.mode_set(mode='OBJECT')
+    edit_bones(fresh()[0], branch('fork', 'braid2'))
     refused('braid1 branches', export, 'forked')
-    print('GUARDS five wrong set-ups refused, three of them pass the add-on alone')
+    fresh()
+    bpy.ops.mesh.primitive_cube_add()
+    refused("Rig: ['Cube']", export, 'cube')
+    hair = fresh()[3]
+    hair.modifiers.clear()
+    refused("Rig: ['Hair']", export, 'loose')
+    fresh()
+    refused('AUTHOR', export, 'nobody', "['braid1']", "''")
+    fresh()[0].data.vrm_addon_extension.spec_version = '0.0'
+    refused('VRM 0.x', export, 'old')
+    rig = fresh()[0]
+    rig.location.z = -1
+    bpy.context.view_layer.update()
+    refused('on the floor', export, 'sunk')
+    print('GUARDS ten wrong set-ups refused, three of them checked against the add-on alone')
 
 
 def toon():
@@ -237,6 +280,8 @@ def toon():
         run('soft-vrm')
     done = kept(export('toon')[0])
     check({n: m[1] for n, m in done.items()} == {'Body': 'OPAQUE', 'Face': 'BLEND', 'Hair': 'MASK'}, f'Transparency: {done}')
+    cut = next(m.vrm_addon_extension.mtoon1.alpha_cutoff for m in bpy.data.materials if m.name == 'Hair')
+    check(abs(cut - .42) < 1e-6, f'The threshold of the cutout became {cut}')
     for name, (own, _, base) in done.items():
         check(own['shadeMultiplyTexture']['index'] == base['baseColorTexture']['index'], f'{name}: the shadow has another image')
         check(base.get('baseColorFactor', [1, 1, 1, 1]) == [1, 1, 1, 1], f'{name}: color applied twice')
@@ -245,30 +290,61 @@ def toon():
     run('soft-vrm')
     skin = kept(export('flat')[0])['Face']
     check(all(abs(a - b) < 1e-3 for a, b in zip(skin[0]['shadeColorFactor'], (.648, .42, .408))), f'Shadow of a plain color: {skin}')
-    tree, principled = shader(fresh()[1])
-    tree.links.new(tree.nodes.new('ShaderNodeTexNoise').outputs[1], principled.inputs['Base Color'])
-    refused('bake the base color', run, 'soft-vrm')
-    print('TOON shadows tinted, BLEND and MASK kept, procedural color refused')
+    hair = fresh()[3]
+    hair.parent = None                                   # bound by its modifier only
+    run('soft-vrm')
+    check(hair.data.materials[0].vrm_addon_extension.mtoon1.enabled, 'A mesh that is not a child of the rig was left out')
+
+    def refuse(words, change):
+        tree, principled, node = picture(fresh()[1])
+        change(tree, principled, node)
+        refused(words, run, 'soft-vrm')
+
+    def other_mask(tree, principled, node):
+        mask = tree.nodes.new('ShaderNodeTexImage')
+        mask.image = node.image.copy()
+        tree.links.new(mask.outputs['Alpha'], principled.inputs['Alpha'])
+
+    def tiled(tree, principled, node):
+        tree.links.new(tree.nodes.new('ShaderNodeMapping').outputs[0], node.inputs['Vector'])
+
+    def faded(tree, principled, node):
+        step = tree.nodes.new('ShaderNodeMath')
+        step.operation = 'MULTIPLY'
+        tree.links.new(node.outputs['Alpha'], step.inputs[0])
+        tree.links.new(step.outputs[0], principled.inputs['Alpha'])
+    refuse('bake the base color', lambda t, p, n: t.links.new(t.nodes.new('ShaderNodeTexNoise').outputs[1], p.inputs['Base Color']))
+    refuse('without tiling', tiled)
+    refuse('take the transparency', lambda t, p, n: setattr(p.inputs['Alpha'], 'default_value', .4))
+    refuse('take the transparency', other_mask)
+    refuse('simplify the alpha', faded)
+    refuse('no Principled BSDF at the output', lambda t, p, n: t.links.new(t.nodes.new('ShaderNodeEmission').outputs[0], t.get_output_node('ALL').inputs['Surface']))
+    print('TOON shadows tinted, BLEND and MASK with its threshold kept, six materials refused')
 
 
 def tracking():
-    """52 expressions of which 46 are empty, and only the real ones after the printed code."""
-    rig = fresh()[0]
-    rig.data.vrm_addon_extension.spec_version = '1.0'
-    bpy.ops.vrm.assign_vrm1_expressions_from_arkit(armature_object_name='Rig')
+    """All 52 expressions stay for VMagicMirror, own ones too; those without effect are named."""
+    rig, body, face, hair = fresh()
     custom = rig.data.vrm_addon_extension.vrm1.expressions.custom
-    check((len(custom), sum(not e.morph_target_binds for e in custom)) == (52, 46), 'The add-on fills the 52 differently now')
-    run('avatar-receivers')
+    blush = custom.add()
+    blush.custom_name = 'blush'
+    blush.material_color_binds.add().material = face.data.materials[0]
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        run('avatar-receivers')
+    named = re.findall(r"'(\w+)'", said.getvalue().split('WITHOUT EFFECT')[1])
+    works = {'eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthPucker', 'mouthSmileLeft', 'mouthSmileRight'}
+    check(len(named) == 46 and not works.intersection(named) and 'blush' not in named, f'Named as without effect: {named}')
     gltf, _ = export('tracking')
-    names = sorted(gltf['extensions']['VRMC_vrm']['expressions']['custom'])
-    check(names == ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthPucker', 'mouthSmileLeft', 'mouthSmileRight'], names)
-    print('TRACKING 46 of 52 expressions without a key, 6 left')
+    names = set(gltf['extensions']['VRMC_vrm']['expressions']['custom'])
+    check(len(names) == 53 and works | {'blush', 'tongueOut'} <= names, f'{len(names)} expressions: {sorted(names)}')
+    print('TRACKING 46 of 52 expressions named as without effect, all exported, own one kept')
 
 
 MODULE = 'bl_ext.user_default.vrm'
 if any(m.__name__ == MODULE for m in addon_utils.modules()):
     addon_utils.enable(MODULE, default_set=True)    # for this process only
-    for step in (whole, guards, toon, tracking):
+    for step in (whole, springs, guards, toon, tracking):
         if not options.only or step.__name__ in options.only:
             step()
     print('VRM_CHECKS_OK', bpy.app.version_string)

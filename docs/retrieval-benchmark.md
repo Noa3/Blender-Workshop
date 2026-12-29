@@ -169,6 +169,10 @@ Suggestions use BM25 over names, listed phrases and section text. A score floor 
 
 A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.
 
+## 3.6.0 — VRM and live programs
+
+24 questions on the two new topics, toon shading and neighbors, written by a reviewer before reading them (`review_3_6`). 23 have an answer here; the draft put the right topic first for 20 and opened a wrong section for 3. After adding phrases: 22 and 1, measured on known questions. The one left asks for MToon on a "vrm avatar", a phrase that belongs to `avatar-production` since 2.7. All phrases listed on `main` before still open the same topic.
+
 ## 3.5.0 — repair, expressions and layers
 
 28 questions on the seven new topics and 8 on neighbors, written by a reviewer before reading them (`review_3_5`). The draft put the right topic first for 12 and opened a wrong section for 7; the wrong ones were older topics that also opened before. After adding the missing phrases: 27 and 0, measured on known questions. 14 fresh ones by the same reviewer (`fresh_3_5`) then gave 4 and 5; that is the honest figure for new wordings. They are covered now as well. All phrases listed on `main` before still open the same topic.

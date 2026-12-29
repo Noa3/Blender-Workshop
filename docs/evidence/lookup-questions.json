@@ -683,5 +683,31 @@
     {"q": "Das neu vernetzte Gesicht hat keine Blendshapes mehr, wie hole ich sie vom alten herüber?", "accept": ["carry-expressions"]},
     {"q": "is there a way to measure whether the body clips through the dress while she sits", "accept": ["cover-check"]},
     {"q": "Kann ich messen, ob der Körper beim Sitzen durch das Kleid sticht?", "accept": ["cover-check"]}
+  ],
+  "review_3_6": [
+    {"q": "how do I export my blender character as a VRM file", "accept": ["vrm-export"]},
+    {"q": "my VRM export has the character facing backwards", "accept": ["vrm-export"]},
+    {"q": "textures are white after exporting my avatar to vrm", "accept": ["vrm-export", "soft-vrm"]},
+    {"q": "the VRM addon says required bones are not assigned", "accept": ["vrm-export"]},
+    {"q": "Wie exportiere ich meine Figur aus Blender als VRM?", "accept": ["vrm-export"]},
+    {"q": "Beim VRM Export sind die Haare steif", "accept": ["vrm-export"]},
+    {"q": "Nach dem VRM-Export fehlen die Gesichtsausdrücke", "accept": ["vrm-export"]},
+    {"q": "VRM Datei ist riesig und die Materialien sehen ganz anders aus", "accept": ["vrm-export", "soft-vrm"]},
+    {"q": "what blendshapes do I need for VSeeFace face tracking", "accept": ["avatar-receivers"]},
+    {"q": "which avatar file format does VTube Studio accept", "accept": ["avatar-receivers"]},
+    {"q": "what bones and morph targets does TalkingHead need", "accept": ["avatar-receivers"]},
+    {"q": "can I use my vrm model in VMagicMirror and get perfect sync", "accept": ["avatar-receivers"]},
+    {"q": "Welche Shape Keys brauche ich für Perfect Sync als VTuber?", "accept": ["avatar-receivers"]},
+    {"q": "Welches Dateiformat braucht VSeeFace für meinen Avatar?", "accept": ["avatar-receivers"]},
+    {"q": "Mein Mund bewegt sich im VTuber Programm nicht", "accept": ["avatar-receivers"]},
+    {"q": "Kann ich mein Blender Modell direkt in Warudo als Live-Avatar laden?", "accept": ["avatar-receivers"]},
+    {"q": "how to set up MToon toon shading for my vrm avatar", "accept": ["soft-vrm"]},
+    {"q": "the outline on my anime avatar looks too thick in the vtuber app", "accept": ["soft-vrm"]},
+    {"q": "Wie bekomme ich Cel Shading für meinen VTuber Avatar hin?", "accept": ["soft-vrm", "eevee-bands"]},
+    {"q": "Die Schattenfarbe von meinem MToon Material ist im Export grau", "accept": ["soft-vrm"]},
+    {"q": "export my character from blender to unity as fbx", "accept": ["unity-export"]},
+    {"q": "export a rigged model as glb for godot", "accept": ["godot-export"]},
+    {"q": "Wie exportiere ich mein Modell als STL für den 3D Drucker?", "accept": []},
+    {"q": "Meine Animation kommt in Unreal mit falscher Skalierung an", "accept": ["engine-matrix"]}
   ]
 }

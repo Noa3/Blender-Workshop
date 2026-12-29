@@ -1,4 +1,5 @@
 """VRM export, MToon and live programs: lookup, and the printed code run in Blender with the VRM add-on."""
+import json
 import os
 from pathlib import Path
 import re
@@ -24,6 +25,13 @@ class LookupTest(unittest.TestCase):
                 with self.subTest(question=question):
                     self.assertEqual(opened, topic, near)
 
+    def test_questions_of_the_reviewer(self):
+        rows = json.loads((REPO / 'docs/evidence/lookup-questions.json').read_text(encoding='utf-8'))['review_3_6']
+        found = replay['answers'](SKILL, [row['q'] for row in rows])
+        first = [opened or (near or [None])[0] for opened, near in found]
+        self.assertGreaterEqual(sum(topic in row['accept'] for row, topic in zip(rows, first) if row['accept']), 22)
+        self.assertLessEqual(sum(bool(opened) and opened not in row['accept'] for row, (opened, _) in zip(rows, found)), 1)
+
     def test_sections_carry_action_result_and_recovery(self):
         for topic, chapter in {'vrm-export': 'game-assets', 'avatar-receivers': 'game-assets', 'soft-vrm': 'character-surfaces'}.items():
             section = (SKILL / f'references/{chapter}.md').read_text(encoding='utf-8').split(f'<a name="{topic}"></a>')[1].split('<a name=')[0]
@@ -45,7 +53,7 @@ class PrintedCodeTest(unittest.TestCase):
                 self.fail('The VRM add-on should be installed here')
             self.skipTest('The VRM add-on is not installed')
         self.assertEqual(run.returncode, 0, run.stdout[-2000:] + run.stderr[-2000:])
-        for line in ('8 of 18 presets empty', 'five wrong set-ups refused, three of them pass the add-on alone', 'BLEND and MASK kept', '46 of 52', 'VRM_CHECKS_OK'):
+        for line in ('8 of 18 presets empty', 'one per lock after renaming', 'ten wrong set-ups refused', 'MASK with its threshold kept, six materials refused', '46 of 52', 'VRM_CHECKS_OK'):
             self.assertIn(line, run.stdout)
 
 

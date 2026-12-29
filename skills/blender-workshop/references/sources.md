@@ -545,7 +545,7 @@ Numbered references resolve to the documents, public recordings or course indice
 [593] https://booth.pm/ja/items/8268676 — BOOTH — SiroinoSotai: the page states CC0, file not opened; for `parametric-body`
 [594] https://github.com/riel-gab/hairmesh/tree/f7187ded5911e88e58cceef23958bd1a70fa4d74 — HairMesh — README and workflow (GPL-3.0, not run); for `avatar-hair`
 [595] https://github.com/saturday06/VRM-Addon-for-Blender/tree/589393c875c454b11cd4ba399db4ebfd2b46caea — VRM Add-on for Blender 4.10.8 (MIT or GPL-3.0-or-later, run on three Blender versions); for `vrm-export`, `soft-vrm`, `avatar-receivers`
-[596] https://github.com/malaybaku/VMagicMirror/blob/d3bc8e3b8664e6f26c5d244ff523661ec14bf5fb/docs/langs/_english/tips/perfect_sync.md — VMagicMirror — Perfect Sync: 52 expression names (MIT, not run); for `avatar-receivers`
+[596] https://github.com/malaybaku/VMagicMirror/blob/d3bc8e3b8664e6f26c5d244ff523661ec14bf5fb/docs/langs/_english/tips/perfect_sync.md — VMagicMirror — Perfect Sync: 52 expression names, empty ones allowed (MIT, not run); for `avatar-receivers`
 [597] https://github.com/moeru-ai/airi/blob/b56ca0277cdf9c90236b1940adc0280e057e185c/README.md — AIRI — README: VRM and Live2D support (MIT, not run); for `avatar-receivers`
 [598] https://github.com/tegnike/aituber-kit/blob/84b8e346f9be2040662719b6f0f5249c36db3b7a/docs/README_en.md — AITuberKit — README: formats and terms (custom license, facts only, not run); for `avatar-receivers`
 [599] https://github.com/met4citizen/TalkingHead/blob/7dfb8c08d76ade04d399c9f93347d606cfa426f1/README.md — TalkingHead — README: rig, ARKit keys and visemes (MIT, not run); for `avatar-receivers`
@@ -555,3 +555,5 @@ Numbered references resolve to the documents, public recordings or course indice
 [603] https://github.com/lilxyzw/lilToon/tree/e698a2f791bd28dd1aabf227c74f14bedeca3587 — lilToon — a Unity shader (MIT, not run); for `avatar-receivers`
 [604] https://github.com/elevenyellow/handcrafted-persona-engine/blob/a709b18b235c15ec361fb32dafaaa42c2c2af5ac/Live2D.md — Persona Engine — Live2D models (facts only, not run); for `avatar-receivers`
 [605] https://x.com/yskim_3271/status/2137752830035603515 — KYS — one drawing to a layered figure in planned steps (post and video, idea only); for `layered-cutout`
+[606] https://www.vseeface.icu/ — VSeeFace — manual: VRM 0 only, not VRM 1.0 (facts only, not run); for `avatar-receivers`
+[607] https://docs.warudo.app/docs/tutorials/data-folder — Warudo — handbook: VRM 0.x and 1.0 (facts only, not run); for `avatar-receivers`

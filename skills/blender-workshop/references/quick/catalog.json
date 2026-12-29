@@ -983,7 +983,8 @@
       "check": "In the receiver, the cheek keeps its intended shadow width when the key moves to the side."
     },
     "route": "anime", "anchor": "soft-vrm", "style": ["soft-vrm", "koikatsu"],
-    "terms": ["soft vrm", "vrm", "mtoon", "weiches cel", "avatar shading"],
+    "terms": ["soft vrm", "vrm", "mtoon", "weiches cel", "avatar shading", "mtoon shading", "toon shading vrm avatar", "cel shading vrm avatar"],
+    "symptoms": ["mtoon shading avatar", "mtoon vrm set up", "mtoon einstellen vrm", "avatar outline too thick", "avatar outline thickness", "avatar umriss zu dick", "avatar kontur zu dick", "vrm shadows white", "vrm schatten weiss", "vrm lashes solid", "vrm wimpern undurchsichtig"],
     "related": ["face-shadow", "game-budget"]
   },
   "semi-real": {
@@ -1569,7 +1570,7 @@
   },
   "avatar-receivers": {
     "route": "game", "anchor": "avatar-receivers", "diagnostic": true,
-    "terms": ["perfect sync", "vmagicmirror", "vseeface", "vtube studio", "talkinghead", "univrm", "liltoon", "aituberkit", "xr animator", "vtubing software", "vtuber software", "vtuber programm", "oculus visemes"],
+    "terms": ["perfect sync", "vmagicmirror", "vseeface", "vtube studio", "talkinghead", "univrm", "liltoon", "aituberkit", "xr animator", "warudo", "vtubing software", "vtuber software", "vtuber programm", "oculus visemes"],
     "symptoms": ["avatar face frozen tracking", "gesicht bewegt sich nicht tracking", "avatar format program", "welches format vtuber", "which format vtuber", "avatar streaming format", "avatar chat ai", "ki chat avatar", "52 expressions empty", "avatar face tracking runs", "face does not move tracking", "gesicht starr tracking", "mimik reagiert nicht tracking"],
     "hints": ["live avatar", "streaming avatar", "desktop companion", "viseme names", "which blend shapes does the app need"],
     "related": ["vrm-export", "avatar-keys", "face-capture"]

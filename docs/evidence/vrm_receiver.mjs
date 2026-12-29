@@ -60,7 +60,7 @@ for (const name of ['whole1', 'toon', 'tracking']) {
   console.log(name, JSON.stringify({ ...got, face, sway }))
   check(got.spec === '1' && Math.abs(got.head[1] - 1.54) < .01 && Math.abs(got.leftHand[1] - 1.42) < .01, `${name}: pose`)
   check(face.aa > 1 && face.blink > 1 && face.happy > 1 && face.sad === 0, `${name}: expressions`)
-  check(name === 'tracking' ? face.jawOpen > 1 && face.tongueOut === null : face.jawOpen === null, `${name}: tracking`)
+  check(name === 'tracking' ? face.jawOpen > 1 && face.tongueOut === 0 : face.jawOpen === null, `${name}: tracking`)
   check(sway.slice(0, 4).every((v) => v > 1) && sway[4] === 0, `${name}: springs`)
   await page.evaluate(() => express('aa'))
   fs.writeFileSync(path.join(folder, `${name}.png`), Buffer.from((await page.evaluate(() => draw())).slice(22), 'base64'))

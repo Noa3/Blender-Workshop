@@ -130,53 +130,60 @@ Choose industrial manipulator, humanoid service robot, toy, or graphic mecha. Na
 **If it fails:** All white → lamp units. Dull and gray → tone mapping runs twice. Black → only area lights. A still page needs them → three-gpu-pathtracer supports area lights; compare it with Cycles first. Theatre.js offers a camera timeline in the browser, but its public repository has rested since April 2024 and its editor is AGPL-3.0.
 
 <a name="vrm-export"></a>
-## Export a figure as VRM and see that it arrives whole
+## Export a figure as VRM
 
-**Action:** Install *VRM format* from *Preferences ▸ Get Extensions* (used here: 4.10.8). The figure stands on the floor in meters and looks along −Y; every mesh has an *Armature* modifier with the same rig. Modifiers and an A-pose may stay. Do the colors first (`soft-vrm`). Work on a copy:
+**Action:** Install *VRM format* from *Preferences ▸ Get Extensions* (here 4.10.8). The figure stands on the floor and looks along −Y; modifiers and an A-pose may stay. Do the colors first (`soft-vrm`). On a copy:
 
 ```python
 import bpy
-RIG, OUT = 'Rig', '/full/path/figure.vrm'
-SPRINGS = ['braid1']    # first bone of every lock or ribbon; [] for none
+RIG, AUTHOR, OUT = 'Rig', '', '/full/path/figure.vrm'
+SPRINGS = ['braid1']    # first bone of each lock; [] for none
 rig = bpy.data.objects[RIG]
-for first in SPRINGS:    # the last bone of a chain never swings: give it an end
-    chain = [rig.data.bones[first]] + rig.data.bones[first].children_recursive
-    assert all(len(b.children) < 2 for b in chain), f'{first} branches: list the first bone of each branch'
-    bone = chain[-1]
-    if not bone.name.endswith('_end'):
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode='EDIT')
-        last = rig.data.edit_bones[bone.name]
-        end = rig.data.edit_bones.new(last.name + '_end')
-        end.parent, end.head, end.tail, end.use_deform = last, last.tail, last.tail * 1.5 - last.head * .5, False
-        bpy.ops.object.mode_set(mode='OBJECT')
 ext = rig.data.vrm_addon_extension
-ext.spec_version = '1.0'
 vrm, springs = ext.vrm1, ext.spring_bone1.springs
-vrm.meta.vrm_name = RIG
-if not vrm.meta.authors:
-    vrm.meta.authors.add().value = 'NAME'
+assert ext.spec_version == '1.0', 'Set to VRM 0.x: switch to 1.0 in the VRM panel'
+loose = [o.name for o in bpy.context.selectable_objects if o.type == 'MESH' and o.parent_type != 'BONE'
+         and not any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers)]
+assert not loose, f'Hide these, or give them an Armature modifier with {RIG}: {loose}'
+if not any(a.value for a in vrm.meta.authors):
+    assert AUTHOR, 'Fill in AUTHOR'
+    vrm.meta.authors.add().value = AUTHOR
+vrm.meta.vrm_name = vrm.meta.vrm_name or RIG
 bpy.ops.vrm.assign_vrm1_humanoid_human_bones_automatically(armature_object_name=RIG)
 human = {k.value: rig.matrix_world @ rig.data.bones[h.node.bone_name].head_local for k, h in
          vrm.humanoid.human_bones.human_bone_name_to_human_bone().items() if h.node.bone_name}
 head = human.get('head')
-assert head and head.z == max(p.z for p in human.values()), 'Wrong bones: assign them by hand in the VRM panel'
-assert human['leftHand'].x > head.x > human['rightHand'].x, 'Turn the figure: it has to look along -Y'
-assert .3 < head.z < 3, f'Head at {head.z:.3f} m: scale rig and meshes, then apply'
+assert head and head.z == max(p.z for p in human.values()), 'Wrong bones: assign them in the VRM panel'
+assert human['leftHand'].x > head.x > human['rightHand'].x, 'Turn it to look along -Y; or left and right are swapped'
+feet = min(p.z for p in human.values())
+assert .3 < head.z < 3 and abs(feet) < .3, f'Head at {head.z:.3f} m, feet at {feet:.3f} m: scale it, stand it on the floor'
 for first in SPRINGS:
-    if first not in [s.vrm_name for s in springs]:
+    chain = [rig.data.bones[first]] + rig.data.bones[first].children_recursive
+    assert all(len(b.children) < 2 for b in chain), f'{first} branches: list each branch'
+    names = [b.name for b in chain]
+    if not names[-1].endswith('_end'):    # the last bone never swings: give the chain an end
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        last, end = rig.data.edit_bones[names[-1]], rig.data.edit_bones.new(names[-1] + '_end')
+        end.parent, end.head, end.tail, end.use_deform = last, last.tail, last.tail * 1.5 - last.head * .5, False
+        names.append(end.name)
+        bpy.ops.object.mode_set(mode='OBJECT')
+    old = {j.node.bone_name for s in springs for j in s.joints}.intersection(names)
+    assert not old or len(old) == len(names), f'{first}: remove its incomplete spring in the VRM panel'
+    if not old:
         spring = springs.add()
         spring.vrm_name = first
-        for bone in [rig.data.bones[first]] + rig.data.bones[first].children_recursive:
-            spring.joints.add().node.bone_name = bone.name
+        for name in names:
+            spring.joints.add().node.bone_name = name
 bpy.ops.vrm.assign_vrm1_expressions_automatically(armature_object_name=RIG)
-print('EMPTY', [k.name for k, e in vrm.expressions.preset.expression_preset_and_expressions() if not e.morph_target_binds])
+print('SPRINGS', [s.vrm_name for s in springs], 'EMPTY', [k.name for k, e in
+      vrm.expressions.preset.expression_preset_and_expressions() if not e.morph_target_binds])
 assert bpy.ops.export_scene.vrm(filepath=OUT, armature_object_name=RIG) == {'FINISHED'}, 'Not exported'
 ```
 
-**Pass:** No error. Moods listed after `EMPTY` do nothing in any program: bind keys to those you need. Vowels found by name use half the jaw key (`aa` 0.5), so raise weights if the mouth stays small. In the destination look at arms, blink, vowels and the last link of each lock during a quick turn.
+**Pass:** No error. Moods after `EMPTY` have no key: bind those you need. In the destination look at arms, blink, vowels (`aa` opens the jaw by half) and the end of each lock in a quick turn.
 
-**If it fails:** *Not exported* → the console names the missing bone. Clothes stay behind → no *Armature* modifier. A part is missing → it was hidden. All moods empty → key names are unknown; ARKit, MMD, VRChat and Ready Player Me are recognized. Without the checks above the add-on reported success for a head on an arm (bones called `Bone.001`), an arm through the chest (figure looking along +Y) and a figure 2 cm tall. Run on 4.5.18, 5.2.6 and 5.3.1; opened in three-vrm 3.7.0 only.
+**If it fails:** *Not exported* → the console names the missing bone. A part is missing → it was hidden. All moods empty → only names of ARKit, MMD, VRChat and Ready Player Me are known. The add-on alone reported success with the head on an arm, a figure looking along +Y and one 2 cm tall. Run on 4.5, 5.2 and 5.3; opened only in three-vrm 3.7.0.
 
 <a name="avatar-receivers"></a>
 ## Which file and which keys a live program wants
@@ -185,8 +192,9 @@ assert bpy.ops.export_scene.vrm(filepath=OUT, armature_object_name=RIG) == {'FIN
 
 | Destination | File | Face |
 |---|---|---|
-| VMagicMirror, AIRI, AITuberKit | VRM (`vrm-export`) | VRM presets: blink, five vowels, moods |
+| VMagicMirror, Warudo, AIRI, AITuberKit | VRM (`vrm-export`) | VRM presets: blink, five vowels, moods |
 | VMagicMirror with *Perfect Sync* | VRM | also 52 expressions named like the ARKit keys |
+| VSeeFace | VRM **0.x** only, which `vrm-export` does not write | presets of VRM 0.x, set in the add-on's panel |
 | TalkingHead in a web page | GLB, Mixamo bone names, root `Armature` | 52 ARKit keys and 15 `viseme_…` keys on the mesh |
 | Unity 2022.3 or later | VRM through UniVRM, or FBX (`unity-export`) | presets, or your own |
 | VTube Studio, Persona Engine | Live2D | none: no 3D models |
@@ -196,19 +204,18 @@ assert bpy.ops.export_scene.vrm(filepath=OUT, armature_object_name=RIG) == {'FIN
 - **lilToon** is a Unity shader and is not part of a VRM. Set MToon for the VRM and lilToon in Unity.
 - **Money:** AITuberKit needs a paid license for commercial use, and sample avatars carry terms of their own.
 
-Check the 52 names with `keys FILE.blend Face --arkit`. The add-on's button for *Perfect Sync* creates all 52 expressions, also those without a key. A program then believes in a face that does not move. Remove the empty ones before the export:
+For *Perfect Sync*, check the 52 names with `keys FILE.blend Face --arkit`, then make the expressions and see which of them do nothing:
 
 ```python
 import bpy
 RIG = 'Rig'
 bpy.ops.vrm.assign_vrm1_expressions_from_arkit(armature_object_name=RIG)
 custom = bpy.data.objects[RIG].data.vrm_addon_extension.vrm1.expressions.custom
-for i in reversed(range(len(custom))):
-    if not custom[i].morph_target_binds:
-        custom.remove(i)
-print(len(custom), 'of 52')
+print('WITHOUT EFFECT', [e.custom_name for e in custom if not (e.morph_target_binds or e.material_color_binds or e.texture_transform_binds)])
 ```
 
-**Pass:** The number equals your ARKit keys. In the program every tracked key moves the face, and a blink under a smile still closes (`blink-mix`).
+Leave the empty ones in: VMagicMirror's guide asks for all 52 and allows empty ones.
 
-**If it fails:** Face frozen with tracking on → names differ, or only empty expressions arrived. The mouth moves twice → vowels and tracking run together; switch one off. Only the block was run here, none of the programs.
+**Pass:** Only keys you left out on purpose are listed. In the program every tracked key moves the face, and a blink under a smile still closes (`blink-mix`).
+
+**If it fails:** Face frozen with tracking on → names differ, or its expression is listed as without effect. The mouth moves twice → vowels and tracking run together; switch one off. Only the block was run here, none of the programs.
