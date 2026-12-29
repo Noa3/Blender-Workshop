@@ -567,7 +567,7 @@ For projected iris travel d along one axis, start at `asin(d/R)` radians from ne
 
 The probe detaches this shape-key datablock's animation and drivers in a disposable process. It zeros relative keys, samples evaluated vertices in the current view layer at 0, ¼, ½, ¾ and 1 per key, then checks neutral again. Use stable vertex order and a fixed pose. Exit 1 flags missing, muted, clamped, changing-count or non-moving channels (threshold 1e-7 Blender units). Exit 2 means the probe could not complete. The 52-name profile is not a requirement for all rigs; bone-driven or corrective-only controls need separate tests.
 
-**Pass:** Also inspect a sheet with the original drivers active. Check anatomical sides, which regions moved and which stayed fixed. Exercise smile × jaw, squint × brow and blink × gaze at partial as well as full weights on each face variant. Compare teeth and tongue to the lips. Test a phrase over an emotion; neither layer should double the jaw motion. Two keys that only fold together need a third one (`combination-key`). In a script set the value yourself: `shape_key_add` started keys at 0 in Blender 4.5, but at 1 in 5.2 and 5.3.
+**Pass:** Also inspect a sheet with the original drivers active. Check anatomical sides, which regions moved and which stayed fixed. Exercise smile × jaw, squint × brow and blink × gaze at partial as well as full weights on each face variant. Compare teeth and tongue to the lips. Test a phrase over an emotion; neither layer should double the jaw motion. Two keys that only fold together need a third one (`combination-key`). Keys lost after a new topology: `carry-expressions`. In a script set the value yourself: `shape_key_add` started keys at 0 in Blender 4.5, but at 1 in 5.2 and 5.3.
 
 **If it fails:** Check masks and key basis before repainting. Compare the zeroed result with the pinned base. Never overwrite a changed body with an old Basis. Identical displacements can still be mislabeled; a moving vertex proves neither meaning nor tracking.
 
@@ -771,7 +771,7 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 
 **Pass:** At three-quarter view the lock clears the ear and raised collar. The stripe stays on the same edge through the bend; the tie stays seated when the head turns.
 
-**If it fails:** A flip in the still calls for checking curve direction and tilt. A flip only in motion calls for checking chain roll and weights. Fix clearance in the guide before adding delayed motion. Scalp between the locks: `layers head.blend Scalp Hair` tells how much is bare.
+**If it fails:** A flip in the still calls for checking curve direction and tilt. A flip only in motion calls for checking chain roll and weights. Fix clearance in the guide before adding delayed motion. Teeth along the edge of a lock: `jagged-outline`. Scalp between the locks: `layers head.blend Scalp Hair` tells how much is bare.
 
 **Visible study (01:56–02:26, 02:44):** A 14-point guide, varying ring width and orientation, layered locks, a separate collar and distinct highlight shapes. The bevel and stripe tests are workshop adaptations.
 
@@ -966,6 +966,7 @@ def motion(key):    # what the key really adds, with its mask
     mask = [next((g.weight for g in v.groups if g.group == group), 0) if group >= 0 else 1 for v in ob.data.vertices]
     return (read(key) - read(key.relative_key)) * np.repeat(mask, 3)
 assert not any(k.value for k in block[1:] if k.name not in (A, B, BOTH)), 'Set the other keys to 0 and make the third key again'
+assert not (block[A].mute or block[B].mute), 'Unmute both keys and make the third key again'
 old = keys.animation_data.drivers if keys.animation_data else ()
 path = block[BOTH].path_from_id('value')
 assert all(d.data_path != path for d in old), 'Already done: this key has a driver'
@@ -993,6 +994,7 @@ ob.data.update()
 import bpy
 old, new = bpy.data.objects['Old face copy'], bpy.data.objects['New face']
 assert old.data.users == 1, 'Linked copy: the original would lose its drivers'
+assert not new.data.shape_keys or not any(k.value for k in new.data.shape_keys.key_blocks[1:]), 'Set the keys of the new face to 0'
 keys = old.data.shape_keys
 keys.animation_data_clear()
 for key in keys.key_blocks:
@@ -1030,10 +1032,10 @@ assert any((a.co - b.co).length > 1e-6 for key in all_keys for a, b in zip(key.d
 - **covered:** the cover lies in front. *Thinnest gap* tells how much room is left for motion and for a lighter version.
 - **THROUGH:** the cover lies behind the surface. You get depth and places; fly there and look.
 - **exactly the same place:** both surfaces share one position and will flicker.
-- **two walls:** cloth that already has thickness hides its own faults, so `layers` compares only the outer side of a *Solidify*. If the thickness is baked in, as in every GLB, it says so instead of printing OK.
+- **a second wall:** thick cloth hides its own faults, because its lining still looks covered. Of a *Solidify* only the outer side is compared. Thickness that is baked in, as in every GLB, gives a CHECK with place and depth. A finger beside a ring does so too; look there once.
 - **bare:** no cover near. Normal for hands and face. For a scalp under hair it is the gap you are looking for.
 
-Use it for skin under clothes, scalp under hair, a gem under its thin trim. Check the poses that strain the cloth: arms up, sitting, a wide step. After *Decimate* run it again on the light version: straight chords cut into round forms. A sleeve 2 mm above an arm 10 cm thick still cleared it with 12 sides; with 11 the skin came through.
+Use it for skin under clothes, scalp under hair, a gem under its thin trim. To rank several layers see `avatar-layer-check`. Check the poses that strain the cloth: arms up, sitting, a wide step. After *Decimate* run it again on the light version: straight chords cut into round forms. A sleeve 2 mm above an arm 10 cm thick still cleared it with 12 sides; with 11 the skin came through.
 
 **Repair in this order:** more room or a smaller body under the cloth; the same weights on both layers (`skipped-weights`, *Data Transfer*); a corrective key for the one pose. For a finished game outfit remove or mask the skin that is never seen, and keep the whole body in the working file.
 

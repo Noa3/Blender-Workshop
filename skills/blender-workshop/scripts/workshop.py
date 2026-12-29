@@ -1806,15 +1806,20 @@ def tree(corners):
 
 
 used, thick = {}, []
-for obj in list(scene.objects):    # cloth with thickness: only its outer side can come through, the inner wall would look covered
-    if obj.type == 'MESH' and (obj.name == inner or any(slot.material and slot.material.name == inner for slot in obj.material_slots)):
-        for place, solid in enumerate(list(obj.modifiers)):
+for obj in list(bpy.data.objects):    # cloth with thickness: only its outer side can come through, the inner wall would look covered
+    if obj.type == 'MESH' and obj.is_editable and (obj.name == inner or any(slot.material and slot.material.name == inner for slot in obj.material_slots)):
+        for solid in list(obj.modifiers):
             if solid.type == 'SOLIDIFY' and solid.show_viewport:
                 outside = max(solid.thickness * (1 + solid.offset) / 2, -solid.thickness * (1 - solid.offset) / 2)
                 solid.show_viewport = False
-                shift = obj.modifiers.new('Outer side', 'DISPLACE')
-                shift.strength, shift.mid_level, shift.vertex_group = outside, 0, solid.vertex_group
-                obj.modifiers.move(len(obj.modifiers) - 1, place)
+                group = solid.vertex_group if solid.vertex_group in obj.vertex_groups else ''
+                least = solid.thickness_vertex_group if group else 0    # Factor: this share of the thickness ignores the weights
+                for share, name in ((1 - least, group), (least, '')):
+                    if share:
+                        shift = obj.modifiers.new('Outer side', 'DISPLACE')
+                        shift.strength, shift.mid_level = outside * share, 0
+                        shift.vertex_group, shift.invert_vertex_group = name, solid.invert_vertex_group
+                        obj.modifiers.move(len(obj.modifiers) - 1, obj.modifiers.find(solid.name))
                 thick.append(obj.name)
 
 rows, limit = [], float(reach)
@@ -1839,24 +1844,26 @@ for frame in map(int, frames.split(',') if frames else [scene.frame_current]):
     a, b = random.random((2, int(count)))
     a, b = np.where(a + b > 1, 1 - a, a), np.where(a + b > 1, 1 - b, b)
     points = near[pick, 0] + (near[pick, 1] - near[pick, 0]) * a[:, None] + (near[pick, 2] - near[pick, 0]) * b[:, None]
-    covered, gap, through, touching, thin = 0, deep, [], 0, 0
+    covered, gap, through, touching, hidden = 0, deep, [], 0, []
     for point, way in zip(points.tolist(), normal[pick].tolist()):
         point, way = Vector(point), Vector(way)
-        thin += skin.ray_cast(point - way * step, -way, max(deep, size * .03))[3] is not None
         ahead = cloth.ray_cast(point - way * step, way, deep + step)[3]
         if ahead is not None:
             covered, gap = covered + 1, min(gap, max(0, ahead - step))
             touching += ahead < 2 * step
             continue
         behind = cloth.ray_cast(point, -way, deep)[3]
-        if behind is not None and skin.ray_cast(point - way * step, -way, behind)[3] is None:  # not the far side of a thin part
-            through.append((behind, *(point + Vector(middle))))
+        if behind is not None:    # another wall of the part in between: the lining of thick cloth, or the far side of a finger
+            wall = skin.ray_cast(point - way * step, -way, behind)[3]
+            (through if wall is None else hidden).append((behind if wall is None else wall, *(point + Vector(middle))))
     through.sort(reverse=True)
+    hidden.sort()
     spots = []
     for depth, *place in through:
         if all(np.linalg.norm(np.subtract(place, one['at'])) > size * .1 for one in spots):
             spots.append(dict(depth=depth, at=place))
-    rows.append(dict(frame=frame, reach=deep, covered=covered / len(points), through=len(through) / len(points), touching=touching / len(points), thin=thin / len(points),
+    rows.append(dict(frame=frame, reach=deep, covered=covered / len(points), through=len(through) / len(points), touching=touching / len(points),
+                     hidden=len(hidden) / len(points), wall=hidden[len(hidden) // 2] if hidden else None,
                      deepest=through[0][0] if through else 0, gap=gap if covered else None, spots=spots[:3], more=max(0, len(spots) - 3)))
 unit = scene.unit_settings
 print('WORKSHOP_LAYERS ' + json.dumps(dict(inner=inner, outer=outer, points=int(count), frames=rows, blocked=blocked_drivers(*used.values()), range=[scene.frame_start, scene.frame_end], thick=thick,
@@ -2100,14 +2107,18 @@ def layers_report(args):
         return f'{value * 1000:.3g} mm' if unit == 'm' else f'{value:.3g} units'
 
     def verdict(row):
-        return row['through'] > 0 or row['touching'] > .001 or not row['covered'] or row['thin'] > .5
+        return row['through'] > 0 or row['touching'] > .001 or not row['covered'] or row['hidden'] > .001
 
     lines = [f"{report['inner']} under {', '.join(report['outer'])}: {report['points']} points per frame where the cover is near", *blocked_note(report)]
     if report['thick']:
         lines.append(f"Solidify on {', '.join(report['thick'])}: only the outer side was compared")
-    if any(row['thin'] > .5 for row in rows):
-        lines.append(f"CHECK {report['inner']} has two walls close together, so its lining cannot be told from its outside and a part that comes "
-                     'through may be missed. Check the file before the thickness was applied, or give the outer side its own material')
+    worst = max(rows, key=lambda row: row['hidden'])
+    if worst['hidden']:
+        wall, *place = worst['wall']
+        lines.append(f"{'CHECK' if worst['hidden'] > .001 else 'Note:'} at {max(worst['hidden'], .0001):.2%} of the points in frame {worst['frame']} a second wall of "
+                     f"{report['inner']} lies between surface and cover, {length(wall)} further in, near ({', '.join(f'{v:.3g}' for v in place)}). "
+                     'If that is the thickness of cloth, a fault can hide there: check the file before it was applied, or give the outer side '
+                     'its own material and name that. At a finger beside a ring or at a thin edge it is normal.')
     start, end = report['range']
     if any(not start <= row['frame'] <= end for row in rows) and args.frames:
         lines.append(f'Some frames lie outside the scene range {start} to {end}: poses there are only held or guessed')

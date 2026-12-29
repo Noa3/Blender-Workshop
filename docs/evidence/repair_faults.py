@@ -20,6 +20,8 @@ FAULTS = {
     'colors swapped': ('stray', 'materials', "(base.links[0].from_socket, 6), (color.outputs['Color'], 7)", "(base.links[0].from_socket, 7), (color.outputs['Color'], 6)"),
     'color read per vertex, not per corner': ('stray', 'materials', "image.outputs['Color'], 'CORNER')", "image.outputs['Color'], 'POINT')"),
     'active material instead of the painted one': ('stray', 'materials', 'ob.material_slots[slots.pop()].material', 'ob.active_material'),
+    'filled after Subdivision': ('stray', 'materials', 'bpy.ops.object.modifier_move_to_index(modifier=GROUP, index=0)', 'pass'),
+    'any image accepted': ('stray', 'materials', 'assert base.is_linked and IMAGE in used', 'assert base.is_linked or IMAGE in used'),
     'same names for every spot': ('stray', 'materials', "GROUP + ' mask', 'FLOAT', named", "'Clean mask', 'FLOAT', named"),
     'depth not removed from the chord': ('jagged', 'modeling', 'chord -= chord @ view * view\n', ''),
     'world direction written as local': ('jagged', 'modeling', 'world.inverted() @ Vector(side * step)', 'Vector(side * step)'),
@@ -31,10 +33,12 @@ FAULTS = {
     'neutral shape not removed': ('combination', 'figure-workflows', '(read(key) - read(key.relative_key))', 'read(key)'),
     'mask of a key ignored': ('combination', 'figure-workflows', ' * np.repeat(mask, 3)', ''),
     'other keys left on': ('combination', 'figure-workflows', "assert not any(k.value for k in block[1:] if k.name not in (A, B, BOTH)), 'Set the other keys to 0 and make the third key again'\n", ''),
+    'muted key accepted': ('combination', 'figure-workflows', "assert not (block[A].mute or block[B].mute), 'Unmute both keys and make the third key again'\n", ''),
     'second run allowed': ('combination', 'figure-workflows', "assert all(d.data_path != path for d in old), 'Already done: this key has a driver'\n", ''),
     'correction on too early': ('combination', 'figure-workflows', "driver.expression = 'a * b'", "driver.expression = 'max(a, b)'"),
     'expressions pile up': ('carry', 'figure-workflows', '    key.value = 0\nnew.modifiers', '    pass\nnew.modifiers'),
     'bound after Mirror or Subdivision': ('carry', 'figure-workflows', "bpy.ops.object.modifier_move_to_index(modifier='Carry', index=0)", 'pass'),
+    'key of the new face left on': ('carry', 'figure-workflows', 'any(k.value for k in new.data.shape_keys.key_blocks[1:])', 'False'),
     'binding left behind': ('carry', 'figure-workflows', 'new.modifiers.remove(carry)\n', ''),
 }
 
@@ -49,6 +53,10 @@ def run(check, folder):
 
 
 missed = []
+for check in sorted({fault[0] for fault in FAULTS.values()}):    # a check that fails anyway would notice every fault
+    code, error = run(check, REFERENCES)
+    if code:
+        raise SystemExit(f'{check} already fails on the printed code: {error}')
 with tempfile.TemporaryDirectory() as folder:
     for name, (check, chapter, printed, fault) in FAULTS.items():
         shutil.copytree(REFERENCES, folder, dirs_exist_ok=True)

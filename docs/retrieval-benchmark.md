@@ -171,4 +171,4 @@ A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup to
 
 ## 3.5.0 — repair, expressions and layers
 
-28 questions on the seven new topics and 8 on neighbors, written by a reviewer before reading them (`review_3_5`). The draft put the right topic first for 12 and opened a wrong section for 7; the wrong ones were older topics that also opened before. After adding the missing phrases: 27 and 0. The second number is measured on known questions. All phrases listed on `main` before still open the same topic.
+28 questions on the seven new topics and 8 on neighbors, written by a reviewer before reading them (`review_3_5`). The draft put the right topic first for 12 and opened a wrong section for 7; the wrong ones were older topics that also opened before. After adding the missing phrases: 27 and 0, measured on known questions. 14 fresh ones by the same reviewer (`fresh_3_5`) then gave 4 and 5; that is the honest figure for new wordings. They are covered now as well. All phrases listed on `main` before still open the same topic.

@@ -82,8 +82,8 @@ def picture(name, pixels, space='sRGB'):
     return image
 
 
-def seam():
-    """Gray skin whose UV seam runs through the spot, on a blue sheet; a second material and a second spot. Reads the stored color."""
+def seam(levels):
+    """Gray skin whose UV seam runs through the spot, on a blue sheet; a second material and a second spot, a Subdivision. Reads the stored color."""
     empty()
     size, count = 128, 13
     grid = np.linspace(0, 1, count)
@@ -112,7 +112,11 @@ def seam():
     for (cx, cy), radius in spots:
         for shift, side in ((.05, x < .5), (.35, x > .5)):
             art[inside & side & (np.hypot((x - shift) / .6 - cx, (y - .05) / .9 - cy) < radius), :3] = (.9, .1, .1)
-    picture('Base', art)
+    sheet_image = picture('Base', art)
+    for material in skin.data.materials:
+        next(n for n in material.node_tree.nodes if n.type == 'TEX_IMAGE').image = sheet_image
+    if levels:
+        skin.modifiers.new('Finer', 'SUBSURF').levels = levels
     seen = []
     for number, ((cx, cy), radius) in enumerate(spots):
         group = 'Stain' if not number else 'Stain 2'
@@ -126,8 +130,15 @@ def seam():
             mask = np.array([d.value for d in done.attributes[f'{name} mask'].data]) > .5
             seen.append(float(abs(values[mask] - .5 ** 2.2).max()))
     wired = [any(n.type == 'ATTRIBUTE' for n in m.node_tree.nodes) for m in skin.data.materials]
-    print(f'SEAM worst error of the fill on gray skin: first spot {seen[0]:.3f}, after a second one {seen[1]:.3f} and {seen[2]:.3f}')
+    print(f'SEAM worst error of the fill on gray skin, {levels} subdivisions: first spot {seen[0]:.3f}, after a second one {seen[1]:.3f} and {seen[2]:.3f}')
     check(max(seen) < .02 and wired == [True, False], 'A seam, a second spot and another active material must not matter')
+    skin.vertex_groups.new(name='Stain 3').add([0, 1, count, count + 1], 1, 'REPLACE')
+    try:
+        run('stray-color', ("'Base', 'Stain'", "'Another image', 'Stain 3'"))
+    except AssertionError as refused:
+        check('IMAGE must be one of' in str(refused), str(refused))
+    else:
+        check(False, 'An image the material does not use must be refused')
     for swap, words in ((('\'Stain\', 400', '\'Stain\', 400'), 'new painted group'), (("'Stain', 400", "'Nothing', 400"), 'new painted group')):
         try:
             run('stray-color', swap)
@@ -204,7 +215,8 @@ def stray():
                     strip.data.attributes.remove(strip.data.attributes[f'Stain {name}'])
             wire(source.outputs['Color'], shader.inputs['Base Color'])
     outside = abs(bake('again') - untouched)[(distance(pu, pv) > .16) & (x < size // 2)].max()
-    seam()
+    seam(0)
+    seam(3)
     healed, known = art[..., :3].copy(), ~spot    # the flat image grown inwards from its neighbors, as a 2D healing brush does
     while not known.all():
         total, count = np.zeros_like(healed), np.zeros(spot.shape)
@@ -414,23 +426,24 @@ def combination():
         check('Already done' in str(refused), str(refused))
     else:
         check(False, 'A second run would subtract the two keys again')
-    for third in (False, True):    # a key masked to one side; another key that was left on
+    for wrong in (None, 'other keys', 'Unmute'):    # a key masked to one side; another key left on; a muted key
         masked, points, *_ = face()
         block = masked.data.shape_keys.key_blocks
         masked.vertex_groups.new(name='half').add(np.flatnonzero(points[:, 0] < 0).tolist(), 1, 'REPLACE')
         block['open'].vertex_group = 'half'
         block['open'].value = block['pucker'].value = 1
         together = shown(masked)
-        if third:
+        if wrong == 'other keys':
             masked.shape_key_add(name='brow', from_mix=False).value = 1
+        block['open'].mute = wrong == 'Unmute'
         block['open_pucker'].data.foreach_set('co', together.ravel())
         block['open'].value = block['pucker'].value = 0
         try:
             run('combination-key')
         except AssertionError as refused:
-            check(third and 'other keys' in str(refused), str(refused))
+            check(wrong and wrong in str(refused), str(refused))
             continue
-        check(not third, 'A key left on must be refused')
+        check(not wrong, f'{wrong}: must be refused')
         block['open'].value = block['pucker'].value = 1
         check(abs(shown(masked) - together).max() < 1e-5, 'With a mask nothing may change when nothing was sculpted')
     obj, points, jaw, pucker, fix = face()
@@ -528,6 +541,14 @@ def carry():
         new.data.shape_keys.key_blocks['open'].data.foreach_get('co', flat)
         worst = np.linalg.norm(flat.reshape(-1, 3) - points - jaw(points, below), axis=1).max() * 1000
         check(worst < .1 and [m.type for m in new.modifiers] == [kind], f'{kind} on the new face: {worst:.2f} mm off')
+    new.modifiers.clear()
+    new.data.shape_keys.key_blocks['open'].value = 1
+    try:
+        run('carry-expressions')
+    except AssertionError as refused:
+        check('to 0' in str(refused), str(refused))
+    else:
+        check(False, 'A key left on would be copied into every new one')
     print(f'CARRY worst error in mm, jaw travels 12: lips in place {result[0][0]:.2f}, mouth line 0.6 mm too high: lower lip {result[1][1]:.1f}, '
           f'against a copy without the upper lip {result[2][1]:.2f}')
     check(result[0][0] < .1 and result[1][1] > 5 and result[2][1] < .5, 'Accurate in place, and the lip that lies on the wrong side stays behind')

@@ -667,5 +667,21 @@
     {"q": "Wie mache ich eine saubere Retopologie von einem Sculpt?", "accept": []},
     {"q": "the render of my scene is very noisy, what can I change", "accept": []},
     {"q": "Meine Shapekey-Werte lassen sich nicht animieren, warum?", "accept": []}
+  ],
+  "fresh_3_5": [
+    {"q": "part of the gold trim colour has leaked onto the white sleeve in the texture the generator made", "accept": ["stray-color"]},
+    {"q": "Am Ärmel klebt in der Textur ein Klecks Goldfarbe, der da nicht hingehört", "accept": ["stray-color"]},
+    {"q": "the character is undressed now but you can still see a ghost of the stockings on her legs", "accept": ["clothes-shadow"]},
+    {"q": "Nach dem Ausziehen sieht man an den Beinen noch einen Abdruck der Strümpfe", "accept": ["clothes-shadow"]},
+    {"q": "one edge of the hair strip has little bumps and notches, I want a clean curve without losing volume", "accept": ["jagged-outline"]},
+    {"q": "Die Kante der Haarsträhne hat lauter kleine Zacken und Dellen, wie bekomme ich eine saubere Linie?", "accept": ["jagged-outline"]},
+    {"q": "make a 3D boot that matches both my frontal sketch and my profile sketch", "accept": ["outline-loft"]},
+    {"q": "Aus Frontskizze und Profilskizze soll ein Stiefel entstehen, wie gehe ich vor?", "accept": ["outline-loft"]},
+    {"q": "jaw open and lips rounded are each correct, together the corner of the mouth collapses", "accept": ["combination-key"]},
+    {"q": "Kiefer auf und Lippen rund passen jeweils, aber kombiniert fällt der Mundwinkel in sich zusammen", "accept": ["combination-key"]},
+    {"q": "my remeshed face has no blendshapes, the old one has all of them, how do I move them across", "accept": ["carry-expressions"]},
+    {"q": "Das neu vernetzte Gesicht hat keine Blendshapes mehr, wie hole ich sie vom alten herüber?", "accept": ["carry-expressions"]},
+    {"q": "is there a way to measure whether the body clips through the dress while she sits", "accept": ["cover-check"]},
+    {"q": "Kann ich messen, ob der Körper beim Sitzen durch das Kleid sticht?", "accept": ["cover-check"]}
   ]
 }

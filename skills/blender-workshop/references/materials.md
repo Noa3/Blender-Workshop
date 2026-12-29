@@ -450,23 +450,23 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 <a name="stray-color"></a>
 ## Take a stray color out of a generated texture
 
-**Action:** Generators smear neighbors into each other: skin in the hair, metal on cloth. First show only the base color (*Solid ▸ Color ▸ Texture*). If the spot is missing there, it comes from the material, not from the image. Healing it on the flat image pulls in foreign colors at the border of a UV island. *Blur Attribute* fills from the clean surface around it; image and UVs stay.
+**Action:** Generators smear neighbors into each other: skin in the hair, metal on cloth. First show only the base color (*Solid ▸ Color ▸ Texture*). If the spot is missing there, it comes from the material. Healing the flat image pulls in foreign colors at UV borders. *Blur Attribute* fills from the clean surface around it; image and UVs stay.
 
 In *Weight Paint* mark the spot and one ring around it in the group `Stain`, weight 1, then run this in Object Mode. Every further spot needs a new group:
 
 ```python
 import bpy
-IMAGE, GROUP, ROUNDS = 'Base', 'Stain', 400   # color image; at least (vertices across the spot) squared
+IMAGE, GROUP, ROUNDS = 'Base', 'Stain', 400   # rounds: at least (vertices across the spot) squared
 ob = bpy.context.object
 assert ob.data.uv_layers and GROUP in ob.vertex_groups and GROUP not in ob.modifiers, 'Needs a UV map and a new painted group'
-assert bpy.data.images[IMAGE].size[0], 'The image file is missing'
 group = ob.vertex_groups[GROUP].index
 spot = {v.index for v in ob.data.vertices if any(g.group == group and g.weight > 0 for g in v.groups)}
 slots = {p.material_index for p in ob.data.polygons if spot.issuperset(p.vertices)}
 assert len(slots) == 1, 'Paint whole faces of one material'
 shader = ob.material_slots[slots.pop()].material.node_tree
 base = next(n for n in shader.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']
-assert base.is_linked, 'Base Color has no image'
+used = {n.image.name for n in shader.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.size[0]}
+assert base.is_linked and IMAGE in used, f'IMAGE must be one of {used}'
 tree = bpy.data.node_groups.new(GROUP, 'GeometryNodeTree')
 for way in ('INPUT', 'OUTPUT'):
     tree.interface.new_socket('Geometry', in_out=way, socket_type='NodeSocketGeometry')
@@ -492,6 +492,7 @@ named(GROUP + ' color', 'FLOAT_COLOR', pin(blur.outputs, 'Value'))
 named(GROUP + ' mask', 'FLOAT', named(GROUP, 'FLOAT'))
 link(chain[-1].outputs[0], add('NodeGroupOutput').inputs[0])
 ob.modifiers.new(GROUP, 'NODES').node_group = tree
+bpy.ops.object.modifier_move_to_index(modifier=GROUP, index=0)    # before Subdivision
 mix, color, where = map(shader.nodes.new, ['ShaderNodeMix'] + ['ShaderNodeAttribute'] * 2)
 mix.data_type, color.attribute_name, where.attribute_name = 'RGBA', GROUP + ' color', GROUP + ' mask'
 for a, b in ((where.outputs['Fac'], 0), (base.links[0].from_socket, 6), (color.outputs['Color'], 7)):
@@ -499,9 +500,9 @@ for a, b in ((where.outputs['Fac'], 0), (base.links[0].from_socket, 6), (color.o
 shader.links.new(mix.outputs[2], base)
 ```
 
-**Pass:** In *Material Preview* the spot is gone and the gradient runs through. *Solid* still shows the old image.
+**Pass:** In *Material Preview* the spot is gone. *Solid* still shows the old image.
 
-**If it fails:** A shadow of the spot stays → more rounds, or paint one ring more. Strands inside the spot are gone → keep it small, or paint them again. For a GLB bake it first: *Diffuse*, only *Color*, *Metallic* 0, into a new image.
+**If it fails:** A shadow of the spot stays → more rounds, or paint one ring more. Strands inside the spot are gone → paint them again. For a GLB bake it first: *Diffuse*, only *Color*, *Metallic* 0, into a new image.
 
 <a name="clothes-shadow"></a>
 ## The shadow of removed clothes stays on the skin

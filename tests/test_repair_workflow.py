@@ -47,10 +47,11 @@ class LookupTest(unittest.TestCase):
                     self.assertEqual(opened, topic)
 
     def test_questions_of_the_reviewer(self):
-        rows = json.loads((REPO / 'docs/evidence/lookup-questions.json').read_text(encoding='utf-8'))['review_3_5']
+        asked = json.loads((REPO / 'docs/evidence/lookup-questions.json').read_text(encoding='utf-8'))
+        rows = asked['review_3_5'] + asked['fresh_3_5']
         found = replay['answers'](SKILL, [row['q'] for row in rows])
         named = [(row, opened, opened or (near or [None])[0]) for row, (opened, near) in zip(rows, found) if row['accept']]
-        self.assertGreaterEqual(sum(first in row['accept'] for row, _, first in named), 27)
+        self.assertGreaterEqual(sum(first in row['accept'] for row, _, first in named), 41)
         self.assertFalse([row['q'] for row, opened, _ in named if opened and opened not in row['accept']])
         self.assertFalse([row['q'] for row, (opened, _) in zip(rows, found) if not row['accept'] and opened in TOPICS])
 
@@ -125,6 +126,26 @@ tube('Jacket', lambda a, z: .05, .15)
 baked = tube('Baked', lambda a, z: .053, .1); wall = baked.modifiers.new('s', 'SOLIDIFY'); wall.thickness = .002
 bpy.context.view_layer.update()
 baked.data = bpy.data.meshes.new_from_object(baked.evaluated_get(bpy.context.evaluated_depsgraph_get())); baked.modifiers.clear()
+def join(name, parts):
+    for obj in bpy.context.selected_objects: obj.select_set(False)
+    for obj in parts: obj.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); parts[0].name = name
+def closed(name, radius, half, x, z=0):
+    obj = tube(name, lambda a, z: radius, half, 24, 8); obj.location = (x, 0, z)
+    mesh = obj.data; n = len(mesh.vertices); points = [v.co[:] for v in mesh.vertices]; faces = [tuple(p.vertices) for p in mesh.polygons]
+    whole = bpy.data.meshes.new(name); whole.from_pydata(points, [], faces + [tuple(range(24))[::-1], tuple(range(n - 24, n))]); obj.data = whole
+    return obj
+band = tube('Band', lambda a, z: .053, .03); band.modifiers.new('s', 'SOLIDIFY').thickness = .002
+bpy.context.view_layer.update()
+band.data = bpy.data.meshes.new_from_object(band.evaluated_get(bpy.context.evaluated_depsgraph_get())); band.modifiers.clear()
+join('Mixed', [tube('Liner', lambda a, z: .047, .1), band])
+for name, weight, invert, factor in (('Inverted', 0, True, 0), ('Factor', 0, False, 1), ('Half', .5, False, 0)):    # outer side at 50.5, 50.5 and 49.5 mm
+    obj = tube(name, lambda a, z: .0485, .1); obj.vertex_groups.new(name='w').add(range(len(obj.data.vertices)), weight, 'REPLACE')
+    m = obj.modifiers.new('s', 'SOLIDIFY'); m.thickness, m.offset, m.vertex_group, m.invert_vertex_group, m.thickness_vertex_group = .002, 1, 'w', invert, factor
+join('Hand', [closed('Palm', .12, .6, 5, .8)] + [closed('Finger', .008, .04, 5 + .02 * i) for i in range(4)])
+for i in range(4): tube('Sheath%d' % i, lambda a, z: .009, .03, 24, 8).location.x = 5 + .02 * i
+join('Glove', [bpy.data.objects['Sheath%d' % i] for i in range(4)])
+tube('Ring', lambda a, z: .0085, .005, 24, 2).location.x = 5
 box = bpy.data.collections.new('Outfit'); hidden = tube('Instanced', lambda a, z: .052, .1)
 bpy.context.collection.objects.unlink(hidden); box.objects.link(hidden)
 hidden.driver_add('location', 0).driver.expression = '__import__("math").sin(1) * 0'
@@ -223,7 +244,28 @@ class LayersTest(unittest.TestCase):
     def test_baked_thickness_is_never_called_fine(self):
         run = cli('layers', self.scene, 'Baked', 'Jacket')
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
-        self.assertIn('two walls', run.stdout)
+        self.assertIn('second wall', run.stdout)
+
+    def test_a_small_piece_with_baked_thickness_is_named_with_its_place(self):
+        row, = self.layers('Mixed', 'Jacket', code=1)
+        self.assertEqual(row['through'], 0)
+        self.assertGreater(row['hidden'], .05)
+        self.assertAlmostEqual(row['wall'][0], .002, delta=.0002)
+        self.assertLess(abs(row['wall'][3]), .031)
+
+    def test_solidify_weights_count_as_blender_counts_them(self):
+        for part, code, depth in (('Inverted', 1, .0005), ('Factor', 1, .0005), ('Half', 0, .0005)):
+            with self.subTest(part=part):
+                row, = self.layers(part, 'Jacket', code=code)
+                self.assertAlmostEqual(row['deepest'] if code else row['gap'], depth, delta=.0001)
+
+    def test_fingers_are_not_taken_for_a_lining(self):
+        row, = self.layers('Hand', 'Glove')
+        self.assertEqual((row['through'], row['hidden']), (0, 0))
+        run = cli('layers', self.scene, 'Hand', 'Ring')    # through the next finger the ring lies behind a second wall
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn('a finger beside a ring', run.stdout)
+        self.assertNotIn('THROUGH', run.stdout)
 
     def test_frames_outside_the_scene_are_named(self):
         run = cli('layers', self.scene, 'Arm', 'Good', '--frames', -5, 99999)
