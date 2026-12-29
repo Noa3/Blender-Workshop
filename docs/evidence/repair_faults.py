@@ -15,20 +15,26 @@ REFERENCES = REPO / 'skills/blender-workshop/references'
 
 # name: (check, chapter, printed code, faulty code)
 FAULTS = {
-    'blur without the mask': ('stray', 'materials', "link(pin(stain.outputs, 'Attribute'), blur.inputs['Weight'])\n", ''),
-    'clean color everywhere': ('stray', 'materials', "wire(where.outputs['Fac'], mix.inputs[0]); ", 'mix.inputs[0].default_value = 1; '),
-    'colors swapped': ('stray', 'materials', "wire(before, mix.inputs[6]); wire(color.outputs['Color'], mix.inputs[7])",
-                       "wire(before, mix.inputs[7]); wire(color.outputs['Color'], mix.inputs[6])"),
+    'blur without the mask': ('stray', 'materials', "link(named(GROUP, 'FLOAT'), blur.inputs['Weight'])\n", ''),
+    'clean color everywhere': ('stray', 'materials', "((where.outputs['Fac'], 0), ", '('),
+    'colors swapped': ('stray', 'materials', "(base.links[0].from_socket, 6), (color.outputs['Color'], 7)", "(base.links[0].from_socket, 7), (color.outputs['Color'], 6)"),
+    'color read per vertex, not per corner': ('stray', 'materials', "image.outputs['Color'], 'CORNER')", "image.outputs['Color'], 'POINT')"),
+    'active material instead of the painted one': ('stray', 'materials', 'ob.material_slots[slots.pop()].material', 'ob.active_material'),
+    'same names for every spot': ('stray', 'materials', "GROUP + ' mask', 'FLOAT', named", "'Clean mask', 'FLOAT', named"),
     'depth not removed from the chord': ('jagged', 'modeling', 'chord -= chord @ view * view\n', ''),
     'world direction written as local': ('jagged', 'modeling', 'world.inverted() @ Vector(side * step)', 'Vector(side * step)'),
     'curve through the dents': ('jagged', 'modeling', 'sound = [0, 1, -2, -1]', 'sound = list(range(len(chain)))'),
+    'second repair allowed': ('jagged', 'modeling', "for k in old if k.name.startswith('Outline')", 'for k in ()'),
     'no limit': ('jagged', 'modeling', "assert abs(move).max() <= LIMIT, f'Needs {abs(move).max():.4f}: check the selection before you raise LIMIT'\n", ''),
     'side view turned around': ('loft', 'modeling', '(low + high) / 2 - width / 2', 'width / 2 - (low + high) / 2'),
     'half width doubled': ('loft', 'modeling', '(high - low) / 2 * scale', '(high - low) * scale'),
-    'neutral shape counted once': ('combination', 'figure-workflows', '+ 2 * read(keys.reference_key)', '+ read(keys.reference_key)'),
+    'neutral shape not removed': ('combination', 'figure-workflows', '(read(key) - read(key.relative_key))', 'read(key)'),
+    'mask of a key ignored': ('combination', 'figure-workflows', ' * np.repeat(mask, 3)', ''),
+    'other keys left on': ('combination', 'figure-workflows', "assert not any(k.value for k in block[1:] if k.name not in (A, B, BOTH)), 'Set the other keys to 0 and make the third key again'\n", ''),
     'second run allowed': ('combination', 'figure-workflows', "assert all(d.data_path != path for d in old), 'Already done: this key has a driver'\n", ''),
     'correction on too early': ('combination', 'figure-workflows', "driver.expression = 'a * b'", "driver.expression = 'max(a, b)'"),
     'expressions pile up': ('carry', 'figure-workflows', '    key.value = 0\nnew.modifiers', '    pass\nnew.modifiers'),
+    'bound after Mirror or Subdivision': ('carry', 'figure-workflows', "bpy.ops.object.modifier_move_to_index(modifier='Carry', index=0)", 'pass'),
     'binding left behind': ('carry', 'figure-workflows', 'new.modifiers.remove(carry)\n', ''),
 }
 

@@ -168,3 +168,7 @@ The draft failed because its new phrases were too general; a listed phrase opens
 Suggestions use BM25 over names, listed phrases and section text. A score floor of 5 kept every correct suggestion. Requiring half of the words lost correct answers, and a German–English glossary found two topics fewer over 102 questions; neither was kept. Requiring one shared word with the topic's name or phrases removed five of 60 suggestions on general questions and one of five on unrelated ones. It also put one more accepted topic first and one more among three. No question comes from a user. This is not a user study.
 
 A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.
+
+## 3.5.0 — repair, expressions and layers
+
+28 questions on the seven new topics and 8 on neighbors, written by a reviewer before reading them (`review_3_5`). The draft put the right topic first for 12 and opened a wrong section for 7; the wrong ones were older topics that also opened before. After adding the missing phrases: 27 and 0. The second number is measured on known questions. All phrases listed on `main` before still open the same topic.

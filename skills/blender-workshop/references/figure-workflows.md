@@ -5,7 +5,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - People and clothing: [start here](#human-production) · [fit](#human-reference-fit) · [patterns](#garment-patterns) · [review](#character-review)
 - Avatar from drawings: [head](#avatar-build) · [mouth turn](#avatar-turn) · [hair](#avatar-hair) · [acting](#avatar-acting)
 - Measure and check: [read coordinates](#avatar-grid) · [drawn turn angle](#drawn-turn-angle) · [surface in motion](#pose-strain) · [resize a rig](#rig-resize) · [face capture](#face-capture)
-- Bodies and helpers: [parametric body](#parametric-body) · [girth](#tape-girth) · [twist bones](#twist-bones) · [blink and expression](#blink-mix) · [two expressions that fold](#combination-key) · [expressions on a new mesh](#carry-expressions) · [skin under clothes](#layer-check)
+- Bodies and helpers: [parametric body](#parametric-body) · [girth](#tape-girth) · [twist bones](#twist-bones) · [blink and expression](#blink-mix) · [two expressions that fold](#combination-key) · [expressions on a new mesh](#carry-expressions) · [skin under clothes](#cover-check)
 - [Functional anatomy: build the adult figure from the support up](#chapter-human-anatomy)
 - [Characters: build the person before the costume](#chapter-character-contact)
 - [Adult figure studies: stage contact, then add the effects](#chapter-adult-figure-staging)
@@ -160,7 +160,7 @@ If only the side view is wrong, move points along the line of sight of the front
 <a name="garment-layers"></a>
 ## Fit the stack in wear order
 
-**Action:** Declare layer order per region, including tuck boundaries. Fit the base, settle the shirt, then fit the jacket against the evaluated inner surface. For a one-way solve, freeze or bake the inner motion as a collider. Budget collision gaps and final visible thickness separately. Keep coverage masks reversible per outfit. A ray through a frill can cross cloth, air and cloth: add up the pieces between entry and exit, not first to last. Check the finished stack with `layers` (`layer-check`).
+**Action:** Declare layer order per region, including tuck boundaries. Fit the base, settle the shirt, then fit the jacket against the evaluated inner surface. For a one-way solve, freeze or bake the inner motion as a collider. Budget collision gaps and final visible thickness separately. Keep coverage masks reversible per outfit. A ray through a frill can cross cloth, air and cloth: add up the pieces between entry and exit, not first to last. Check the finished stack with `layers` (`cover-check`).
 
 **Pass:** Reach, sit, swap the shirt and switch back. Neck, cuff and waistband stay ordered; removing the jacket reveals intact fabric. Loading the same outfit in another order gives the same result.
 
@@ -567,7 +567,7 @@ For projected iris travel d along one axis, start at `asin(d/R)` radians from ne
 
 The probe detaches this shape-key datablock's animation and drivers in a disposable process. It zeros relative keys, samples evaluated vertices in the current view layer at 0, ¼, ½, ¾ and 1 per key, then checks neutral again. Use stable vertex order and a fixed pose. Exit 1 flags missing, muted, clamped, changing-count or non-moving channels (threshold 1e-7 Blender units). Exit 2 means the probe could not complete. The 52-name profile is not a requirement for all rigs; bone-driven or corrective-only controls need separate tests.
 
-**Pass:** Also inspect a sheet with the original drivers active. Check anatomical sides, which regions moved and which stayed fixed. Exercise smile × jaw, squint × brow and blink × gaze at partial as well as full weights on each face variant. Compare teeth and tongue to the lips. Test a phrase over an emotion; neither layer should double the jaw motion. Two keys that only fold together need a third one (`combination-key`).
+**Pass:** Also inspect a sheet with the original drivers active. Check anatomical sides, which regions moved and which stayed fixed. Exercise smile × jaw, squint × brow and blink × gaze at partial as well as full weights on each face variant. Compare teeth and tongue to the lips. Test a phrase over an emotion; neither layer should double the jaw motion. Two keys that only fold together need a third one (`combination-key`). In a script set the value yourself: `shape_key_add` started keys at 0 in Blender 4.5, but at 1 in 5.2 and 5.3.
 
 **If it fails:** Check masks and key basis before repainting. Compare the zeroed result with the pinned base. Never overwrite a changed body with an old Basis. Identical displacements can still be mislabeled; a moving vertex proves neither meaning nor tracking.
 
@@ -580,7 +580,7 @@ Fit inner layers first. Inspect the evaluated outer garment before anchoring jew
 
 **Pass:** The long shot matches the intended stance, negative spaces and hem. In close-up each layer terminates cleanly, buttons and chains stay seated and no unexpected skin flashes through folds. Repeat after changing the rest pose or weights.
 
-**If it fails:** Compare neutral first. A neutral failure points to construction or a stale base. A pose-only failure suggests weights, thickness or a missing corrective. A vertex-only clearance test can miss crossing faces; `layers` finds them (`layer-check`). Examine rendered edges and intermediate frames. Do not hide a wrong silhouette by deleting skin.
+**If it fails:** Compare neutral first. A neutral failure points to construction or a stale base. A pose-only failure suggests weights, thickness or a missing corrective. A vertex-only clearance test can miss crossing faces; `layers` finds them (`cover-check`). Examine rendered edges and intermediate frames. Do not hide a wrong silhouette by deleting skin.
 
 <a name="avatar-springs"></a>
 ## Keep long hair separate from a coat in motion
@@ -647,7 +647,7 @@ Render every lock in its own color and the scalp gray, from front, side, top and
 
 **Action:** Rank the layers, for example skin < shirt < vest < coat. Cast parallel rays from eight directions at the evaluated meshes. An inner layer counts as coming through when it is hit first and an outer one follows within 6 mm. Repeat in the drawn pose and, once the springs have settled, looking aside, nodding, leaning and with raised arms.
 
-Then push one layer out by 12 mm on purpose and run the same count.
+Then push one layer out by 12 mm on purpose and run the same count. For one inner part under its covers the command `layers` does the comparison (`cover-check`); this recipe also ranks several layers and looks from outside.
 
 **Pass:** The planted fault is found; the real figure stays under a limit set beforehand. Report rays, share and mean position, and open that spot in a render. For scale: 631 hits for a planted vest, at most 2 of about 39,600 rays on the finished figure.
 
@@ -947,23 +947,29 @@ VRM 1.0 goes the other way: `overrideBlink` set to `blend` weakens the blink by 
 
 **Action:** Jaw open is good, pucker is good, both together crease the corner of the mouth. Leave the two keys alone and add a third one that acts only when both are on.
 
-1. Set both keys to 1. In the menu beside the list choose *New Shape from Mix*, call it `open_pucker`, set the two back to 0 and the new one to 1. Sculpt the mouth as it should look.
+1. Set both keys to 1 and **all others to 0**. In the menu beside the list choose *New Shape from Mix*, call it `open_pucker`, set the two back to 0 and the new one to 1. Sculpt the mouth as it should look.
 2. The new key now holds the whole face. Added to the other two it doubles them: 156 mm beside the target in our test, whose keys move 120 and 100 mm. Run this once; it keeps only the difference and lets it fade in with both:
 
 ```python
 import bpy
 import numpy as np
 A, B, BOTH = 'open', 'pucker', 'open_pucker'
-keys = bpy.context.object.data.shape_keys
+ob = bpy.context.object
+keys = ob.data.shape_keys
 block = keys.key_blocks
 def read(key):
     flat = np.empty(len(key.data) * 3, 'f')
     key.data.foreach_get('co', flat)
     return flat
+def motion(key):    # what the key really adds, with its mask
+    group = ob.vertex_groups.find(key.vertex_group)
+    mask = [next((g.weight for g in v.groups if g.group == group), 0) if group >= 0 else 1 for v in ob.data.vertices]
+    return (read(key) - read(key.relative_key)) * np.repeat(mask, 3)
+assert not any(k.value for k in block[1:] if k.name not in (A, B, BOTH)), 'Set the other keys to 0 and make the third key again'
 old = keys.animation_data.drivers if keys.animation_data else ()
 path = block[BOTH].path_from_id('value')
 assert all(d.data_path != path for d in old), 'Already done: this key has a driver'
-block[BOTH].data.foreach_set('co', read(block[BOTH]) - read(block[A]) - read(block[B]) + 2 * read(keys.reference_key))
+block[BOTH].data.foreach_set('co', (read(block[BOTH]) - motion(block[A]) - motion(block[B])).astype('f'))
 driver = block[BOTH].driver_add('value').driver
 for letter, name in (('a', A), ('b', B)):
     value = driver.variables.new()
@@ -971,7 +977,7 @@ for letter, name in (('a', A), ('b', B)):
     target.id_type, target.id = 'KEY', keys
     target.data_path = block[name].path_from_id('value')
 driver.expression = 'a * b'
-bpy.context.object.data.update()
+ob.data.update()
 ```
 
 **Pass:** With one key alone nothing changes. With both at 1 you see exactly what you sculpted. At 0.5 and 0.5 a quarter of the correction is on, without a jump on the way.
@@ -981,11 +987,12 @@ bpy.context.object.data.update()
 <a name="carry-expressions"></a>
 ## Carry the expressions over to a new mesh
 
-**Action:** After a retopology the shape keys are gone. *Data Transfer* does not know them, *Surface Deform* does. Put both faces in the same place with the same neutral look, armatures in rest position. Take a copy of the old face, so that its drivers can go:
+**Action:** After a retopology the shape keys are gone. *Data Transfer* does not know them, *Surface Deform* does. Put both faces in the same place with the same neutral look, armatures in rest position. Take a full copy of the old face (Shift+D, not the linked Alt+D), so that its drivers can go:
 
 ```python
 import bpy
 old, new = bpy.data.objects['Old face copy'], bpy.data.objects['New face']
+assert old.data.users == 1, 'Linked copy: the original would lose its drivers'
 keys = old.data.shape_keys
 keys.animation_data_clear()
 for key in keys.key_blocks:
@@ -993,6 +1000,7 @@ for key in keys.key_blocks:
 bpy.context.view_layer.objects.active = new
 carry = new.modifiers.new('Carry', 'SURFACE_DEFORM')
 carry.target = old
+bpy.ops.object.modifier_move_to_index(modifier='Carry', index=0)    # before Mirror, Subdivision and Armature
 bpy.context.view_layer.update()
 bpy.ops.object.surfacedeform_bind(modifier='Carry')
 assert carry.is_bound, 'Not bound: look for edges with three faces in the old mesh (intake)'
@@ -1004,6 +1012,8 @@ for key in keys.key_blocks[1:]:
     new.data.shape_keys.key_blocks[-1].name = key.name
     key.value = 0
 new.modifiers.remove(carry)
+basis, *all_keys = new.data.shape_keys.key_blocks
+assert any((a.co - b.co).length > 1e-6 for key in all_keys for a, b in zip(key.data, basis.data)), 'Nothing arrived'
 ```
 
 **Lips and lids decide.** Each vertex follows the nearest old face. A vertex of the lower lip that lies closer to the old upper lip stays up when the mouth opens. In our test a new mesh with its lips in place was within 0.1 mm; with the line between the lips 0.6 mm too high the lower lip stayed where it was, 12 mm off. So first compare the two mouth lines from the front. If they cannot meet, run it twice, against a copy of the old face without upper and one without lower lip, and join the halves by vertex group.
@@ -1012,7 +1022,7 @@ new.modifiers.remove(carry)
 
 **If it fails:** One lip or lid stays behind → see above. Teeth, lashes or brows do not follow → bind them the same way, each on its own. Corrections with a driver need it again (`combination-key`). Weights are a separate step: *Data Transfer ▸ Vertex Groups ▸ Nearest Face Interpolated*, then `pose-strain`.
 
-<a name="layer-check"></a>
+<a name="cover-check"></a>
 ## Does the skin stay under the clothes?
 
 **Action:** Run `python3 scripts/workshop.py layers game.blend Body Shirt Jacket --frames 1 8 16`: first the inner part, then everything that lies over it, by exact name of object or material. Also for .glb, .fbx and .obj. It samples 20,000 points of the inner part near the cover and looks outwards and inwards along the surface:
@@ -1020,6 +1030,7 @@ new.modifiers.remove(carry)
 - **covered:** the cover lies in front. *Thinnest gap* tells how much room is left for motion and for a lighter version.
 - **THROUGH:** the cover lies behind the surface. You get depth and places; fly there and look.
 - **exactly the same place:** both surfaces share one position and will flicker.
+- **two walls:** cloth that already has thickness hides its own faults, so `layers` compares only the outer side of a *Solidify*. If the thickness is baked in, as in every GLB, it says so instead of printing OK.
 - **bare:** no cover near. Normal for hands and face. For a scalp under hair it is the gap you are looking for.
 
 Use it for skin under clothes, scalp under hair, a gem under its thin trim. Check the poses that strain the cloth: arms up, sitting, a wide step. After *Decimate* run it again on the light version: straight chords cut into round forms. A sleeve 2 mm above an arm 10 cm thick still cleared it with 12 sides; with 11 the skin came through.

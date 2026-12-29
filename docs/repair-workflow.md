@@ -12,12 +12,12 @@ From `skills/blender-workshop`:
 - **Two drawings, no volume yet.** `section outline-loft`
 - **Open mouth and pucker fold together.** `section combination-key`
 - **New topology, expressions lost.** `section carry-expressions`
-- **Does skin come through the clothes, in this pose or after reducing?** `python3 scripts/workshop.py layers game.blend Body Shirt Jacket --frames 1 8 16`, explained in `section layer-check`
+- **Does skin come through the clothes, in this pose or after reducing?** `python3 scripts/workshop.py layers game.blend Body Shirt Jacket --frames 1 8 16`, explained in `section cover-check`
 - **Does the render follow the drawing?** `python3 scripts/workshop.py fit fit.json --overlay over.png --images front.png render.png`
 
 ## What was measured
 
-The script extracts the code printed in the sections and runs it. All rows gave the same numbers on Blender 4.5.18 LTS, 5.2.6 LTS and 5.3.1. Run it from the root of the repository:
+The script extracts the code printed in the sections and runs it. The rows agree on Blender 4.5.18 LTS, 5.2.6 LTS and 5.3.1; only the unchanged pixels of the first row differ by 0.004 in 4.5 and 5.2, which is rounding. Run it from the root of the repository:
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P docs/evidence/repair_checks.py
@@ -26,17 +26,24 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P docs/evi
 | Question | Observation | Limit |
 |---|---|---|
 | Does the fill reach the true color? | Worst error on a spot over a known gradient 0.39, after 400 rounds 0.014, after 10 rounds still 0.33. Filled in from the neighbors on the flat image it was 0.53, because the island beside it is red. Pixels away from the spot did not change. | A smooth gradient; strands inside the spot are lost. |
+| Does a UV seam through the spot matter? | Gray skin, the seam in the middle of the spot, blue around the islands: error 0.002, also after a second spot. An earlier draft read the image once per vertex and pulled the blue in. | Flat gray. |
 | Which switch takes clothes out of an occlusion bake? | Leg under a sock: 0.00 with the eye or the monitor icon off, 1.00 with the camera icon off. | Cycles on the CPU. |
 | Is a curve better than smoothing? | Dents of 2.5 mm on an arc of 12 cm: *Smooth Vertices* 20 times leaves the line 7.3 mm off, the curve 0.02 mm. Over 56° of the arc the curve itself is 1.2 mm off. | One open edge, four sound vertices. |
 | Rings or a block cut from two outlines? | Volume against the true body: round arm 1.00 and 1.27, boxy torso 0.89 and 1.13. | Convex sections, 64 sides. |
 | Does the third key add up? | Exact at both ends, a quarter at half and half. The sculpted pose without the subtraction is 156 mm off on a test face whose keys move 120 and 100 mm. The GLB carries the weight 0.25 in the middle. | Default export with sampling. |
 | Do expressions survive a new topology? | Jaw travel 12 mm: 0.06 mm off with the lips in place. Mouth line 0.6 mm too high: the lower lip stays behind by 12.4 mm. Bound to a copy without the upper lip: 0.03 mm. | A curved patch with a slit, not a finished face. |
 
-`python3 docs/evidence/repair_faults.py` breaks the printed code in 14 places, one at a time, and expects a check to fail for each.
+`python3 docs/evidence/repair_faults.py` breaks the printed code in 21 places, one at a time, and expects a check to fail for each.
 
 `tests/test_repair_workflow.py` checks `layers` on tubes with a known dent, gap, slip and side count, and `--overlay` on a square with known corners. It also shows that a frill stays on its hem with *Array* before *Curve* and leaves it the other way round.
 
-On the cast of a real game, rest pose, `layers` with skin under wool and linen passed 15 of 20 figures. In the other five it named places at both ears, 8 to 15 mm deep. Three were looked at: each place lies in the crumpled cloth of the cap, and on one an ear shows through a hole. Whether the other two show skin from another side was not checked. A player figure ran and sat through six frames each without a finding.
+## Seen once, not reproducible here
+
+The game and its figures are private, so nobody can repeat this from the repository. On its cast, rest pose, `layers` with skin under wool and linen passed 15 of 20 figures. In the other five it named places at both ears, 8 to 15 mm deep. Three were looked at: each place lies in the crumpled cloth of the cap, and on one an ear shows through a hole. Whether the other two show skin from another side was not checked. A player figure ran and sat through six frames each without a finding.
+
+## What an independent review changed
+
+A second agent tried to break the first draft in scenes of its own. It found results that were wrong without a message: `layers` called a shirt with a *Solidify* fine although it came through the jacket; `carry-expressions` wrote empty keys below *Mirror* or *Subdivision*; `combination-key` ignored masked keys; `stray-color` pulled foreign colors in at UV seams. Each case is now a check or a test. It also wrote 28 questions before reading the topics. The draft answered 12 with the right topic first, the release 27, but by then the missing phrases had been added; expect new wordings to do worse than 27.
 
 ## Not run
 

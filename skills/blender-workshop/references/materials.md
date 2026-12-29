@@ -450,47 +450,58 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 <a name="stray-color"></a>
 ## Take a stray color out of a generated texture
 
-**Action:** Generators smear neighbors into each other: skin in the hair, metal on cloth. First show only the base color (*Solid ▸ Color ▸ Texture*). If the spot is missing there, it comes from the material, not from the image. Do not heal it on the flat image: at the border of a UV island that pulls in the color of a foreign part. *Blur Attribute* fills from the clean surface around it and changes neither image nor UVs.
+**Action:** Generators smear neighbors into each other: skin in the hair, metal on cloth. First show only the base color (*Solid ▸ Color ▸ Texture*). If the spot is missing there, it comes from the material, not from the image. Healing it on the flat image pulls in foreign colors at the border of a UV island. *Blur Attribute* fills from the clean surface around it; image and UVs stay.
 
-In *Weight Paint* mark the spot and one ring of vertices around it in the group `Stain`, weight 1, then run this in Object Mode:
+In *Weight Paint* mark the spot and one ring around it in the group `Stain`, weight 1, then run this in Object Mode. Every further spot needs a new group:
 
 ```python
 import bpy
-IMAGE, ROUNDS = 'Base', 400        # name of the color image; at least (vertices across the spot) squared
-ob, mat = bpy.context.object, bpy.context.object.active_material
-tree = bpy.data.node_groups.new('Clean color', 'GeometryNodeTree')
+IMAGE, GROUP, ROUNDS = 'Base', 'Stain', 400   # color image; at least (vertices across the spot) squared
+ob = bpy.context.object
+assert ob.data.uv_layers and GROUP in ob.vertex_groups and GROUP not in ob.modifiers, 'Needs a UV map and a new painted group'
+assert bpy.data.images[IMAGE].size[0], 'The image file is missing'
+group = ob.vertex_groups[GROUP].index
+spot = {v.index for v in ob.data.vertices if any(g.group == group and g.weight > 0 for g in v.groups)}
+slots = {p.material_index for p in ob.data.polygons if spot.issuperset(p.vertices)}
+assert len(slots) == 1, 'Paint whole faces of one material'
+shader = ob.material_slots[slots.pop()].material.node_tree
+base = next(n for n in shader.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']
+assert base.is_linked, 'Base Color has no image'
+tree = bpy.data.node_groups.new(GROUP, 'GeometryNodeTree')
 for way in ('INPUT', 'OUTPUT'):
     tree.interface.new_socket('Geometry', in_out=way, socket_type='NodeSocketGeometry')
-add, link = lambda kind: tree.nodes.new(kind), tree.links.new
-start, end, image, blur = map(add, ('NodeGroupInput', 'NodeGroupOutput', 'GeometryNodeImageTexture', 'GeometryNodeBlurAttribute'))
-uv, stain = (add('GeometryNodeInputNamedAttribute') for _ in range(2))
-clean, mask = (add('GeometryNodeStoreNamedAttribute') for _ in range(2))
 def pin(sockets, name): return next(s for s in sockets if s.name == name and s.enabled)
+def named(name, kind, source=None, domain='POINT'):    # read an attribute, or store one
+    node = add('GeometryNodeStoreNamedAttribute' if source else 'GeometryNodeInputNamedAttribute')
+    node.data_type, node.inputs['Name'].default_value = kind, name
+    if not source:
+        return pin(node.outputs, 'Attribute')
+    node.domain = domain
+    link(source, pin(node.inputs, 'Value')); link(chain[-1].outputs[0], node.inputs['Geometry'])
+    chain.append(node)
+add, link = tree.nodes.new, tree.links.new
+chain = [add('NodeGroupInput')]
+image, blur = add('GeometryNodeImageTexture'), add('GeometryNodeBlurAttribute')
 image.inputs['Image'].default_value = bpy.data.images[IMAGE]
-uv.data_type, blur.data_type, clean.data_type = 'FLOAT_VECTOR', 'FLOAT_COLOR', 'FLOAT_COLOR'
-for node, name in ((uv, ob.data.uv_layers.active.name), (stain, 'Stain'), (clean, 'Clean'), (mask, 'Clean mask')):
-    node.inputs['Name'].default_value = name
-blur.inputs['Iterations'].default_value = ROUNDS
-link(pin(uv.outputs, 'Attribute'), image.inputs['Vector'])
-link(image.outputs['Color'], pin(blur.inputs, 'Value'))
-link(pin(stain.outputs, 'Attribute'), blur.inputs['Weight'])
-link(pin(blur.outputs, 'Value'), pin(clean.inputs, 'Value'))
-link(pin(stain.outputs, 'Attribute'), pin(mask.inputs, 'Value'))
-for a, b in ((start, clean), (clean, mask), (mask, end)):
-    link(a.outputs[0], pin(b.inputs, 'Geometry'))
-ob.modifiers.new('Clean color', 'NODES').node_group = tree
-nodes, wire = mat.node_tree.nodes, mat.node_tree.links.new
-base = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']
-mix, color, where = nodes.new('ShaderNodeMix'), nodes.new('ShaderNodeAttribute'), nodes.new('ShaderNodeAttribute')
-mix.data_type, color.attribute_name, where.attribute_name = 'RGBA', 'Clean', 'Clean mask'
-before = base.links[0].from_socket
-wire(where.outputs['Fac'], mix.inputs[0]); wire(before, mix.inputs[6]); wire(color.outputs['Color'], mix.inputs[7])
-wire(mix.outputs[2], base)
+link(named(ob.data.uv_layers.active.name, 'FLOAT_VECTOR'), image.inputs['Vector'])
+named(GROUP + ' raw', 'FLOAT_COLOR', image.outputs['Color'], 'CORNER')    # per corner: seams stay clean
+blur.data_type, blur.inputs['Iterations'].default_value = 'FLOAT_COLOR', ROUNDS
+link(named(GROUP + ' raw', 'FLOAT_COLOR'), pin(blur.inputs, 'Value'))
+link(named(GROUP, 'FLOAT'), blur.inputs['Weight'])
+named(GROUP + ' color', 'FLOAT_COLOR', pin(blur.outputs, 'Value'))
+named(GROUP + ' mask', 'FLOAT', named(GROUP, 'FLOAT'))
+link(chain[-1].outputs[0], add('NodeGroupOutput').inputs[0])
+ob.modifiers.new(GROUP, 'NODES').node_group = tree
+mix, color, where = map(shader.nodes.new, ['ShaderNodeMix'] + ['ShaderNodeAttribute'] * 2)
+mix.data_type, color.attribute_name, where.attribute_name = 'RGBA', GROUP + ' color', GROUP + ' mask'
+for a, b in ((where.outputs['Fac'], 0), (base.links[0].from_socket, 6), (color.outputs['Color'], 7)):
+    shader.links.new(a, mix.inputs[b])
+shader.links.new(mix.outputs[2], base)
 ```
 
-**Pass:** The spot is gone, the gradient runs through. Muting the modifier brings the old color back.
+**Pass:** In *Material Preview* the spot is gone and the gradient runs through. *Solid* still shows the old image.
 
-**If it fails:** A shadow of the spot stays → more rounds, or paint one ring more. Strands inside the spot are gone → keep it small, or paint them again. For a GLB bake it first: *Bake ▸ Diffuse*, only *Color*, *Metallic* at 0, into a new image.
+**If it fails:** A shadow of the spot stays → more rounds, or paint one ring more. Strands inside the spot are gone → keep it small, or paint them again. For a GLB bake it first: *Diffuse*, only *Color*, *Metallic* 0, into a new image.
 
 <a name="clothes-shadow"></a>
 ## The shadow of removed clothes stays on the skin

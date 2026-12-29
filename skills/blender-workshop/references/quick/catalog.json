@@ -1514,49 +1514,49 @@
   "stray-color": {
     "route": "material", "anchor": "stray-color", "diagnostic": true,
     "terms": ["stray color", "stray colour", "color stain", "color stains", "colour stains", "color bleeds into the hair", "skin color in the hair", "farbflecken", "farbfleck", "falsche farbe in der textur"],
-    "symptoms": ["skin color bleeds hair", "color bleeds texture part", "hautfarbe haaren textur", "spot wrong color generated", "generated texture dirty", "ki textur flecken", "wrong color patch texture", "wrong colored patch texture", "hautfarbener fleck"],
+    "symptoms": ["skin color bleeds hair", "color bleeds texture part", "hautfarbe haaren textur", "spot wrong color generated", "generated texture dirty", "ki textur flecken", "wrong color patch texture", "wrong colored patch texture", "hautfarbener fleck", "hair color neck texture", "painted hair color neck", "painted wrong color texture"],
     "hints": ["texture bleeding", "verschmierte textur", "heal texture", "color smear", "flecken entfernen textur", "clean texture generated model", "dirt spots generated texture"],
     "related": ["generated-textures", "mesh-intake", "material-textures"]
   },
   "clothes-shadow": {
     "route": "material", "anchor": "clothes-shadow", "diagnostic": true,
     "terms": ["shadow of removed clothes", "shadow of old clothes", "shadow of the old clothes", "schatten der alten kleidung", "kleiderschatten"],
-    "symptoms": ["sock line skin", "shadow clothes stays skin", "shadow clothes remains skin", "baked shadow clothes skin", "schatten kleidung bleibt haut", "sockenrand haut", "abdruck kleidung haut"],
+    "symptoms": ["sock line skin", "shadow clothes stays skin", "shadow clothes remains skin", "baked shadow clothes skin", "schatten kleidung bleibt haut", "sockenrand haut", "abdruck kleidung haut", "deleting clothes outline skin", "removed clothes outline skin", "clothes dark outline skin", "kleidung schatten noch haut", "kleidung gelöscht schatten", "kleidung weg schatten haut", "dunkle ränder haut bh", "dark line skin straps"],
     "hints": ["ambient occlusion clothes", "bake without clothes", "outfit change skin", "kleidung ausgezogen schatten", "hidden object bake"],
     "related": ["dirt-wear-game-masks", "character-package", "stray-color"]
   },
   "jagged-outline": {
     "route": "model", "anchor": "jagged-outline", "diagnostic": true,
     "terms": ["jagged outline", "jagged edge", "jagged hair", "jagged silhouette", "gezackte kante", "gezackter rand", "ausgefranste kante"],
-    "symptoms": ["jagged hair mesh", "jagged edge mesh", "bumps along edge", "bumps along outline", "zacken kante modell", "zacken haar modell", "dents along edge", "haarsträhne zackig", "kante zackig", "zackige kante", "strand jagged", "smooth vertices shrinks edge"],
+    "symptoms": ["jagged hair mesh", "jagged edge mesh", "bumps along edge", "bumps along outline", "zacken kante modell", "zacken haar modell", "dents along edge", "haarsträhne zackig", "kante zackig", "zackige kante", "strand jagged", "smooth vertices shrinks edge", "silhouette zigzag", "hem zigzag", "edge zigzag", "outline zigzag", "umrisslinie treppe", "kontur treppe", "rand treppe"],
     "hints": ["smooth an edge", "kante glätten", "stair steps on the outline", "teeth along the edge", "rough outline"],
     "related": ["mesh-rebuild", "mesh-intake", "avatar-hair"]
   },
   "outline-loft": {
     "route": "model", "anchor": "outline-loft", "diagnostic": true,
     "terms": ["front and side silhouette", "front and side outline", "from front and side drawings", "visual hull", "silhouette carving", "aus vorder- und seitenansicht"],
-    "symptoms": ["volume front side silhouette", "build part two drawings", "volumen mehreren ansichten", "körperteil zwei zeichnungen"],
+    "symptoms": ["volume front side silhouette", "build part two drawings", "volumen mehreren ansichten", "körperteil zwei zeichnungen", "zeichnung vorne seite", "sketches front side", "two sketches front side", "drawing front side view", "zwei skizzen vorne seite"],
     "hints": ["block out from drawings", "model from orthographic drawings", "loft rings", "turnaround to mesh", "umriss zu modell", "carve from drawings"],
     "related": ["avatar-build", "avatar-fit", "human-proportions"]
   },
   "combination-key": {
     "route": "rigging", "anchor": "combination-key", "diagnostic": true,
     "terms": ["combination shape key", "combination key", "combination shape", "combination shapes", "corrective for two expressions", "kombinationsform", "corrective blendshape", "corrective blendshapes"],
-    "symptoms": ["corrective shape key two", "mouth corner folds together", "jaw open pucker", "two shape keys fold", "two shape keys combined crease", "zwei formschlüssel zusammen", "zwei shape keys zusammen falte", "mundwinkel faltet", "shape keys gleichzeitig", "blendshape driven two", "two blendshapes together", "two expressions together", "zwei ausdrücke zusammen"],
+    "symptoms": ["corrective shape key two", "mouth corner folds together", "jaw open pucker", "two shape keys fold", "two shape keys combined crease", "zwei formschlüssel zusammen", "zwei shape keys zusammen falte", "mundwinkel faltet", "shape keys gleichzeitig", "blendshape driven two", "two blendshapes together", "two expressions together", "zwei ausdrücke zusammen", "shape keys both on", "shape keys on their own folds", "shapekeys zusammen", "shape keys zusammen knickt", "shapekeys gleichzeitig", "smile mouth open lips intersect", "smile mouth open intersect"],
     "hints": ["corrective shape", "crease when two expressions", "mundwinkel falte", "in-between shape", "korrektur formschlüssel"],
     "related": ["avatar-keys", "blink-mix", "human-mouth"]
   },
   "carry-expressions": {
     "route": "rigging", "anchor": "carry-expressions", "diagnostic": true,
     "terms": ["transfer shape keys", "copy shape keys to another mesh", "carry over shape keys", "shape keys to new topology", "formschlüssel übertragen", "shape keys übertragen", "blendshapes übertragen", "transfer blendshapes"],
-    "symptoms": ["retopo lost expressions", "retopology lost shape keys", "expressions new mesh transfer", "formschlüssel neue topologie", "shape keys nach retopo weg", "mimik neues mesh übertragen", "shape keys gone", "shape keys lost", "shape keys kopieren mesh", "copy shape keys mesh", "shape keys verloren", "blendshapes other mesh", "blendshapes anderes mesh"],
+    "symptoms": ["retopo lost expressions", "retopology lost shape keys", "expressions new mesh transfer", "formschlüssel neue topologie", "shape keys nach retopo weg", "mimik neues mesh übertragen", "shape keys gone", "shape keys lost", "shape keys kopieren mesh", "copy shape keys mesh", "shape keys verloren", "blendshapes other mesh", "blendshapes anderes mesh", "shapekeys nach retopo", "shapekeys weg", "shapekeys verloren", "shapekeys neues modell", "expressions onto new mesh", "facial expressions new mesh", "gesichtsausdrücke neue mesh", "gesichtsausdrücke übertrage", "gesichtsausdrücke übertragen"],
     "hints": ["surface deform", "lost shape keys", "shape keys gone", "mimik verloren"],
     "related": ["avatar-keys", "mesh-rebuild", "combination-key"]
   },
-  "layer-check": {
-    "route": "model", "anchor": "layer-check", "diagnostic": true,
-    "terms": ["skin pokes through", "skin through the clothes", "poke through", "pokes through the clothes", "haut sticht durch", "haut schaut durch die kleidung", "kopfhaut sichtbar"],
-    "symptoms": ["body clips clothes", "body clips shirt", "skin visible through jacket", "skin clipping clothing", "körper ragt kleidung", "haut kommt kleidung durch", "scalp visible hair", "scalp shows hair", "skin shows through hair", "kopfhaut haaren durch", "decimate layers poke", "layers poke through decimate", "reduzieren ragt durch", "haut schaut durch", "haut hose durch", "body shows through clothes"],
+  "cover-check": {
+    "route": "model", "anchor": "cover-check", "diagnostic": true,
+    "terms": ["skin pokes through", "skin through the clothes", "poke through", "pokes through the clothes", "haut sticht durch", "haut schaut durch die kleidung"],
+    "symptoms": ["body clips clothes", "body clips shirt", "skin visible through jacket", "skin clipping clothing", "körper ragt kleidung", "haut kommt kleidung durch", "scalp visible hair", "scalp shows hair", "skin shows through hair", "kopfhaut haaren durch", "decimate layers poke", "layers poke through decimate", "reduzieren ragt durch", "haut schaut durch", "haut hose durch", "body shows through clothes", "haut guckt durch", "haut blitzt durch"],
     "hints": ["cloth clipping", "clothing clipping check", "gap between hair", "lücken in den haaren", "gem sinks into", "thin line disappears lod", "layers after decimate", "innere schicht"],
     "related": ["avatar-tailoring", "skipped-weights", "game-budget"]
   }

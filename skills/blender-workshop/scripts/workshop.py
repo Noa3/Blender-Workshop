@@ -1775,6 +1775,9 @@ def triangles(names):
         wanted = [name in names or slot in names for slot in slots or ['']]
         hit |= names & {name, *slots}
         if any(wanted):
+            for source in (obj, one.parent, one.instance_object):    # a driver may sit on what places the copy
+                if source:
+                    used[source.original.name_full] = source.original
             mesh.calc_loop_triangles()
             tris = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
             slot = np.empty(len(mesh.loop_triangles), dtype=np.int32)
@@ -1802,6 +1805,18 @@ def tree(corners):
     return BVHTree.FromPolygons(corners.reshape(-1, 3).tolist(), np.arange(len(corners) * 3).reshape(-1, 3).tolist(), all_triangles=True)
 
 
+used, thick = {}, []
+for obj in list(scene.objects):    # cloth with thickness: only its outer side can come through, the inner wall would look covered
+    if obj.type == 'MESH' and (obj.name == inner or any(slot.material and slot.material.name == inner for slot in obj.material_slots)):
+        for place, solid in enumerate(list(obj.modifiers)):
+            if solid.type == 'SOLIDIFY' and solid.show_viewport:
+                outside = max(solid.thickness * (1 + solid.offset) / 2, -solid.thickness * (1 - solid.offset) / 2)
+                solid.show_viewport = False
+                shift = obj.modifiers.new('Outer side', 'DISPLACE')
+                shift.strength, shift.mid_level, shift.vertex_group = outside, 0, solid.vertex_group
+                obj.modifiers.move(len(obj.modifiers) - 1, place)
+                thick.append(obj.name)
+
 rows, limit = [], float(reach)
 for frame in map(int, frames.split(',') if frames else [scene.frame_current]):
     scene.frame_set(frame)
@@ -1824,9 +1839,10 @@ for frame in map(int, frames.split(',') if frames else [scene.frame_current]):
     a, b = random.random((2, int(count)))
     a, b = np.where(a + b > 1, 1 - a, a), np.where(a + b > 1, 1 - b, b)
     points = near[pick, 0] + (near[pick, 1] - near[pick, 0]) * a[:, None] + (near[pick, 2] - near[pick, 0]) * b[:, None]
-    covered, gap, through, touching = 0, deep, [], 0
+    covered, gap, through, touching, thin = 0, deep, [], 0, 0
     for point, way in zip(points.tolist(), normal[pick].tolist()):
         point, way = Vector(point), Vector(way)
+        thin += skin.ray_cast(point - way * step, -way, max(deep, size * .03))[3] is not None
         ahead = cloth.ray_cast(point - way * step, way, deep + step)[3]
         if ahead is not None:
             covered, gap = covered + 1, min(gap, max(0, ahead - step))
@@ -1840,11 +1856,10 @@ for frame in map(int, frames.split(',') if frames else [scene.frame_current]):
     for depth, *place in through:
         if all(np.linalg.norm(np.subtract(place, one['at'])) > size * .1 for one in spots):
             spots.append(dict(depth=depth, at=place))
-    rows.append(dict(frame=frame, reach=deep, covered=covered / len(points), through=len(through) / len(points), touching=touching / len(points),
+    rows.append(dict(frame=frame, reach=deep, covered=covered / len(points), through=len(through) / len(points), touching=touching / len(points), thin=thin / len(points),
                      deepest=through[0][0] if through else 0, gap=gap if covered else None, spots=spots[:3], more=max(0, len(spots) - 3)))
 unit = scene.unit_settings
-used = [o for o in scene.objects if o.name in {inner, *outer} or any(s.material and s.material.name in {inner, *outer} for s in o.material_slots)]
-print('WORKSHOP_LAYERS ' + json.dumps(dict(inner=inner, outer=outer, points=int(count), frames=rows, blocked=blocked_drivers(*used),
+print('WORKSHOP_LAYERS ' + json.dumps(dict(inner=inner, outer=outer, points=int(count), frames=rows, blocked=blocked_drivers(*used.values()), range=[scene.frame_start, scene.frame_end], thick=thick,
       unit='m' if unit.system != 'NONE' and abs(unit.scale_length - 1) < 1e-6 else 'units')))
 '''
 
@@ -2085,9 +2100,17 @@ def layers_report(args):
         return f'{value * 1000:.3g} mm' if unit == 'm' else f'{value:.3g} units'
 
     def verdict(row):
-        return row['through'] > 0 or row['touching'] > .001 or not row['covered']
+        return row['through'] > 0 or row['touching'] > .001 or not row['covered'] or row['thin'] > .5
 
     lines = [f"{report['inner']} under {', '.join(report['outer'])}: {report['points']} points per frame where the cover is near", *blocked_note(report)]
+    if report['thick']:
+        lines.append(f"Solidify on {', '.join(report['thick'])}: only the outer side was compared")
+    if any(row['thin'] > .5 for row in rows):
+        lines.append(f"CHECK {report['inner']} has two walls close together, so its lining cannot be told from its outside and a part that comes "
+                     'through may be missed. Check the file before the thickness was applied, or give the outer side its own material')
+    start, end = report['range']
+    if any(not start <= row['frame'] <= end for row in rows) and args.frames:
+        lines.append(f'Some frames lie outside the scene range {start} to {end}: poses there are only held or guessed')
     order = sorted(rows, key=lambda row: (-row['through'], -row['touching'])) if len(rows) > 6 else rows
     for row in order[:6]:
         text = f"{'CHECK' if verdict(row) else 'OK'} frame {row['frame']}: covered {row['covered']:.1%}"

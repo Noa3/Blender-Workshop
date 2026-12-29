@@ -22,7 +22,7 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **Checks in motion:** [Read coordinates](figure-workflows.md#avatar-grid) · [Drawn turn angle](figure-workflows.md#drawn-turn-angle) · [Surface breaks and pops](figure-workflows.md#pose-strain) · [Resize a rig](figure-workflows.md#rig-resize) · [Clean a face capture](figure-workflows.md#face-capture)
 
-**Bodies and helpers:** [Parametric body](figure-workflows.md#parametric-body) · [Girth like a tape](figure-workflows.md#tape-girth) · [Twist helper bones](figure-workflows.md#twist-bones) · [Blink with expression](figure-workflows.md#blink-mix) · [Two expressions that fold together](figure-workflows.md#combination-key) · [Expressions on a new mesh](figure-workflows.md#carry-expressions) · [Skin under clothes](figure-workflows.md#layer-check)
+**Bodies and helpers:** [Parametric body](figure-workflows.md#parametric-body) · [Girth like a tape](figure-workflows.md#tape-girth) · [Twist helper bones](figure-workflows.md#twist-bones) · [Blink with expression](figure-workflows.md#blink-mix) · [Two expressions that fold together](figure-workflows.md#combination-key) · [Expressions on a new mesh](figure-workflows.md#carry-expressions) · [Skin under clothes](figure-workflows.md#cover-check)
 
 **Shots:** [Readable timing](motion.md#read-timing) · [Expression switch](motion.md#expression-switch) · [Boiling lines](motion.md#line-boil) · [Beats on markers](motion.md#beat-map) · [Motion across a cut](production.md#cut-match) · [Layered 2.5D](production.md#layered-cutout) · [Control passes for video models](production.md#video-control-pass) · [Interpolate or upscale](production.md#interpolate-upscale)
 

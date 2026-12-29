@@ -82,6 +82,61 @@ def picture(name, pixels, space='sRGB'):
     return image
 
 
+def seam():
+    """Gray skin whose UV seam runs through the spot, on a blue sheet; a second material and a second spot. Reads the stored color."""
+    empty()
+    size, count = 128, 13
+    grid = np.linspace(0, 1, count)
+    points = [(x, y, 0) for y in grid for x in grid]
+    skin = add('Skin', points, sheet(count, count))
+    for name in ('Skin', 'Other'):
+        material = bpy.data.materials.new(name)
+        if material.node_tree is None:
+            material.use_nodes = True
+        skin.data.materials.append(material)
+        source = material.node_tree.nodes.new('ShaderNodeTexImage')
+        material.node_tree.links.new(source.outputs['Color'], next(n for n in material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+    skin.active_material_index = 1    # the painted faces use the first one
+    layer = skin.data.uv_layers.new(name='UVMap').data
+    for face in skin.data.polygons:
+        left = face.center.x < .5
+        for i in face.loop_indices:
+            x, y, _ = points[skin.data.loops[i].vertex_index]
+            layer[i].uv = ((.05 + x * .6, .05 + y * .9) if left else (.65 + (x - .5) * .6, .05 + y * .9))
+    y, x = (np.mgrid[0:size, 0:size] + .5) / size
+    art = np.ones((size, size, 4))
+    art[..., :3] = (0, 0, 1)
+    inside = (((x > .04) & (x < .36)) | ((x > .64) & (x < .96))) & (y > .04) & (y < .96)
+    art[inside, :3] = .5
+    spots = [((.5, .3), .1), ((.5, .75), .1)]
+    for (cx, cy), radius in spots:
+        for shift, side in ((.05, x < .5), (.35, x > .5)):
+            art[inside & side & (np.hypot((x - shift) / .6 - cx, (y - .05) / .9 - cy) < radius), :3] = (.9, .1, .1)
+    picture('Base', art)
+    seen = []
+    for number, ((cx, cy), radius) in enumerate(spots):
+        group = 'Stain' if not number else 'Stain 2'
+        ids = [i for i, p in enumerate(points) if math.hypot(p[0] - cx, p[1] - cy) < radius + .1]
+        skin.vertex_groups.new(name=group).add(ids, 1, 'REPLACE')
+        run('stray-color', ("'Stain', 400", f'{group!r}, 400'))
+        bpy.context.view_layer.update()
+        done = skin.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        for name in ('Stain', 'Stain 2')[:number + 1]:
+            values = np.array([d.color[:3] for d in done.attributes[f'{name} color'].data])
+            mask = np.array([d.value for d in done.attributes[f'{name} mask'].data]) > .5
+            seen.append(float(abs(values[mask] - .5 ** 2.2).max()))
+    wired = [any(n.type == 'ATTRIBUTE' for n in m.node_tree.nodes) for m in skin.data.materials]
+    print(f'SEAM worst error of the fill on gray skin: first spot {seen[0]:.3f}, after a second one {seen[1]:.3f} and {seen[2]:.3f}')
+    check(max(seen) < .02 and wired == [True, False], 'A seam, a second spot and another active material must not matter')
+    for swap, words in ((('\'Stain\', 400', '\'Stain\', 400'), 'new painted group'), (("'Stain', 400", "'Nothing', 400"), 'new painted group')):
+        try:
+            run('stray-color', swap)
+        except AssertionError as refused:
+            check(words in str(refused), str(refused))
+        else:
+            check(False, 'A used or missing group must be refused')
+
+
 # --- stray-color: a bent strip with a known gradient; its UV island lies beside a red one; a spot is painted on
 def stray():
     empty()
@@ -140,12 +195,16 @@ def stray():
     before = abs(untouched - clean)[inner].max()
     found = {}
     for rounds in (10, 400):
-        run('stray-color', ('ROUNDS = \'Base\', 400', f'ROUNDS = \'Base\', {rounds}'))
+        run('stray-color', ("'Stain', 400", f"'Stain', {rounds}"))
         found[rounds] = float(abs(bake(f'after {rounds}') - clean)[inner].max())
         if rounds == 10:    # start again from the untouched material
             strip.modifiers.clear()
+            for name in ('raw', 'color', 'mask'):
+                if f'Stain {name}' in strip.data.attributes:
+                    strip.data.attributes.remove(strip.data.attributes[f'Stain {name}'])
             wire(source.outputs['Color'], shader.inputs['Base Color'])
     outside = abs(bake('again') - untouched)[(distance(pu, pv) > .16) & (x < size // 2)].max()
+    seam()
     healed, known = art[..., :3].copy(), ~spot    # the flat image grown inwards from its neighbors, as a 2D healing brush does
     while not known.all():
         total, count = np.zeros_like(healed), np.zeros(spot.shape)
@@ -252,6 +311,12 @@ def jagged():
         check(np.allclose(after[:, 1], points[:, 1], atol=1e-6), 'The depth must stay')
         repaired = off(after, bad)
         check(repaired < .05, f'The line must follow the arc, {repaired:.3f} mm')
+    try:    # once more on the same run: a second key would add the move again
+        run('jagged-outline')
+    except AssertionError as refused:
+        check('Repaired before' in str(refused), str(refused))
+    else:
+        check(False, 'A repaired run must be refused')
     spans = []
     for run_length in (5, 17):
         first = 16 - run_length // 2
@@ -349,6 +414,28 @@ def combination():
         check('Already done' in str(refused), str(refused))
     else:
         check(False, 'A second run would subtract the two keys again')
+    for third in (False, True):    # a key masked to one side; another key that was left on
+        masked, points, *_ = face()
+        block = masked.data.shape_keys.key_blocks
+        masked.vertex_groups.new(name='half').add(np.flatnonzero(points[:, 0] < 0).tolist(), 1, 'REPLACE')
+        block['open'].vertex_group = 'half'
+        block['open'].value = block['pucker'].value = 1
+        together = shown(masked)
+        if third:
+            masked.shape_key_add(name='brow', from_mix=False).value = 1
+        block['open_pucker'].data.foreach_set('co', together.ravel())
+        block['open'].value = block['pucker'].value = 0
+        try:
+            run('combination-key')
+        except AssertionError as refused:
+            check(third and 'other keys' in str(refused), str(refused))
+            continue
+        check(not third, 'A key left on must be refused')
+        block['open'].value = block['pucker'].value = 1
+        check(abs(shown(masked) - together).max() < 1e-5, 'With a mask nothing may change when nothing was sculpted')
+    obj, points, jaw, pucker, fix = face()
+    run('combination-key')
+    block = obj.data.shape_keys.key_blocks
     curve = obj.data.shape_keys.animation_data.drivers[0].driver
     curve.expression = 'min(a, b)'
     check(error(.5, .5, .5) < .01 and curve.is_simple_expression, 'min must work without Python')
@@ -420,6 +507,7 @@ def carry():
         run('carry-expressions')
         keys = new.data.shape_keys.key_blocks
         check([k.name for k in keys] == ['Basis', 'open', 'smile'] and not new.modifiers, 'Names and order must arrive')
+        check(not any(k.value for k in keys[1:]), 'The new face must start neutral')
         moved = {}
         for name in ('open', 'smile'):
             flat = np.empty(len(points) * 3, 'f')
@@ -428,6 +516,18 @@ def carry():
         check(half or abs(moved['smile'][:, 2] - .01 * abs(points[:, 0]) / .08).max() < .0002, 'Each key must carry only its own motion')
         error = np.linalg.norm(moved['open'] - jaw(points, below), axis=1) * 1000
         result.append((float(error.max()), float(error[rim & below].max())))
+    for kind in ('SUBSURF', 'MIRROR', 'SMOOTH', 'SOLIDIFY'):    # what usually sits on a new face
+        empty()
+        old, points, below, _ = lips('Old face copy', 40, 30)
+        old.shape_key_add(name='Basis', from_mix=False)
+        old.shape_key_add(name='open', from_mix=False).data.foreach_set('co', (points + jaw(points, below)).astype('f').ravel())
+        new, points, below, rim = lips('New face', 26, 22)
+        new.modifiers.new(kind, kind)
+        run('carry-expressions')
+        flat = np.empty(len(points) * 3, 'f')
+        new.data.shape_keys.key_blocks['open'].data.foreach_get('co', flat)
+        worst = np.linalg.norm(flat.reshape(-1, 3) - points - jaw(points, below), axis=1).max() * 1000
+        check(worst < .1 and [m.type for m in new.modifiers] == [kind], f'{kind} on the new face: {worst:.2f} mm off')
     print(f'CARRY worst error in mm, jaw travels 12: lips in place {result[0][0]:.2f}, mouth line 0.6 mm too high: lower lip {result[1][1]:.1f}, '
           f'against a copy without the upper lip {result[2][1]:.2f}')
     check(result[0][0] < .1 and result[1][1] > 5 and result[2][1] < .5, 'Accurate in place, and the lip that lies on the wrong side stays behind')

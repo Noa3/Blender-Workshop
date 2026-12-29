@@ -328,6 +328,8 @@ move = np.polyval(np.polyfit(along[sound], height[sound], 3), along) - height
 assert abs(move).max() <= LIMIT, f'Needs {abs(move).max():.4f}: check the selection before you raise LIMIT'
 if not mesh.shape_keys:
     ob.shape_key_add(name='Basis', from_mix=False)
+old = mesh.shape_keys.key_blocks
+assert all((k.data[i].co - old[0].data[i].co).length < 1e-7 for k in old if k.name.startswith('Outline') for i in chain), 'Repaired before: delete that Outline key first'
 key = ob.shape_key_add(name='Outline', from_mix=False)
 key.value = 1
 for i, step in zip(chain, move):

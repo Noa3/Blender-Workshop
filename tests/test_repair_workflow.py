@@ -14,7 +14,7 @@ import unittest
 REPO = Path(__file__).resolve().parents[1]
 SKILL = Path(os.environ.get('WORKSHOP_SKILL_DIR') or REPO / 'skills/blender-workshop')
 TOPICS = {'stray-color': 'materials', 'clothes-shadow': 'materials', 'jagged-outline': 'modeling', 'outline-loft': 'modeling',
-          'combination-key': 'figure-workflows', 'carry-expressions': 'figure-workflows', 'layer-check': 'figure-workflows'}
+          'combination-key': 'figure-workflows', 'carry-expressions': 'figure-workflows', 'cover-check': 'figure-workflows'}
 replay = runpy.run_path(str(REPO / 'tools/replay_lookup.py'))
 shots = runpy.run_path(str(REPO / 'tests/test_shot_workflow.py'))
 cli, blender, read_png, write_png = (shots[name] for name in ('cli', 'blender', 'read_png', 'write_png'))
@@ -29,7 +29,7 @@ class LookupTest(unittest.TestCase):
             'outline-loft': ('build a part from front and side drawings', 'Volumen aus mehreren Ansichten'),
             'combination-key': ('combination shape key', 'zwei Shape Keys gleichzeitig falten den Mund'),
             'carry-expressions': ('transfer shape keys to the new head', 'Shape Keys übertragen'),
-            'layer-check': ('skin pokes through the shirt', 'Haut schaut beim Laufen durch die Kleidung'),
+            'cover-check': ('skin pokes through the shirt', 'Haut schaut beim Laufen durch die Kleidung'),
         }
         for topic, questions in expected.items():
             for question, (opened, near) in zip(questions, replay['answers'](SKILL, questions)):
@@ -46,6 +46,14 @@ class LookupTest(unittest.TestCase):
                 if topic:
                     self.assertEqual(opened, topic)
 
+    def test_questions_of_the_reviewer(self):
+        rows = json.loads((REPO / 'docs/evidence/lookup-questions.json').read_text(encoding='utf-8'))['review_3_5']
+        found = replay['answers'](SKILL, [row['q'] for row in rows])
+        named = [(row, opened, opened or (near or [None])[0]) for row, (opened, near) in zip(rows, found) if row['accept']]
+        self.assertGreaterEqual(sum(first in row['accept'] for row, _, first in named), 27)
+        self.assertFalse([row['q'] for row, opened, _ in named if opened and opened not in row['accept']])
+        self.assertFalse([row['q'] for row, (opened, _) in zip(rows, found) if not row['accept'] and opened in TOPICS])
+
     def test_sections_carry_action_result_and_recovery(self):
         for topic, chapter in TOPICS.items():
             text = (SKILL / f'references/{chapter}.md').read_text(encoding='utf-8')
@@ -60,7 +68,7 @@ class PrintedCodeTest(unittest.TestCase):
     def test_printed_code_gives_the_quoted_numbers(self):
         run = blender('', '--references', SKILL / 'references', file=REPO / 'docs/evidence/repair_checks.py')
         self.assertEqual(run.returncode, 0, run.stdout[-2000:] + run.stderr[-2000:])
-        for line in ('REPAIR_CHECKS_OK', 'eye 0.00, monitor 0.00, camera 1.00', 'dents 2.50, Smooth Vertices x20 7.3',
+        for line in ('REPAIR_CHECKS_OK', 'first spot 0.00', 'eye 0.00, monitor 0.00, camera 1.00', 'dents 2.50, Smooth Vertices x20 7.3',
                      'round arm 1.00 / 1.27', 'boxy torso 0.89', 'whole pose as key 156 mm off', 'GLB weights in the middle [0.5, 0.5, 0.25]'):
             self.assertIn(line, run.stdout)
 
@@ -110,6 +118,17 @@ for frame, x in ((1, 0), (10, .003)):
     loose.location.x = x; loose.keyframe_insert('location', frame=frame)
 for name, radius, half in (('MirrorArm', lambda a, z: .05, .15), ('MirrorGood', lambda a, z: .052, .1)):
     tube(name, radius, half).scale.x = -1
+for name, r in (('Shirt', .053), ('ShirtUnder', .0495)):
+    wall = tube(name, lambda a, z, r=r: r, .1).modifiers.new('s', 'SOLIDIFY'); wall.thickness, wall.offset = .002, -1
+wide = tube('ShirtWide', lambda a, z: .0495, .1).modifiers.new('s', 'SOLIDIFY'); wide.thickness, wide.offset = .002, 1
+tube('Jacket', lambda a, z: .05, .15)
+baked = tube('Baked', lambda a, z: .053, .1); wall = baked.modifiers.new('s', 'SOLIDIFY'); wall.thickness = .002
+bpy.context.view_layer.update()
+baked.data = bpy.data.meshes.new_from_object(baked.evaluated_get(bpy.context.evaluated_depsgraph_get())); baked.modifiers.clear()
+box = bpy.data.collections.new('Outfit'); hidden = tube('Instanced', lambda a, z: .052, .1)
+bpy.context.collection.objects.unlink(hidden); box.objects.link(hidden)
+hidden.driver_add('location', 0).driver.expression = '__import__("math").sin(1) * 0'
+holder = bpy.data.objects.new('Holder', None); holder.instance_type, holder.instance_collection = 'COLLECTION', box; bpy.context.collection.objects.link(holder)
 lid = tube('Lid', lambda a, z: .05, .003); lid.location.z = .155    # a ring just above the end of the arm
 far = tube('Far', lambda a, z: .052, .1); far.location.x = 3
 driven = tube('Driven', lambda a, z: .052, .1)
@@ -184,6 +203,31 @@ class LayersTest(unittest.TestCase):
         run = cli('layers', self.scene, 'Arm', 'Driven')
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn('driver', run.stdout.lower())
+
+    def test_a_driver_inside_a_collection_instance_counts_too(self):
+        run = cli('layers', self.scene, 'Arm', 'Instanced')
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn('driver', run.stdout.lower())
+
+    def test_cloth_with_thickness_is_judged_by_its_outer_side(self):
+        for part, code, depth in (('Shirt', 1, .003), ('ShirtUnder', 0, None), ('ShirtWide', 1, .0015)):
+            with self.subTest(part=part):
+                row, = self.layers(part, 'Jacket', code=code)
+                if code:
+                    self.assertGreater(row['through'], .9)
+                    self.assertAlmostEqual(row['deepest'], depth, delta=.0002)
+                else:
+                    self.assertEqual(row['through'], 0)
+                    self.assertAlmostEqual(row['gap'], .0005, delta=.0001)
+
+    def test_baked_thickness_is_never_called_fine(self):
+        run = cli('layers', self.scene, 'Baked', 'Jacket')
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn('two walls', run.stdout)
+
+    def test_frames_outside_the_scene_are_named(self):
+        run = cli('layers', self.scene, 'Arm', 'Good', '--frames', -5, 99999)
+        self.assertIn('outside the scene range', run.stdout)
 
     def test_unusable_requests_say_why(self):
         for args, words in ((('Arm', 'Nope'), 'Objects and materials: '), (('Arm', 'Arm'), 'two different parts'), (('Arm', 'Far'), 'further apart'),

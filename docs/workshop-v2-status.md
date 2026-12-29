@@ -2,9 +2,9 @@
 
 ## Current checkpoint: 3.5.0 — repair of generated characters, expressions and layers
 
-Seven topics: `stray-color`, `clothes-shadow`, `jagged-outline`, `outline-loft`, `combination-key`, `carry-expressions` and `layer-check`. The command `layers` finds skin that comes through its cover, in any pose and also in GLB, FBX and OBJ files; `fit --overlay` lays the lines of the drawing over the render. Shorter additions went to `avatar-fit`, `avatar-sources`, `avatar-revision`, `avatar-hair`, `garment-details`, `garment-layers`, `human-reference-fit`, `parametric-body`, `ai-3d-models`, `mesh-intake` and `mesh-rebuild`. The bundle stays at 50 files.
+Seven topics: `stray-color`, `clothes-shadow`, `jagged-outline`, `outline-loft`, `combination-key`, `carry-expressions` and `cover-check`. The command `layers` finds skin that comes through its cover, in any pose and also in GLB, FBX and OBJ files; `fit --overlay` lays the lines of the drawing over the render. Shorter additions went to `avatar-fit`, `avatar-sources`, `avatar-revision`, `avatar-hair`, `garment-details`, `garment-layers`, `human-reference-fit`, `parametric-body`, `ai-3d-models`, `mesh-intake` and `mesh-rebuild`. The bundle stays at 50 files.
 
-The ideas come from the agent skill [character-3d](https://github.com/CheshireMew/character-3d) and the tutorials it links; code and text are our own. `docs/evidence/repair_checks.py` runs the printed code on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/repair_faults.py` breaks it in 14 places. Not run: the repair of one whole generated character, and `carry-expressions` on a finished face. See [measurements and selection](repair-workflow.md).
+The ideas come from the agent skill [character-3d](https://github.com/CheshireMew/character-3d) and the tutorials it links; code and text are our own. `docs/evidence/repair_checks.py` runs the printed code on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/repair_faults.py` breaks it in 21 places. The four outfit topics of pull request 1 (`avatar-cut-in-pose`, `avatar-spring-rest`, `avatar-hair-sheet`, `avatar-layer-check`) are part of this release. Not run: the repair of one whole generated character, and `carry-expressions` on a finished face. See [measurements and selection](repair-workflow.md).
 
 ## 3.4.0 — Claude Code, the Claude app and Codex
 
