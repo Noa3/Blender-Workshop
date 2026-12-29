@@ -1,5 +1,6 @@
 """Exercise the public CLI, not internal ranking functions."""
 import json
+import math
 import os
 from pathlib import Path
 import runpy
@@ -237,3 +238,41 @@ class AvatarRouteTest(unittest.TestCase):
                     self.assertTrue(result.stdout.startswith(f'Section: {name} |'), result.stdout[:140])
                     for label in ('**Action:**', '**Pass:**', '**If it fails:**'):
                         self.assertIn(label, result.stdout)
+
+
+class OutfitInMotionTest(unittest.TestCase):
+    """The four outfit recipes answer a plain question in both languages; neighbors keep their own recipe."""
+    QUESTIONS = {
+        'avatar-cut-in-pose': ('hole armpit', 'loch achsel', 'ärmelnaht'),
+        'avatar-spring-rest': ('coat tail folds', 'mantel klappt um', 'haare schweben'),
+        'avatar-hair-sheet': ('helmet hair', 'glatte haare', 'kopfhaut sichtbar'),
+        'avatar-layer-check': ('vest through coat', 'weste durch mantel'),
+        'avatar-tailoring': ('clothes clipping', 'kleidung clippt'),
+        'avatar-hair': ('ponytail twists', 'zopf'),
+    }
+
+    def test_plain_questions_reach_their_recipe(self):
+        for key, questions in self.QUESTIONS.items():
+            for question in questions:
+                with self.subTest(question=question):
+                    result = invoke('find', '--', question)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue(result.stdout.startswith(f'Section: {key} |'), result.stdout[:80])
+
+    def test_gravity_cap_holds_the_drawn_angle(self):
+        """Step the VRM 1.0 joint rule at rest: the printed cap must give the promised droop, plain gravity must not."""
+        def droop(theta, stiffness, gravity, length=.15, drag=.4):
+            rest = (math.sin(theta), -math.cos(theta))
+            now = before = (rest[0] * length, rest[1] * length)
+            for _ in range(900):
+                step = [n + (n - b) * (1 - drag) + r * stiffness / 60 for n, b, r in zip(now, before, rest)]
+                step[1] -= gravity / 60
+                scale = length / math.hypot(*step)
+                before, now = now, (step[0] * scale, step[1] * scale)
+            return math.degrees(math.acos(min(1, (now[0] * rest[0] + now[1] * rest[1]) / length)))
+        allowed = math.tan(math.radians(.5))
+        for degrees in (5, 20, 45, 80):
+            theta, stiffness = math.radians(degrees), .5
+            cap = stiffness * allowed / (math.sin(theta) - allowed * math.cos(theta))
+            self.assertAlmostEqual(droop(theta, stiffness, cap), .5, places=2)
+            self.assertGreater(droop(theta, stiffness, .35), 2)
