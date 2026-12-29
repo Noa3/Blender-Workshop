@@ -7,7 +7,8 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Build and check a functional mesh](#chapter-modeling-checks)
 - [Manufactured objects, miniatures and soft goods](#chapter-made-objects)
 - [A quality brief you can test](#chapter-quality-brief)
-- Outside meshes: [check before editing](#mesh-intake) · [new topology, same look](#mesh-rebuild) · [image to 3D](#ai-3d-models) · [scan from photos](#photo-scan)
+- Outside meshes: [check before editing](#mesh-intake) · [new topology, same look](#mesh-rebuild) · [jagged outline](#jagged-outline) · [image to 3D](#ai-3d-models) · [scan from photos](#photo-scan)
+- From drawings: [a part from its front and side outline](#outline-loft)
 
 <a name="chapter-tool-and-style-decisions"></a>
 
@@ -276,7 +277,7 @@ In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, mor
 
 **Pass:** You can name the reason for every CHECK that is left, such as an open sleeve. Known length, floor and front are right. UVs and shading look like the source.
 
-**If it fails:** Lips or eyelids close → the distance was too large. Hard edges turn soft → look at how they were merged. On a cylinder from a GLB the operator kept the stored normals, while `bmesh.ops.remove_doubles` in a script bent them by 6°. No CHECK, but the shape is wrong → `intake` cannot judge likeness; compare reference views. A scan from Meshroom that still needs its texture must not be moved or scaled yet (`photo-scan`).
+**If it fails:** Lips or eyelids close → the distance was too large. A lock looks joined but comes off when moved → two closed shells that overlap pass every hole test; the number of parts tells. Hard edges turn soft → look at how they were merged. On a cylinder from a GLB the operator kept the stored normals, while `bmesh.ops.remove_doubles` in a script bent them by 6°. No CHECK, but the shape is wrong → `intake` cannot judge likeness; compare reference views. A scan from Meshroom that still needs its texture must not be moved or scaled yet (`photo-scan`).
 
 <a name="mesh-rebuild"></a>
 ## Give a generated or scanned mesh new topology and keep its look
@@ -288,9 +289,97 @@ In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, mor
 - **UVs:** unwrap again. *QuadriFlow* removes them, *Voxel Remesh* with *Preserve ▸ Attributes* keeps a torn map.
 - **Look:** bake with *Selected to Active*: select the original, then the new mesh, and make the target image the active node of its material. Color image in sRGB; roughness and normals as *Non-Color*. The rays start *Extrusion* above the new mesh and run inwards. So it must be larger than the original sticks out of the new mesh, and smaller than the gap to the next part. *Max Ray Distance* counts from the same start and stops a ray that would run on into another part. On a 1 m figure with an arm 4 cm beside the body 1–3 cm worked without that limit; at 0, 85% of the texels were empty or taken from more than 3 cm away, at 10 cm 4%.
 
-**Pass:** Front, side and back silhouettes cover the original. Every color sits on its part, also inside armpits and between fingers. A bent elbow keeps its volume.
+**Pass:** Front, side and back silhouettes cover the original. Every color sits on its part, also inside armpits and between fingers. A bent elbow keeps its volume. Expressions: `carry-expressions`.
 
 **If it fails:** Fingers or legs fuse → smaller voxels, or separate the parts first. Patches from a neighbor → less extrusion, a ray limit, or bake the parts apart. Holes in the texture → more extrusion or a longer limit. *QuadriFlow* refuses → faces point in different directions, or three share an edge; open sheets are fine.
+
+<a name="jagged-outline"></a>
+## Straighten a jagged stretch of an outline
+
+**Action:** Look at gray clay first. If the teeth are only in the final picture, it is sampling, the alpha edge or the outline shader. If they are in the mesh, do not use *Smooth Vertices*: along an open edge it pulls the line inwards. On a curved lock of hair with dents of 2.5 mm it ended 7.3 mm beside the curve. A curve through the sound vertices on both sides came to 0.02 mm.
+
+In Edit Mode select the crooked run and exactly **two sound vertices at each end**, one connected chain. Back in Object Mode:
+
+```python
+import bpy
+import numpy as np
+from mathutils import Vector
+VIEW, LIMIT = (0, 1, 0), 0.003      # direction you look in, longest allowed move; world space
+ob = bpy.context.object
+mesh, world = ob.data, ob.matrix_world.to_3x3()
+near = {v.index: [] for v in mesh.vertices if v.select}
+for a, b in (e.vertices for e in mesh.edges):
+    if a in near and b in near:
+        near[a].append(b); near[b].append(a)
+ends = [i for i, others in near.items() if len(others) == 1]
+assert len(near) > 4 and len(ends) == 2 and max(map(len, near.values())) == 2, 'Select one open chain'
+chain = ends[:1]
+while len(chain) < len(near):
+    chain.append(next(i for i in near[chain[-1]] if i not in chain))
+points = np.array([world @ mesh.vertices[i].co for i in chain])
+view = np.array(VIEW) / np.linalg.norm(VIEW)
+chord = points[-1] - points[0]
+chord -= chord @ view * view
+side = np.cross(view, chord) / np.linalg.norm(chord)
+along, height = (points - points[0]) @ chord / (chord @ chord), (points - points[0]) @ side
+assert (np.diff(along) > 0).all(), 'The line turns back here: take a shorter run'
+sound = [0, 1, -2, -1]
+move = np.polyval(np.polyfit(along[sound], height[sound], 3), along) - height
+assert abs(move).max() <= LIMIT, f'Needs {abs(move).max():.4f}: check the selection before you raise LIMIT'
+if not mesh.shape_keys:
+    ob.shape_key_add(name='Basis', from_mix=False)
+key = ob.shape_key_add(name='Outline', from_mix=False)
+key.value = 1
+for i, step in zip(chain, move):
+    key.data[i].co += world.inverted() @ Vector(side * step)
+```
+
+It moves the run only across the line of sight; depth, UVs and all other vertices stay. The key at 0 is the old shape.
+
+**Pass:** The clay outline runs through, and the view from the side has not changed. Forks, tips and intended corners are untouched.
+
+**If it fails:** The curve cuts a corner → the run is too long: over 19° of an arc it was off by 0.02 mm, over 56° by 1.2 mm at a radius of 12 cm. A crease appears behind the edge → repeat it for the next row. Teeth all over the part → rebuild it (`mesh-rebuild`).
+
+<a name="outline-loft"></a>
+## Build a part from its front and side outline
+
+**Action:** For limbs, torso, neck, boots, locks and vases two outlines are enough for a clean start with quads. Cut one part out of both drawings and fill it black on white: same height, middle axis in the middle of the image, in the side view the front to the **left**. Turn a slanted arm upright first and turn the finished part back.
+
+```python
+import bpy
+import numpy as np
+FRONT, SIDE, HEIGHT = '//front.png', '//side.png', 0.60      # height of the part in meters
+RINGS, SIDES = 14, 16
+def outline(path):
+    image = bpy.data.images.load(path)
+    width, height = image.size
+    pixels = np.empty(width * height * 4, 'f')
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(height, width, 4)
+    part = (pixels[..., 3] > .5) & (pixels[..., :3].mean(2) < .5)
+    rows = np.flatnonzero(part.any(1))
+    scale = HEIGHT / (rows[-1] - rows[0] + 1)
+    cut = part[np.linspace(rows[0], rows[-1], RINGS).round().astype(int)]
+    low, high = cut.argmax(1), width - cut[:, ::-1].argmax(1)
+    return ((low + high) / 2 - width / 2) * scale, (high - low) / 2 * scale
+(x, wide), (y, deep) = outline(FRONT), outline(SIDE)
+turn = np.arange(SIDES) * 2 * np.pi / SIDES
+points = [(x[r] + wide[r] * np.cos(t), y[r] + deep[r] * np.sin(t), HEIGHT * r / (RINGS - 1)) for r in range(RINGS) for t in turn]
+faces = [(r * SIDES + s, r * SIDES + (s + 1) % SIDES, (r + 1) * SIDES + (s + 1) % SIDES, (r + 1) * SIDES + s)
+         for r in range(RINGS - 1) for s in range(SIDES)]
+faces += [tuple(range(SIDES))[::-1], tuple(range((RINGS - 1) * SIDES, RINGS * SIDES))]
+mesh = bpy.data.meshes.new('Part')
+mesh.from_pydata(points, [], faces)
+bpy.context.collection.objects.link(bpy.data.objects.new('Part', mesh))
+```
+
+Then add loops where it bends and push the section into shape: a chest is flatter in front, a calf fuller behind.
+
+Cutting a block with the same two outlines looks more obvious but makes a round arm square, 27% too much volume. The rings hit it. A boxy torso comes out 11% too thin; widen its corners.
+
+**Pass:** Front and side cover the drawings. In the view from 45°, which neither drawing shows, the section looks like the body part, not like a box or a pipe.
+
+**If it fails:** One ring jumps out → a stray pixel or a second shape in that row; clean the mask. Two parts in one row, such as arm and body, become one wide ring → separate them. Hollows such as eye sockets never show in an outline → sculpt them. For a head go on with `avatar-build`.
 
 <a name="ai-3d-models"></a>
 ## Choose an image-to-3D model and know what it invents
@@ -306,7 +395,11 @@ In our test a closed body came back from GLB in 6 parts. Reduced to a tenth, mor
 
 Results have limits too. Tencent forbids using them to improve any other AI model, Stability AI to create or improve foundational generative models other than its own. A licensee whose products and services had more than 1 million monthly users in the month before Hunyuan3D 2.0 was released needs a separate license from Tencent.
 
-Then `mesh-intake`, `generated-textures` and, if it has to move, `mesh-rebuild` and `skipped-weights`.
+Hunyuan3D 2.1 excludes the same regions. The website 3d.hunyuan.tencent.com is separate: its [terms](https://rule.tencent.com/rule/202501080004) offer it to users in mainland China only, mark results as made by AI and leave the rights in them to the user.
+
+For several views draw one picture each: same pose with the arms off the body, no perspective, white ground, no text. A second run with the head alone is reported to give cleaner hair.
+
+Then `mesh-intake`, `generated-textures`, `stray-color` and, if it has to move, `mesh-rebuild` and `skipped-weights`.
 
 **Pass:** The render from the input view matches the picture. Back, underside and thickness were compared with other references, because one picture does not show them and the model made them up. License and picture rights allow the use.
 

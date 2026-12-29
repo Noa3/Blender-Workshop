@@ -5,7 +5,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - People and clothing: [start here](#human-production) · [fit](#human-reference-fit) · [patterns](#garment-patterns) · [review](#character-review)
 - Avatar from drawings: [head](#avatar-build) · [mouth turn](#avatar-turn) · [hair](#avatar-hair) · [acting](#avatar-acting)
 - Measure and check: [read coordinates](#avatar-grid) · [drawn turn angle](#drawn-turn-angle) · [surface in motion](#pose-strain) · [resize a rig](#rig-resize) · [face capture](#face-capture)
-- Bodies and helpers: [parametric body](#parametric-body) · [girth](#tape-girth) · [twist bones](#twist-bones) · [blink and expression](#blink-mix)
+- Bodies and helpers: [parametric body](#parametric-body) · [girth](#tape-girth) · [twist bones](#twist-bones) · [blink and expression](#blink-mix) · [two expressions that fold](#combination-key) · [expressions on a new mesh](#carry-expressions) · [skin under clothes](#layer-check)
 - [Functional anatomy: build the adult figure from the support up](#chapter-human-anatomy)
 - [Characters: build the person before the costume](#chapter-character-contact)
 - [Adult figure studies: stage contact, then add the effects](#chapter-adult-figure-staging)
@@ -33,6 +33,8 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 ## Fit multiple views without sculpting the lens
 
 **Action:** Use one body and one camera per image. Set floor, perspective, crop and stance before proportions; account for pose differences on the rig. Mask occlusion and loose cloth. Lock measured dimensions. Record signed projected errors (model minus reference in pixels) at visible landmarks per view. Compare mask intersection / union only on the valid region. Reserve an oblique view if available.
+
+If only the side view is wrong, move points along the line of sight of the front camera: along Y for an orthographic front, toward or away from the camera for a perspective one. The front outline then stays. Look at the front again all the same: another part may now lie on top.
 
 **Pass:** One change reduces the intended error without sacrificing another view or support. Report missing views as uncertain, not reconstructed fact.
 
@@ -158,7 +160,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 <a name="garment-layers"></a>
 ## Fit the stack in wear order
 
-**Action:** Declare layer order per region, including tuck boundaries. Fit the base, settle the shirt, then fit the jacket against the evaluated inner surface. For a one-way solve, freeze or bake the inner motion as a collider. Budget collision gaps and final visible thickness separately. Keep coverage masks reversible per outfit.
+**Action:** Declare layer order per region, including tuck boundaries. Fit the base, settle the shirt, then fit the jacket against the evaluated inner surface. For a one-way solve, freeze or bake the inner motion as a collider. Budget collision gaps and final visible thickness separately. Keep coverage masks reversible per outfit. A ray through a frill can cross cloth, air and cloth: add up the pieces between entry and exit, not first to last. Check the finished stack with `layers` (`layer-check`).
 
 **Pass:** Reach, sit, swap the shirt and switch back. Neck, cuff and waistband stay ordered; removing the jacket reveals intact fabric. Loading the same outfit in another order gives the same result.
 
@@ -177,6 +179,8 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 ## Build hems, fasteners and stitching at the right scale
 
 **Action:** Use a folded edge profile where the silhouette shows a return; keep it out of the simulation cage. Space stitches by distance along the seam, not vertex count. Use curves for close shots and bake small relief for distance. Place buttons on the supporting placket, align holes opposite and leave real overlap. Pair zipper tracks before adding teeth.
+
+**Frill:** duplicate the hem edge and convert it to a curve. Model one fold along X, as wide as the hem length divided by the number of folds. Give it *Array* with *Merge* first, then *Curve* on the hem. The other way round it left the hem in our test. The sewn edge keeps the length of the hem, only the free edge swings.
 
 **Pass:** Inspect an open cuff and a bent elbow. No paper edge, floating stitches or hardware stretching with the knit.
 
@@ -539,9 +543,11 @@ Save this synthetic example as `fit.json` and run `python3 scripts/workshop.py f
            {"feature":"right fringe in image", "owner":"hair", "ref_px":[80,50], "got_px":[160,80], "tolerance_mm":3}]}
 ```
 
+To see it, add `--overlay fit.png --images front.png render.png` (needs Blender): the lines of the drawing lie in red over the render, moved and scaled by the two anchors only. Clay shows it best. Never shift single strands of the drawing until they match.
+
 **Pass:** One uniform scale per image, origin at anchor midpoint, no stretching. Use independent checkpoints on both sides. Here the chin matches, the fringe is 6 mm too far right. Exit 1: outside tolerance or unresolved below one native pixel. Exit 2: invalid input, e.g. reversed or tilted anchors. Exit 0: entered points within tolerance, not proof of likeness. The tool does not read the images or model uncertainty in the anchors.
 
-**If it fails:** Check units, image orientation, crop and surface ownership before sculpting. For angled art use a matched camera instead of warping the drawing. Inspect the silhouette overlay and a withheld oblique view: a perfect frontal fit can hide a flat mask.
+**If it fails:** Check units, image orientation, crop and surface ownership before sculpting. On an eye 40 px wide, one pixel already tilts the line between its corners by 1.4°. For angled art use a matched camera instead of warping the drawing. Inspect the silhouette overlay and a withheld oblique view: a perfect frontal fit can hide a flat mask.
 
 <a name="avatar-eye"></a>
 ## Fit the iris and lid to a shallow anime eye
@@ -561,7 +567,7 @@ For projected iris travel d along one axis, start at `asin(d/R)` radians from ne
 
 The probe detaches this shape-key datablock's animation and drivers in a disposable process. It zeros relative keys, samples evaluated vertices in the current view layer at 0, ¼, ½, ¾ and 1 per key, then checks neutral again. Use stable vertex order and a fixed pose. Exit 1 flags missing, muted, clamped, changing-count or non-moving channels (threshold 1e-7 Blender units). Exit 2 means the probe could not complete. The 52-name profile is not a requirement for all rigs; bone-driven or corrective-only controls need separate tests.
 
-**Pass:** Also inspect a sheet with the original drivers active. Check anatomical sides, which regions moved and which stayed fixed. Exercise smile × jaw, squint × brow and blink × gaze at partial as well as full weights on each face variant. Compare teeth and tongue to the lips. Test a phrase over an emotion; neither layer should double the jaw motion.
+**Pass:** Also inspect a sheet with the original drivers active. Check anatomical sides, which regions moved and which stayed fixed. Exercise smile × jaw, squint × brow and blink × gaze at partial as well as full weights on each face variant. Compare teeth and tongue to the lips. Test a phrase over an emotion; neither layer should double the jaw motion. Two keys that only fold together need a third one (`combination-key`).
 
 **If it fails:** Check masks and key basis before repainting. Compare the zeroed result with the pinned base. Never overwrite a changed body with an old Basis. Identical displacements can still be mislabeled; a moving vertex proves neither meaning nor tracking.
 
@@ -574,7 +580,7 @@ Fit inner layers first. Inspect the evaluated outer garment before anchoring jew
 
 **Pass:** The long shot matches the intended stance, negative spaces and hem. In close-up each layer terminates cleanly, buttons and chains stay seated and no unexpected skin flashes through folds. Repeat after changing the rest pose or weights.
 
-**If it fails:** Compare neutral first. A neutral failure points to construction or a stale base. A pose-only failure suggests weights, thickness or a missing corrective. A vertex-only clearance test can miss crossing faces; examine rendered edges and intermediate frames. Do not hide a wrong silhouette by deleting skin.
+**If it fails:** Compare neutral first. A neutral failure points to construction or a stale base. A pose-only failure suggests weights, thickness or a missing corrective. A vertex-only clearance test can miss crossing faces; `layers` finds them (`layer-check`). Examine rendered edges and intermediate frames. Do not hide a wrong silhouette by deleting skin.
 
 <a name="avatar-springs"></a>
 ## Keep long hair separate from a coat in motion
@@ -594,6 +600,8 @@ Play the same turn → stop → reverse with springs off, on, then in the receiv
 
 Check the assembled zero pose against the expected base, not against its own Basis. Compare stable vertex IDs and coordinates in one space. If topology matches, transfer only reviewed deltas relative to the correct source key, not the old rest mesh. Otherwise remap and verify or rebuild. Refit dependents after any base or comparison-pose change. Do not read live generator code while it is being rewritten.
 
+For before and after, fix one start: the last version from before this job, not the previous save. Twenty small steps each look harmless. Use the same camera, crop, light, pose and expression for original, start and candidate, with the version written on each.
+
 **Pass:** Reopen the exact saved candidate, check expected parts and dependencies, render it and decode a short video from that revision. Publish the complete versioned folder together. A failed build cannot expose an older frame as its result.
 
 **If it fails:** Stop on mismatched IDs, counterpart files, missing maps or missing expected modules. Isolate a partial build as a diagnostic, never a release. For unexpected identical renders compare the loaded file and material values before modifying lights again.
@@ -605,7 +613,7 @@ Check the assembled zero pose against the expected base, not against its own Bas
 
 - **One image:** mark eye corners, chin, parting and collar. Treat skull depth, the far ear and rear hairstyle as unknown. Block two plausible depths, render both at the same oblique angle and keep the simpler defensible choice. Ask for a side view only if the ambiguity changes the result materially.
 - **Sheet:** align levels and scale per panel. Keep the front for spacing and a clean profile for projection. Reserve one oblique for review. Trace one asymmetric feature across the panels before assuming which side is shown. A missing clip is not a reason to stop.
-- **Turn video:** scrub forward and back. Pick frames by visible pose, not equal time intervals. Log timestamps, near ear, expression and occlusions. Compare the first and returning front after registration. If a clip changes eye spacing, swaps a pin or invents a braid, discard that feature's measurement, not the whole view. Treat synthetic views as hypotheses; never silently replace approved art or upload it to generate new angles.
+- **Turn video:** scrub forward and back. Pick frames by visible pose, not equal time intervals. Log timestamps, near ear, expression and occlusions. Compare the first and returning front after registration. If a clip changes eye spacing, swaps a pin or invents a braid, discard that feature's measurement, not the whole view. Treat synthetic views as hypotheses; never silently replace approved art or upload it to generate new angles. Generated from one another, they drift: a purple tint gets more purple each time. Start every one from the original and take colors only from there.
 
 **Pass:** Each important feature has an owner and a view that can contradict it. Example: the front fixes a clip's side, a clean turn shows its attachment, a blurred rear frame says nothing about its clasp.
 
@@ -697,13 +705,13 @@ If the line collapses early, try a corrective shape key on a copy. Move the visi
 <a name="avatar-hair"></a>
 ## Sweep one lock before layering the hairstyle
 
-**Action:** Pin a tie behind the ear. Shape one guide curve in front and side views; place the widest bend before drawing flyaways. Sweep a flattened bevel profile along it. Adjust point radius for the tied root, fuller middle and tapered tip; adjust tilt separately. Follow a stripe down one edge to reveal unwanted roll. Duplicate only after the silhouette works. Offset the inner lock in depth, not merely in color.
+**Action:** Pin a tie behind the ear. Shape one guide curve in front and side views; place the widest bend before drawing flyaways. Sweep a flattened bevel profile along it. Adjust point radius for the tied root, fuller middle and tapered tip; adjust tilt separately. Follow a stripe down one edge to reveal unwanted roll. Duplicate only after the silhouette works. For a whole head the free add-on [HairMesh](https://github.com/riel-gab/hairmesh) (GPL-3.0, Blender 5.1 or newer) stretches editable locks between such curves; untested here. Offset the inner lock in depth, not merely in color.
 
 Fit jacket body, hood, sleeves and collar separately. Check the collar lining from the side with the arm raised. Give hair a broad highlight and the fastener a small glint; test the silhouette with both disabled.
 
 **Pass:** At three-quarter view the lock clears the ear and raised collar. The stripe stays on the same edge through the bend; the tie stays seated when the head turns.
 
-**If it fails:** A flip in the still calls for checking curve direction and tilt. A flip only in motion calls for checking chain roll and weights. Fix clearance in the guide before adding delayed motion.
+**If it fails:** A flip in the still calls for checking curve direction and tilt. A flip only in motion calls for checking chain roll and weights. Fix clearance in the guide before adding delayed motion. Scalp between the locks: `layers head.blend Scalp Hair` tells how much is bare.
 
 **Visible study (01:56–02:26, 02:44):** A 14-point guide, varying ring width and orientation, layered locks, a separate collar and distinct highlight shapes. The bevel and stripe tests are workshop adaptations.
 
@@ -874,6 +882,94 @@ VRM 1.0 goes the other way: `overrideBlink` set to `blend` weakens the blink by 
 
 **If it fails:** One expression still overshoots → its key also moves the lid but is missing in `others`. The closed eye leaks at blink 1 alone → repair the lid itself with `avatar-eye`.
 
+<a name="combination-key"></a>
+## Two expressions fit alone but fold together
+
+**Action:** Jaw open is good, pucker is good, both together crease the corner of the mouth. Leave the two keys alone and add a third one that acts only when both are on.
+
+1. Set both keys to 1. In the menu beside the list choose *New Shape from Mix*, call it `open_pucker`, set the two back to 0 and the new one to 1. Sculpt the mouth as it should look.
+2. The new key now holds the whole face. Added to the other two it doubles them: 156 mm beside the target in our test, whose keys move 120 and 100 mm. Run this once; it keeps only the difference and lets it fade in with both:
+
+```python
+import bpy
+import numpy as np
+A, B, BOTH = 'open', 'pucker', 'open_pucker'
+keys = bpy.context.object.data.shape_keys
+block = keys.key_blocks
+def read(key):
+    flat = np.empty(len(key.data) * 3, 'f')
+    key.data.foreach_get('co', flat)
+    return flat
+old = keys.animation_data.drivers if keys.animation_data else ()
+path = block[BOTH].path_from_id('value')
+assert all(d.data_path != path for d in old), 'Already done: this key has a driver'
+block[BOTH].data.foreach_set('co', read(block[BOTH]) - read(block[A]) - read(block[B]) + 2 * read(keys.reference_key))
+driver = block[BOTH].driver_add('value').driver
+for letter, name in (('a', A), ('b', B)):
+    value = driver.variables.new()
+    value.name, target = letter, value.targets[0]
+    target.id_type, target.id = 'KEY', keys
+    target.data_path = block[name].path_from_id('value')
+driver.expression = 'a * b'
+bpy.context.object.data.update()
+```
+
+**Pass:** With one key alone nothing changes. With both at 1 you see exactly what you sculpted. At 0.5 and 0.5 a quarter of the correction is on, without a jump on the way.
+
+**If it fails:** The fold is there already at half → `min(a, b)` in the driver comes in earlier. It folds only while blinking → that is the lid, see `blink-mix`. In an engine the driver is gone: an exported animation carries the finished values (0.25 at half and half in our GLB), but a face moved live needs `a * b` in its own code.
+
+<a name="carry-expressions"></a>
+## Carry the expressions over to a new mesh
+
+**Action:** After a retopology the shape keys are gone. *Data Transfer* does not know them, *Surface Deform* does. Put both faces in the same place with the same neutral look, armatures in rest position. Take a copy of the old face, so that its drivers can go:
+
+```python
+import bpy
+old, new = bpy.data.objects['Old face copy'], bpy.data.objects['New face']
+keys = old.data.shape_keys
+keys.animation_data_clear()
+for key in keys.key_blocks:
+    key.value, key.mute = 0, False
+bpy.context.view_layer.objects.active = new
+carry = new.modifiers.new('Carry', 'SURFACE_DEFORM')
+carry.target = old
+bpy.context.view_layer.update()
+bpy.ops.object.surfacedeform_bind(modifier='Carry')
+assert carry.is_bound, 'Not bound: look for edges with three faces in the old mesh (intake)'
+for key in keys.key_blocks[1:]:
+    key.slider_max = max(1, key.slider_max)
+    key.value = 1
+    bpy.context.view_layer.update()
+    bpy.ops.object.modifier_apply_as_shapekey(keep_modifier=True, modifier='Carry')
+    new.data.shape_keys.key_blocks[-1].name = key.name
+    key.value = 0
+new.modifiers.remove(carry)
+```
+
+**Lips and lids decide.** Each vertex follows the nearest old face. A vertex of the lower lip that lies closer to the old upper lip stays up when the mouth opens. In our test a new mesh with its lips in place was within 0.1 mm; with the line between the lips 0.6 mm too high the lower lip stayed where it was, 12 mm off. So first compare the two mouth lines from the front. If they cannot meet, run it twice, against a copy of the old face without upper and one without lower lip, and join the halves by vertex group.
+
+**Pass:** Every expression at 1 looks the same on both faces, seen from front and side. `keys` finds every name moving. A slow blink closes without a gap.
+
+**If it fails:** One lip or lid stays behind → see above. Teeth, lashes or brows do not follow → bind them the same way, each on its own. Corrections with a driver need it again (`combination-key`). Weights are a separate step: *Data Transfer ▸ Vertex Groups ▸ Nearest Face Interpolated*, then `pose-strain`.
+
+<a name="layer-check"></a>
+## Does the skin stay under the clothes?
+
+**Action:** Run `python3 scripts/workshop.py layers game.blend Body Shirt Jacket --frames 1 8 16`: first the inner part, then everything that lies over it, by exact name of object or material. Also for .glb, .fbx and .obj. It samples 20,000 points of the inner part near the cover and looks outwards and inwards along the surface:
+
+- **covered:** the cover lies in front. *Thinnest gap* tells how much room is left for motion and for a lighter version.
+- **THROUGH:** the cover lies behind the surface. You get depth and places; fly there and look.
+- **exactly the same place:** both surfaces share one position and will flicker.
+- **bare:** no cover near. Normal for hands and face. For a scalp under hair it is the gap you are looking for.
+
+Use it for skin under clothes, scalp under hair, a gem under its thin trim. Check the poses that strain the cloth: arms up, sitting, a wide step. After *Decimate* run it again on the light version: straight chords cut into round forms. A sleeve 2 mm above an arm 10 cm thick still cleared it with 12 sides; with 11 the skin came through.
+
+**Repair in this order:** more room or a smaller body under the cloth; the same weights on both layers (`skipped-weights`, *Data Transfer*); a corrective key for the one pose. For a finished game outfit remove or mask the skin that is never seen, and keep the whole body in the working file.
+
+**Pass:** Every pose of the clip prints OK, or you looked at the named place and it is meant to cross, such as a shirt tucked into a belt.
+
+**If it fails:** Most of it is THROUGH → names swapped, or the inner faces point inwards. Nothing near → a larger `--reach`. A hand that touches the hip counts as through too. It samples points: a tiny tip can be missed, and it does not see transparency or materials that hide faces.
+
 <a name="tape-girth"></a>
 ## Measure a girth like a tape around the body
 
@@ -921,7 +1017,7 @@ A body measure is a rule, not a height: bust and hip are the largest loop inside
 
 **Action:** Decide what the base must allow before choosing it: sex, age, style, triangle budget, and whether you will pass the *model* on or only a picture, video or game.
 
-- **Ready-made:** [anime-body](https://github.com/aigamedev916/anime-body) 0.2.0 builds a stylized woman from 38 numbers in the browser or by library and saves GLB or VRM. No man, hair or clothes yet; 82,000 triangles at its lightest. Its models may go into games, videos and images, also sold, with the stated credit. Handing on the model itself is not allowed, not even dressed, converted or in an asset pack, so keep it out of public repositories. Read its Model Data Terms before use; the Apache license covers only the code. For realistic people see `chapter-makehuman-morphs`.
+- **Ready-made:** [anime-body](https://github.com/aigamedev916/anime-body) 0.2.0 builds a stylized woman from 38 numbers in the browser or by library and saves GLB or VRM. No man, hair or clothes yet; 82,000 triangles at its lightest. Its models may go into games, videos and images, also sold, with the stated credit. Handing on the model itself is not allowed, not even dressed, converted or in an asset pack, so keep it out of public repositories. Read its Model Data Terms before use; the Apache license covers only the code. For realistic people see `chapter-makehuman-morphs`. Free to change and to hand on: *SiroinoSotai*, a rigged anime body whose [shop page](https://booth.pm/ja/items/8268676) states CC0 (not opened here).
 - **Your own:** one mesh, one relative shape key per measure, vertex order and weights unchanged. Build each key at both ends of its range, read the result with `tape-girth` and store measure, minimum and maximum. Joints must move with the shape: place them again for each body, before animating. Where two measures depend on each other (a hip encloses both thighs), narrow the range and say so instead of clamping silently. This bullet is manual advice, untested here.
 
 After importing such a GLB check what arrived. From anime-body in Blender 5.3.1: height, 90 bones, 32 face movements and the `_SHADE` attribute were there. Its 36 twist helpers had no constraint or driver, only a custom property `twist`, so the wrist kept 32% of its section at 120°; driven, 92%. Their twist axis is X, not Y, so read `SWING_TWIST_X` and use the stored shares instead of building new helpers. The skin glows by design; give it your own material.

@@ -62,7 +62,7 @@ The skill works on Windows, macOS and Linux.
 | | Needed for | Notes |
 |---|---|---|
 | **Python 3.9 or newer** | the lookup and all commands below | No packages to install. |
-| **Blender** | `caps`, `keys`, `orbit`, `strain`, `cuts`, `grid`, `intake` and the scripts to paste | Found on `PATH` or where the official installer puts it. Elsewhere, pass `--exe` with the path. |
+| **Blender** | `caps`, `keys`, `orbit`, `strain`, `cuts`, `grid`, `intake`, `layers`, `fit --overlay` and the scripts to paste | Found on `PATH` or where the official installer puts it. Elsewhere, pass `--exe` with the path. |
 
 **Install Python if it is missing:**
 
@@ -167,6 +167,17 @@ python3 scripts/workshop.py section parametric-body     # choose a base body and
 ```
 
 The first three contain short scripts to paste into Blender. See [what was measured and what was not run](docs/body-workflow.md).
+
+### Repair a generated character and dress it
+
+```sh
+python3 scripts/workshop.py layers game.blend Body Shirt Jacket --frames 1 8 16   # does skin come through the clothes?
+python3 scripts/workshop.py fit fit.json --overlay over.png --images front.png render.png   # lines of the drawing over the render
+python3 scripts/workshop.py section stray-color         # skin color smeared into the hair
+python3 scripts/workshop.py section carry-expressions   # keep the expressions after a new topology
+```
+
+`layers` opens a **trusted local file** and changes nothing; `--overlay` writes only the new PNG you name. Further topics: shadows of removed clothes, jagged outlines, a part from its front and side outline, and two expressions that fold together. See [measurements, sources and what was left out](docs/repair-workflow.md).
 
 ### What's included
 

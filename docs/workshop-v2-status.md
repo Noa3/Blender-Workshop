@@ -1,6 +1,12 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 3.4.0 — Claude Code, the Claude app and Codex
+## Current checkpoint: 3.5.0 — repair of generated characters, expressions and layers
+
+Seven topics: `stray-color`, `clothes-shadow`, `jagged-outline`, `outline-loft`, `combination-key`, `carry-expressions` and `layer-check`. The command `layers` finds skin that comes through its cover, in any pose and also in GLB, FBX and OBJ files; `fit --overlay` lays the lines of the drawing over the render. Shorter additions went to `avatar-fit`, `avatar-sources`, `avatar-revision`, `avatar-hair`, `garment-details`, `garment-layers`, `human-reference-fit`, `parametric-body`, `ai-3d-models`, `mesh-intake` and `mesh-rebuild`. The bundle stays at 50 files.
+
+The ideas come from the agent skill [character-3d](https://github.com/CheshireMew/character-3d) and the tutorials it links; code and text are our own. `docs/evidence/repair_checks.py` runs the printed code on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/repair_faults.py` breaks it in 14 places. Not run: the repair of one whole generated character, and `carry-expressions` on a finished face. See [measurements and selection](repair-workflow.md).
+
+## 3.4.0 — Claude Code, the Claude app and Codex
 
 The topics are unchanged. `.claude-plugin/marketplace.json` lets Claude Code, the Claude app and Codex install the skill from this repository. `docs/evidence/agent_checks.py` has Claude Code 2.1.336 and Codex 0.180.0 load it without an account and asks each what it sees; the workflow repeats that on Windows, macOS and Linux.
 

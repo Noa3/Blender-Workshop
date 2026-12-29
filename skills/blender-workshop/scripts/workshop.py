@@ -1,4 +1,4 @@
-"""Look up a Blender field card or production subject. Standard library only; writes no files except `grid`'s new PNG.
+"""Look up a Blender field card or production subject. Standard library only; writes no files except a new PNG of `grid` or `fit --overlay`.
 
 `fit` compares image landmarks; `orbit`, `keys`, `strain`, `cuts`, `grid` and `caps` run Blender in disposable
 processes and never save a scene."""
@@ -1477,6 +1477,62 @@ print('WORKSHOP_GRID ' + json.dumps(dict(image=[width, height], region=[x0, y0, 
 '''
 
 
+OVERLAY_PROBE = r'''
+import bpy, json, sys
+import numpy as np
+
+drawing, render, out, *frame = sys.argv[sys.argv.index('--') + 1:]
+rx, ry, rs, rw, rh, gx, gy, gs, gw, gh = map(float, frame)  # middle of the anchors, mm per pixel, furthest anchor; drawing first
+
+def load(path, right, bottom):
+    image = bpy.data.images.load(path)
+    width, height = image.size
+    if image.source != 'FILE' or not width or not height:
+        raise ValueError('Not a readable still image: ' + path)
+    if right >= width or bottom >= height:
+        raise ValueError('An anchor lies outside the %d x %d pixels of %s: are the two files swapped or resized?' % (width, height, path))
+    art = np.empty(width * height * 4, dtype=np.float32)
+    image.pixels.foreach_get(art)
+    art = art.reshape(height, width, 4)[::-1]  # Blender stores the bottom row first
+    colour, alpha = art[..., :3], np.clip(art[..., 3:], 0, 1)
+    if image.is_float:
+        colour = np.where(colour <= .0031308, colour * 12.92, 1.055 * np.maximum(colour, 1e-9) ** (1 / 2.4) - .055)
+    return np.clip(colour, 0, 1) * alpha + 1 - alpha  # on white, so that line art without background keeps its lines
+
+def around(data, reach):  # mean over a square, by running sums
+    for axis in (0, 1):
+        size = data.shape[axis]
+        total = np.concatenate([np.zeros_like(data.take([0], axis)), np.cumsum(data, axis, dtype=np.float64)], axis)
+        low, high = np.clip(np.arange(size) - reach, 0, size), np.clip(np.arange(size) + reach + 1, 0, size)
+        data = (total.take(high, axis) - total.take(low, axis)) / (high - low).reshape([-1, 1] if axis == 0 else [1, -1])
+    return data
+
+light = load(drawing, rw, rh).mean(2)
+ink = np.clip((around(light, max(3, max(light.shape) // 100)) - light) * 5, 0, 1)  # darker than its surroundings
+sheet = load(render, gw, gh) * .75 + .2
+ratio = gs / rs  # drawing pixels per render pixel, the same in both directions
+rows, columns = np.arange(sheet.shape[0]), np.arange(sheet.shape[1])
+lines = np.zeros(sheet.shape[:2])
+steps = (np.arange(max(1, int(np.ceil(ratio)))) + .5) / max(1, int(np.ceil(ratio))) - .5
+for dy in steps:
+    for dx in steps:  # the darkest spot under a pixel: a thin line must not vanish when the drawing is larger
+        y = np.rint((rows + dy - gy) * ratio + ry).astype(int)
+        x = np.rint((columns + dx - gx) * ratio + rx).astype(int)
+        valid = ((y >= 0) & (y < light.shape[0]))[:, None] & ((x >= 0) & (x < light.shape[1]))[None]
+        found = ink[np.clip(y, 0, light.shape[0] - 1)[:, None], np.clip(x, 0, light.shape[1] - 1)[None]]
+        lines = np.maximum(lines, found * valid)
+lines = lines[..., None]
+result = bpy.data.images.new('overlay', sheet.shape[1], sheet.shape[0])
+flat = np.ones((*sheet.shape[:2], 4), dtype=np.float32)
+flat[..., :3] = (sheet * (1 - lines) + np.array((.95, 0, .25)) * lines)[::-1]
+result.pixels.foreach_set(flat.ravel())
+result.filepath_raw, result.file_format = out, 'PNG'
+result.save()
+print('WORKSHOP_OVERLAY ' + json.dumps(dict(size=[sheet.shape[1], sheet.shape[0]], ratio=ratio,
+      line_share=float((lines > .5).mean()))))
+'''
+
+
 INTAKE_PROBE = r'''
 import bpy, json, os, sys
 import numpy as np
@@ -1686,6 +1742,113 @@ print('WORKSHOP_INTAKE ' + json.dumps(dict(objects=rows, left_out=left_out, unit
 '''
 
 
+LAYERS_PROBE = BLOCKED_DRIVERS + r'''
+import bpy, json, os, sys
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+path, count, reach, frames, inner, *outer = sys.argv[sys.argv.index('--') + 1:]
+kind = os.path.splitext(path)[1].lower()
+if kind != '.blend':
+    for item in list(bpy.data.objects):  # the startup cube is not part of the delivery
+        bpy.data.objects.remove(item)
+    {'.glb': bpy.ops.import_scene.gltf, '.gltf': bpy.ops.import_scene.gltf, '.obj': bpy.ops.wm.obj_import,
+     '.fbx': bpy.ops.wm.fbx_import}[kind](filepath=path)
+scene = bpy.context.scene
+
+
+def triangles(names):
+    # World positions of every triangle whose object or material has one of these names, as the viewport shows it.
+    found, known, hit = [], set(), set()
+    graph = bpy.context.evaluated_depsgraph_get()
+    for one in graph.object_instances:
+        obj = one.object
+        if obj.type not in ('MESH', 'CURVE', 'SURFACE', 'META', 'FONT'):
+            continue
+        mesh = obj.to_mesh()
+        if mesh is None or not len(mesh.polygons):
+            obj.to_mesh_clear()
+            continue
+        name, slots = obj.original.name, [slot.material.original.name if slot.material else '' for slot in obj.material_slots]
+        known |= {name, *slots} - {''}
+        wanted = [name in names or slot in names for slot in slots or ['']]
+        hit |= names & {name, *slots}
+        if any(wanted):
+            mesh.calc_loop_triangles()
+            tris = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int32)
+            slot = np.empty(len(mesh.loop_triangles), dtype=np.int32)
+            points = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+            mesh.loop_triangles.foreach_get('vertices', tris)
+            mesh.loop_triangles.foreach_get('material_index', slot)
+            mesh.vertices.foreach_get('co', points)
+            matrix = np.array(one.matrix_world, dtype=np.float64)
+            points = points.reshape(-1, 3).astype(np.float64) @ matrix[:3, :3].T + matrix[:3, 3]
+            corners = points[tris.reshape(-1, 3)[np.array(wanted)[np.clip(slot, 0, len(wanted) - 1)]]]
+            if np.linalg.det(matrix[:3, :3]) < 0:
+                corners = corners[:, ::-1]
+            found.append(corners[np.isfinite(corners).all((1, 2))])
+        obj.to_mesh_clear()
+    if names - hit:
+        raise ValueError('Not visible in this scene: %s. Objects and materials: %s' % (
+            ', '.join(sorted(names - hit)), ', '.join(sorted(known)[:30]) or 'none'))
+    found = np.concatenate(found)
+    if not len(found):
+        raise ValueError('No faces in ' + ', '.join(sorted(names)))
+    return found
+
+
+def tree(corners):
+    return BVHTree.FromPolygons(corners.reshape(-1, 3).tolist(), np.arange(len(corners) * 3).reshape(-1, 3).tolist(), all_triangles=True)
+
+
+rows, limit = [], float(reach)
+for frame in map(int, frames.split(',') if frames else [scene.frame_current]):
+    scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    part, cover = triangles({inner}), triangles(set(outer))
+    middle = part.reshape(-1, 3).min(0)  # near zero, because the search tree works in single precision
+    part, cover = part - middle, cover - middle
+    size = float(np.ptp(part.reshape(-1, 3), axis=0).max())
+    deep = limit or size * .02
+    skin, cloth, step = tree(part), tree(cover), size * 1e-5
+    low, high = cover.reshape(-1, 3).min(0) - deep, cover.reshape(-1, 3).max(0) + deep
+    near = part[(part.max(1) >= low).all(1) & (part.min(1) <= high).all(1)]
+    normal = np.cross(near[:, 1] - near[:, 0], near[:, 2] - near[:, 0])
+    area = np.linalg.norm(normal, axis=1)
+    near, normal, area = near[area > 0], normal[area > 0] / area[area > 0][:, None], area[area > 0]
+    if not len(near):
+        raise ValueError('These parts are further apart than %.3g at frame %d' % (deep, frame))
+    random = np.random.default_rng(0)
+    pick = np.searchsorted(np.cumsum(area) / area.sum(), (np.arange(int(count)) + .5) / int(count)).clip(0, len(area) - 1)
+    a, b = random.random((2, int(count)))
+    a, b = np.where(a + b > 1, 1 - a, a), np.where(a + b > 1, 1 - b, b)
+    points = near[pick, 0] + (near[pick, 1] - near[pick, 0]) * a[:, None] + (near[pick, 2] - near[pick, 0]) * b[:, None]
+    covered, gap, through, touching = 0, deep, [], 0
+    for point, way in zip(points.tolist(), normal[pick].tolist()):
+        point, way = Vector(point), Vector(way)
+        ahead = cloth.ray_cast(point - way * step, way, deep + step)[3]
+        if ahead is not None:
+            covered, gap = covered + 1, min(gap, max(0, ahead - step))
+            touching += ahead < 2 * step
+            continue
+        behind = cloth.ray_cast(point, -way, deep)[3]
+        if behind is not None and skin.ray_cast(point - way * step, -way, behind)[3] is None:  # not the far side of a thin part
+            through.append((behind, *(point + Vector(middle))))
+    through.sort(reverse=True)
+    spots = []
+    for depth, *place in through:
+        if all(np.linalg.norm(np.subtract(place, one['at'])) > size * .1 for one in spots):
+            spots.append(dict(depth=depth, at=place))
+    rows.append(dict(frame=frame, reach=deep, covered=covered / len(points), through=len(through) / len(points), touching=touching / len(points),
+                     deepest=through[0][0] if through else 0, gap=gap if covered else None, spots=spots[:3], more=max(0, len(spots) - 3)))
+unit = scene.unit_settings
+used = [o for o in scene.objects if o.name in {inner, *outer} or any(s.material and s.material.name in {inner, *outer} for s in o.material_slots)]
+print('WORKSHOP_LAYERS ' + json.dumps(dict(inner=inner, outer=outer, points=int(count), frames=rows, blocked=blocked_drivers(*used),
+      unit='m' if unit.system != 'NONE' and abs(unit.scale_length - 1) < 1e-6 else 'units')))
+'''
+
+
 def scene_probe(args, marker, script, values, target=None):
     exe = find_blender(args.exe)
     scene = args.file.resolve(strict=True)
@@ -1847,39 +2010,105 @@ def cuts_report(args):
     return report, bool(report['blocked']) or any(row['status'] == 'CHECK' for row in report['cuts']), lines
 
 
-def grid_report(args):
-    exe = find_blender(args.exe)
-    image, out = args.image.resolve(strict=True), args.out.parent.resolve() / args.out.name
-    if args.step < 0 or not all(math.isfinite(value) for mark in args.mark for value in mark):
-        raise ValueError('Use a positive step and finite marks')
-    region = ','.join(map(str, args.region or ()))
+def _new_png(path, write):
+    """Reserve the name, let Blender write the picture, and leave nothing behind if that fails."""
+    out = path.parent.resolve() / path.name
     try:
         if out.suffix.lower() != '.png':
             raise FileNotFoundError
         if out.is_symlink():    # Windows would create the file the link points to
             raise FileExistsError
-        out.open('xb').close()  # reserves the name: neither a file nor a link that appears meanwhile is replaced
+        out.open('xb').close()  # neither a file nor a link that appears meanwhile is replaced
     except (FileExistsError, FileNotFoundError):
         if out.is_file() and not out.stat().st_size:
             raise ValueError(f'{out} is empty: another run is writing it or was interrupted. Delete it or choose a new name') from None
         raise ValueError('Name a new .png in an existing folder; nothing is overwritten') from None
     try:
-        report = _probe(exe, 'WORKSHOP_GRID ', ['--python-expr', GRID_PROBE, '--', str(image), str(out), str(args.step), region,
-                                                *(f'{x},{y}' for x, y in args.mark)])
+        report = write(str(out))
         if not out.stat().st_size:
-            raise ValueError('Blender did not write the grid')
+            raise ValueError('Blender did not write the picture')
     except BaseException:
         out.unlink(missing_ok=True)
         raise
     report['out'] = str(out)
+    return report
+
+
+def grid_report(args):
+    exe = find_blender(args.exe)
+    image = args.image.resolve(strict=True)
+    if args.step < 0 or not all(math.isfinite(value) for mark in args.mark for value in mark):
+        raise ValueError('Use a positive step and finite marks')
+    region = ','.join(map(str, args.region or ()))
+    report = _new_png(args.out, lambda out: _probe(exe, 'WORKSHOP_GRID ', [
+        '--python-expr', GRID_PROBE, '--', str(image), out, str(args.step), region, *(f'{x},{y}' for x, y in args.mark)]))
     x0, y0, x1, y1 = report['region']
-    lines = [f'Wrote {out}',
+    lines = [f"Wrote {report['out']}",
              f"{x1 - x0} x {y1 - y0} px from ({x0}, {y0}) of a {report['image'][0]} x {report['image'][1]} px image, "
              f"a line every {report['step']} px, shown at {report['scale']:.3g}x",
              'Labels are pixels of the original file, origin top left, y down, as in fit.']
     if report['scale'] < 1:
         lines.append('This view is reduced: read positions from a smaller --region.')
     return report, False, lines
+
+
+def overlay_report(args, job):
+    """The lines of the drawing over the render, moved and scaled only by the two anchors of the fit file."""
+    exe = find_blender(args.exe)
+    drawing, render = (path.resolve(strict=True) for path in args.images)
+    frames = [(*_frame(job[key], job['span_mm'], key)[:3], *map(max, zip(*job[key]))) for key in ('reference_px', 'render_px')]
+    report = _new_png(args.overlay, lambda out: _probe(exe, 'WORKSHOP_OVERLAY ', [
+        '--python-expr', OVERLAY_PROBE, '--', str(drawing), str(render), out, *(repr(float(v)) for frame in frames for v in frame)]))
+    lines = [f"Wrote {report['out']}: lines of the drawing in red over the render, one scale ({1 / report['ratio']:.3g}x), no stretching"]
+    if report['line_share'] < .0005:
+        lines.append('Hardly any line found: the drawing has no dark contours, or it is another file.')
+    return report, lines
+
+
+def layers_report(args):
+    exe = find_blender(args.exe)
+    file = args.file.resolve(strict=True)
+    if not file.is_file() or file.suffix.lower() not in ('.blend', '.glb', '.gltf', '.obj', '.fbx'):
+        raise ValueError('Expected a local .blend, .glb, .gltf, .obj or .fbx file')
+    if args.part in args.cover:
+        raise ValueError('Name two different parts')
+    if not 100 <= args.points <= 1_000_000:
+        raise ValueError('Expected 100 to 1000000 points')
+    reach = _limit(args.reach, 0, 'reach')
+    scene = [str(file)] if file.suffix.lower() == '.blend' else []
+    frames = ','.join(map(str, dict.fromkeys(args.frames or ())))
+    report = _probe(exe, 'WORKSHOP_LAYERS ', [*scene, '--python-expr', LAYERS_PROBE, '--', str(file), str(args.points), repr(reach), frames,
+                                              args.part, *args.cover])
+    unit, rows = report['unit'], report['frames']
+
+    def length(value):
+        return f'{value * 1000:.3g} mm' if unit == 'm' else f'{value:.3g} units'
+
+    def verdict(row):
+        return row['through'] > 0 or row['touching'] > .001 or not row['covered']
+
+    lines = [f"{report['inner']} under {', '.join(report['outer'])}: {report['points']} points per frame where the cover is near", *blocked_note(report)]
+    order = sorted(rows, key=lambda row: (-row['through'], -row['touching'])) if len(rows) > 6 else rows
+    for row in order[:6]:
+        text = f"{'CHECK' if verdict(row) else 'OK'} frame {row['frame']}: covered {row['covered']:.1%}"
+        if not row['covered'] and not row['through']:
+            text += ', the cover is near but nowhere in front of this part'
+        if row['through']:
+            places = ' '.join(f"({', '.join(f'{v:.3g}' for v in spot['at'])})" for spot in row['spots'])
+            text += (f", THROUGH the cover {max(row['through'], .0001):.2%}, up to {length(row['deepest'])}, near {places}"
+                     + (f" and {row['more']} more" if row['more'] else ''))
+        elif row['gap'] is not None:
+            text += f", nothing through, thinnest gap {length(row['gap'])}"
+        if row['touching'] > .001:
+            text += f", {row['touching']:.1%} in exactly the same place: it will flicker"
+        lines.append(text)
+    if len(rows) > 6:
+        lines.append(f'{sum(map(verdict, rows))} of {len(rows)} frames with a CHECK; the worst six are shown (--json)')
+    if any(row['through'] > max(.5, row['covered']) for row in rows):
+        lines.append(f"Most of it lies outside: are the two names swapped, or do the faces of {report['inner']} point inwards (intake)?")
+    lines.append(f"The rest is bare: no cover within {length(max(row['reach'] for row in rows))} along the surface normal (--reach). "
+                 'Sampled points, so a tiny spot can be missed.')
+    return report, bool(report['blocked']) or any(map(verdict, rows)), lines
 
 
 SPECK = .005  # parts below this share of the area: crumbs of a generated or scanned mesh, or buttons
@@ -2069,6 +2298,9 @@ def main():
     fit = actions.add_parser('fit', help='compare registered drawing and render coordinates (see section avatar-fit)')
     fit.add_argument('file', type=Path)
     fit.add_argument('--json', action='store_true', help='print all measured positions and residuals')
+    fit.add_argument('--overlay', type=Path, metavar='NEW.png', help='also draw the lines of the drawing over the render; needs Blender')
+    fit.add_argument('--images', nargs=2, type=Path, metavar=('DRAWING', 'RENDER'), help='the two files the anchors were read in')
+    fit.add_argument('--exe', help='Blender executable, for --overlay')
     orbit = actions.add_parser('orbit', help='check mesh stability as the camera moves in a trusted local scene')
     orbit.add_argument('file', type=Path)
     orbit.add_argument('mesh', help='exact object name')
@@ -2109,7 +2341,14 @@ def main():
     intake = actions.add_parser('intake', help='check a generated, scanned or downloaded model for hidden faults before editing it')
     intake.add_argument('file', type=Path, help='trusted local .blend, .glb, .gltf, .obj or .fbx')
     intake.add_argument('--mesh', help='one object by its exact name, also from another scene (default: every mesh of the active scene)')
-    for probe in (strain, cuts, grid, intake):
+    layers = actions.add_parser('layers', help='check that a part stays under its cover: skin under clothes, scalp under hair, a gem under its trim')
+    layers.add_argument('file', type=Path, help='trusted local .blend, .glb, .gltf, .obj or .fbx')
+    layers.add_argument('part', help='the inner part: exact name of an object or material')
+    layers.add_argument('cover', nargs='+', help='what lies over it: one or more objects or materials')
+    layers.add_argument('--frames', nargs='+', type=int, metavar='FRAME', help='poses to check (default: the saved frame)')
+    layers.add_argument('--reach', type=float, default=0, help='how far apart the two may be, in scene units (default: 2%% of the part)')
+    layers.add_argument('--points', type=int, default=20000, help='sampled points per frame (default: 20000)')
+    for probe in (strain, cuts, grid, intake, layers):
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
@@ -2146,10 +2385,15 @@ def main():
         raise SystemExit(code)
     elif args.command == 'fit':
         try:
-            report = fit_report(_strict_json(args.file.read_text(encoding='utf-8')))
-        except (OSError, ValueError, OverflowError, RecursionError) as exc:
+            if bool(args.overlay) != bool(args.images):
+                raise ValueError('--overlay and --images DRAWING RENDER belong together')
+            job = _strict_json(args.file.read_text(encoding='utf-8'))
+            report, notes = fit_report(job), []
+            if args.overlay:
+                report['overlay'], notes = overlay_report(args, job)
+        except (OSError, ValueError, OverflowError, RecursionError, subprocess.SubprocessError) as exc:
             parser.exit(2, f'Invalid fit: {exc}\n')
-        print(json.dumps(report, indent=2) if args.json else fit_text(report))
+        print(json.dumps(report, indent=2) if args.json else readable([*fit_text(report).split('\n'), *notes]))
         raise SystemExit(int(any(r['status'] != 'within' for r in report['checks'])))
     elif args.command == 'orbit':
         try:
@@ -2177,10 +2421,10 @@ def main():
             print(readable([f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}",
                             report['scope'], *failures]))
         raise SystemExit(int(bool(failures)))
-    elif args.command in ('strain', 'cuts', 'grid', 'intake'):
+    elif args.command in ('strain', 'cuts', 'grid', 'intake', 'layers'):
         try:
             report, failed, lines = dict(strain=strain_report, cuts=cuts_report, grid=grid_report,
-                                         intake=intake_report)[args.command](args)
+                                         intake=intake_report, layers=layers_report)[args.command](args)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
             parser.exit(2, f'{exc}\n')
         print(json.dumps(report, indent=2) if args.json else readable(lines))

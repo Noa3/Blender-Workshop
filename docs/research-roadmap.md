@@ -75,3 +75,7 @@ Mesh intake and rebuild, image-to-3D and photo scans, painted light, real textur
 ### 3.3.0 — Bodies, twist helpers and blinking (partial)
 
 Twist helper bones, limits for combined eye keys, girths on the posed mesh and parametric base bodies are searchable. Next: open a rig with driven helpers in an engine and in a VRM viewer, and dress and animate one character on such a base. See `docs/body-workflow.md`.
+
+### 3.5.0 — Repair of generated characters, expressions and layers (partial)
+
+Stray colors, leftover clothing shadows, jagged outlines, parts from two outlines, combination keys, expressions on a new topology and skin under clothes are searchable; `layers` and `fit --overlay` check them. Next: take one generated character through every step up to an engine, carry the keys of a finished face with teeth and lashes, and write about animal ears and tails. See `docs/repair-workflow.md`.

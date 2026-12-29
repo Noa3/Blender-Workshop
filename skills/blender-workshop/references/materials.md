@@ -19,7 +19,8 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Dirt and wear maps: author rules, then bake](#dirt-wear-game-masks)
 - [Parallax in games: height, POM and fallbacks](#parallax-game-delivery)
 - [Game texture examples: three asset recipes](#game-texture-examples)
-- Outside textures: [painted light and dead channels](#generated-textures) · [real size of a tile](#texture-real-size)
+- Outside textures: [painted light and dead channels](#generated-textures) · [stray color](#stray-color) · [real size of a tile](#texture-real-size)
+- [The shadow of removed clothes](#clothes-shadow)
 
 <a name="chapter-materials-light"></a>
 
@@ -444,7 +445,67 @@ For a high-to-low normal bake: keep a clean low mesh with final UVs and intended
 
 **Pass:** With the lamp left and right the shading mirrors. Metal, cloth and skin answer the light differently. Lace and leaves are cut out and nothing else is.
 
-**If it fails:** Everything looks like plastic → one roughness for all; compare `metal-plastic`. The whole object sorts wrongly after connecting alpha → give the see-through part its own material. The seam shows after repainting → paint in 3D across it, not on the flat image.
+**If it fails:** Everything looks like plastic → one roughness for all; compare `metal-plastic`. The whole object sorts wrongly after connecting alpha → give the see-through part its own material. The seam shows after repainting → paint in 3D across it, not on the flat image. One spot in a foreign color → `stray-color`.
+
+<a name="stray-color"></a>
+## Take a stray color out of a generated texture
+
+**Action:** Generators smear neighbors into each other: skin in the hair, metal on cloth. First show only the base color (*Solid ▸ Color ▸ Texture*). If the spot is missing there, it comes from the material, not from the image. Do not heal it on the flat image: at the border of a UV island that pulls in the color of a foreign part. *Blur Attribute* fills from the clean surface around it and changes neither image nor UVs.
+
+In *Weight Paint* mark the spot and one ring of vertices around it in the group `Stain`, weight 1, then run this in Object Mode:
+
+```python
+import bpy
+IMAGE, ROUNDS = 'Base', 400        # name of the color image; at least (vertices across the spot) squared
+ob, mat = bpy.context.object, bpy.context.object.active_material
+tree = bpy.data.node_groups.new('Clean color', 'GeometryNodeTree')
+for way in ('INPUT', 'OUTPUT'):
+    tree.interface.new_socket('Geometry', in_out=way, socket_type='NodeSocketGeometry')
+add, link = lambda kind: tree.nodes.new(kind), tree.links.new
+start, end, image, blur = map(add, ('NodeGroupInput', 'NodeGroupOutput', 'GeometryNodeImageTexture', 'GeometryNodeBlurAttribute'))
+uv, stain = (add('GeometryNodeInputNamedAttribute') for _ in range(2))
+clean, mask = (add('GeometryNodeStoreNamedAttribute') for _ in range(2))
+def pin(sockets, name): return next(s for s in sockets if s.name == name and s.enabled)
+image.inputs['Image'].default_value = bpy.data.images[IMAGE]
+uv.data_type, blur.data_type, clean.data_type = 'FLOAT_VECTOR', 'FLOAT_COLOR', 'FLOAT_COLOR'
+for node, name in ((uv, ob.data.uv_layers.active.name), (stain, 'Stain'), (clean, 'Clean'), (mask, 'Clean mask')):
+    node.inputs['Name'].default_value = name
+blur.inputs['Iterations'].default_value = ROUNDS
+link(pin(uv.outputs, 'Attribute'), image.inputs['Vector'])
+link(image.outputs['Color'], pin(blur.inputs, 'Value'))
+link(pin(stain.outputs, 'Attribute'), blur.inputs['Weight'])
+link(pin(blur.outputs, 'Value'), pin(clean.inputs, 'Value'))
+link(pin(stain.outputs, 'Attribute'), pin(mask.inputs, 'Value'))
+for a, b in ((start, clean), (clean, mask), (mask, end)):
+    link(a.outputs[0], pin(b.inputs, 'Geometry'))
+ob.modifiers.new('Clean color', 'NODES').node_group = tree
+nodes, wire = mat.node_tree.nodes, mat.node_tree.links.new
+base = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']
+mix, color, where = nodes.new('ShaderNodeMix'), nodes.new('ShaderNodeAttribute'), nodes.new('ShaderNodeAttribute')
+mix.data_type, color.attribute_name, where.attribute_name = 'RGBA', 'Clean', 'Clean mask'
+before = base.links[0].from_socket
+wire(where.outputs['Fac'], mix.inputs[0]); wire(before, mix.inputs[6]); wire(color.outputs['Color'], mix.inputs[7])
+wire(mix.outputs[2], base)
+```
+
+**Pass:** The spot is gone, the gradient runs through. Muting the modifier brings the old color back.
+
+**If it fails:** A shadow of the spot stays → more rounds, or paint one ring more. Strands inside the spot are gone → keep it small, or paint them again. For a GLB bake it first: *Bake ▸ Diffuse*, only *Color*, *Metallic* at 0, into a new image.
+
+<a name="clothes-shadow"></a>
+## The shadow of removed clothes stays on the skin
+
+**Action:** Take the clothes off and look at the skin in *Solid ▸ Color ▸ Texture*, then as *Attribute*. A line of the sock or the hem that is still there was painted or baked into something the skin keeps:
+
+- **Occlusion map or baked color:** bake it again without clothes. Switch them off with the **camera icon** (*Disable in Renders*). The eye and the monitor icon do not count for a bake. In our test the leg under a sock hidden with either of them still came out black, 0.0 instead of 1.0; with the camera icon off it was clean.
+- **Color attribute:** it often holds a second copy of the same shadow. Check it on its own.
+- **Mask or decal in the material:** mute one input after the other until the line disappears. The one that did it is the cause.
+
+Afterwards keep one clean skin for all outfits. A drawn shadow belongs to the garment: a mask that is switched with it, or a real shadow in the engine. Not both, or the spot turns too dark.
+
+**Pass:** Without clothes no trace of hem, strap or cuff is left, while blush, knuckles and the skin's own folds remain. With the clothes back on, the contact looks as before.
+
+**If it fails:** Gray clay shows the dent too → the body itself was squeezed for this outfit; put that into a shape key that comes and goes with the garment. Clean in Blender but not in the engine → it still loads the old map; check the file name in the export.
 
 <a name="texture-real-size"></a>
 ## Give a tiling texture its real size
