@@ -179,6 +179,16 @@ python3 scripts/workshop.py section carry-expressions   # keep the expressions a
 
 `layers` opens a **trusted local file** and changes nothing; `--overlay` writes only the new PNG you name. Further topics: shadows of removed clothes, jagged outlines, a part from its front and side outline, and two expressions that fold together. See [measurements, sources and what was left out](docs/repair-workflow.md).
 
+### Take a figure into a live program
+
+```sh
+python3 scripts/workshop.py section vrm-export          # leave Blender as VRM with the right bones, size and direction
+python3 scripts/workshop.py section soft-vrm            # MToon without white shadows and solid lashes
+python3 scripts/workshop.py section avatar-receivers    # which file and which face keys a program wants
+```
+
+All three contain short scripts and need the free [VRM add-on](https://extensions.blender.org/add-ons/vrm/). See [what was measured and which programs were not run](docs/vrm-workflow.md).
+
 ### What's included
 
 - A [workshop library](skills/blender-workshop/references/workshop-index.md) with workflows for modeling, texturing and UVs, Geometry Nodes, animation, rigging, rendering, and delivery.

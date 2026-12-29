@@ -600,7 +600,7 @@
     {"q": "anime base body", "accept": ["parametric-body"]},
     {"q": "Anime Basiskörper", "accept": ["parametric-body"]},
     {"q": "make body from numbers", "accept": ["parametric-body"]},
-    {"q": "vrm export", "accept": ["soft-vrm", "character-game-export"]},
+    {"q": "vrm export", "accept": ["vrm-export", "soft-vrm", "character-game-export"]},
     {"q": "limits of sliders", "accept": ["parametric-body"]},
     {"q": "teeth show through closed lips", "accept": ["human-mouth"]}
   ],

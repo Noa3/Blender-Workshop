@@ -1,6 +1,10 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 3.5.0 — repair of generated characters, expressions and layers
+## Current checkpoint: 3.6.0 — VRM export and live programs
+
+Two topics, `vrm-export` and `avatar-receivers`; `soft-vrm` now carries code for MToon, and `layered-cutout` a way to take clothes off a drawn figure layer by layer. The VRM add-on reports success for figures with a wrong head, a wrong direction or a wrong size; the printed code stops there. `docs/evidence/vrm_checks.py` runs it on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/vrm_faults.py` breaks it in 16 places, `docs/evidence/vrm_receiver.mjs` opens the files in three-vrm. Not run: any of the live programs, VRM 0.x, a figure with all 52 face keys. See [measurements and selection](vrm-workflow.md).
+
+## 3.5.0 — repair of generated characters, expressions and layers
 
 Seven topics: `stray-color`, `clothes-shadow`, `jagged-outline`, `outline-loft`, `combination-key`, `carry-expressions` and `cover-check`. The command `layers` finds skin that comes through its cover, in any pose and also in GLB, FBX and OBJ files; `fit --overlay` lays the lines of the drawing over the render. Shorter additions went to `avatar-fit`, `avatar-sources`, `avatar-revision`, `avatar-hair`, `garment-details`, `garment-layers`, `human-reference-fit`, `parametric-body`, `ai-3d-models`, `mesh-intake` and `mesh-rebuild`. The bundle stays at 50 files.
 

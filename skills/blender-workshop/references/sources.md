@@ -544,3 +544,14 @@ Numbered references resolve to the documents, public recordings or course indice
 [592] https://rule.tencent.com/rule/202501080004 — Tencent — terms of the Hunyuan 3D website (facts only); for `ai-3d-models`
 [593] https://booth.pm/ja/items/8268676 — BOOTH — SiroinoSotai: the page states CC0, file not opened; for `parametric-body`
 [594] https://github.com/riel-gab/hairmesh/tree/f7187ded5911e88e58cceef23958bd1a70fa4d74 — HairMesh — README and workflow (GPL-3.0, not run); for `avatar-hair`
+[595] https://github.com/saturday06/VRM-Addon-for-Blender/tree/589393c875c454b11cd4ba399db4ebfd2b46caea — VRM Add-on for Blender 4.10.8 (MIT or GPL-3.0-or-later, run on three Blender versions); for `vrm-export`, `soft-vrm`, `avatar-receivers`
+[596] https://github.com/malaybaku/VMagicMirror/blob/d3bc8e3b8664e6f26c5d244ff523661ec14bf5fb/docs/langs/_english/tips/perfect_sync.md — VMagicMirror — Perfect Sync: 52 expression names (MIT, not run); for `avatar-receivers`
+[597] https://github.com/moeru-ai/airi/blob/b56ca0277cdf9c90236b1940adc0280e057e185c/README.md — AIRI — README: VRM and Live2D support (MIT, not run); for `avatar-receivers`
+[598] https://github.com/tegnike/aituber-kit/blob/84b8e346f9be2040662719b6f0f5249c36db3b7a/docs/README_en.md — AITuberKit — README: formats and terms (custom license, facts only, not run); for `avatar-receivers`
+[599] https://github.com/met4citizen/TalkingHead/blob/7dfb8c08d76ade04d399c9f93347d606cfa426f1/README.md — TalkingHead — README: rig, ARKit keys and visemes (MIT, not run); for `avatar-receivers`
+[600] https://github.com/vrm-c/UniVRM/blob/0c9d3359e661af860938ec250eec79a0ac92df46/README.md — UniVRM — README: Unity versions (MIT, not run); for `avatar-receivers`
+[601] https://github.com/google-ai-edge/mediapipe/blob/e41c6b6251f5a469f031e876ccd7d287568b0e2b/mediapipe/tasks/cc/vision/face_landmarker/face_blendshapes_graph.cc — MediaPipe — names of the face coefficients (Apache-2.0, not run); for `avatar-receivers`
+[602] https://github.com/ButzYung/SystemAnimatorOnline/blob/697c5c53168c5949ec802c6de88e9da4c75cc9c2/readme.md — XR Animator — README: recording to VMD, BVH and glTF (facts only, not run); for `avatar-receivers`
+[603] https://github.com/lilxyzw/lilToon/tree/e698a2f791bd28dd1aabf227c74f14bedeca3587 — lilToon — a Unity shader (MIT, not run); for `avatar-receivers`
+[604] https://github.com/elevenyellow/handcrafted-persona-engine/blob/a709b18b235c15ec361fb32dafaaa42c2c2af5ac/Live2D.md — Persona Engine — Live2D models (facts only, not run); for `avatar-receivers`
+[605] https://x.com/yskim_3271/status/2137752830035603515 — KYS — one drawing to a layered figure in planned steps (post and video, idea only); for `layered-cutout`

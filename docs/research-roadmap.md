@@ -79,3 +79,7 @@ Twist helper bones, limits for combined eye keys, girths on the posed mesh and p
 ### 3.5.0 — Repair of generated characters, expressions and layers (partial)
 
 Stray colors, leftover clothing shadows, jagged outlines, parts from two outlines, combination keys, expressions on a new topology and skin under clothes are searchable; `layers` and `fit --overlay` check them. Next: take one generated character through every step up to an engine, carry the keys of a finished face with teeth and lashes, and write about animal ears and tails. See `docs/repair-workflow.md`.
+
+### 3.6.0 — VRM export and live programs (partial)
+
+Exporting a figure as VRM, MToon settings and the needs of live programs are searchable. Next: a figure with all 52 face keys in VMagicMirror with *Perfect Sync*, and the same figure in Unity through UniVRM. See `docs/vrm-workflow.md`.

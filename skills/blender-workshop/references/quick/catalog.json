@@ -1559,5 +1559,19 @@
     "symptoms": ["body clips clothes", "body clips shirt", "skin visible through jacket", "skin clipping clothing", "körper ragt kleidung", "haut kommt kleidung durch", "scalp visible hair", "scalp shows hair", "skin shows through hair", "kopfhaut haaren durch", "decimate layers poke", "layers poke through decimate", "reduzieren ragt durch", "haut schaut durch", "haut hose durch", "body shows through clothes", "haut guckt durch", "haut blitzt durch", "body clips dress", "body clips through", "körper sticht kleid", "körper durch kleid"],
     "hints": ["cloth clipping", "clothing clipping check", "gap between hair", "lücken in den haaren", "gem sinks into", "thin line disappears lod", "layers after decimate", "innere schicht"],
     "related": ["avatar-tailoring", "skipped-weights", "game-budget"]
+  },
+  "vrm-export": {
+    "route": "game", "anchor": "vrm-export", "diagnostic": true,
+    "terms": ["vrm export", "export vrm", "export as vrm", "vrm exportieren", "als vrm exportieren", "als vrm speichern", "save as vrm", "vrm add-on", "vrm addon", "vrm-datei", "vrm file", "vrm 1.0"],
+    "symptoms": ["vrm arms wrong", "vrm arme falsch", "vrm clothes missing", "vrm kleidung fehlt", "vrm hair missing", "vrm haare fehlen", "vrm tiny", "vrm winzig", "vrm t-pose", "vrm expressions empty", "vrm mimik fehlt", "blender figur vrm", "blender character vrm", "last hair bone stiff", "export character vrm", "export figure vrm", "export avatar vrm", "charakter vrm exportieren", "avatar vrm exportieren", "figur vrm exportieren", "vrm export fails", "vrm export fehler", "vrm zopfende steif", "zopf steif vrm", "last braid bone vrm", "avatar tiny after export", "vrm avatar centimeters", "avatar few centimeters tall"],
+    "hints": ["humanoid bones assigned wrong", "avatar arrives broken", "avatar kommt kaputt an", "spring bone end"],
+    "related": ["soft-vrm", "avatar-receivers", "avatar-springs"]
+  },
+  "avatar-receivers": {
+    "route": "game", "anchor": "avatar-receivers", "diagnostic": true,
+    "terms": ["perfect sync", "vmagicmirror", "vseeface", "vtube studio", "talkinghead", "univrm", "liltoon", "aituberkit", "xr animator", "vtubing software", "vtuber software", "vtuber programm", "oculus visemes"],
+    "symptoms": ["avatar face frozen tracking", "gesicht bewegt sich nicht tracking", "avatar format program", "welches format vtuber", "which format vtuber", "avatar streaming format", "avatar chat ai", "ki chat avatar", "52 expressions empty", "avatar face tracking runs", "face does not move tracking", "gesicht starr tracking", "mimik reagiert nicht tracking"],
+    "hints": ["live avatar", "streaming avatar", "desktop companion", "viseme names", "which blend shapes does the app need"],
+    "related": ["vrm-export", "avatar-keys", "face-capture"]
   }
 }

@@ -142,9 +142,20 @@ jobs:
           if (-not ((python scripts/workshop.py section twist-bones) -match $arrow)) { 'No arrow in the answer'; exit 1 }
           'arrow arrives'
 
+      - name: VRM add-on for the export tests
+        if: always()
+        run: |
+          FILE=VRM_Addon_for_Blender-Extension-4_10_8.zip
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$FILE" "https://github.com/saturday06/VRM-Addon-for-Blender/releases/download/v4.10.8/$FILE"
+          echo "46ed8b2aa6d1fadb7dc6e22b43959fef28561b97241cb822835558d8f4a93f3b  $FILE" > sum
+          if command -v sha256sum; then sha256sum -c sum; else shasum -a 256 -c sum; fi
+          blender --command extension install-file -r user_default -e "$FILE"
+
       - name: Full suite
         if: always()
         env:
+          WORKSHOP_NEEDS_VRM: '1' # fail instead of skipping without the add-on
           PYTHONUTF8: '1' # the test files decode with the default encoding
         run: |
           PYTHON="$([ "$RUNNER_OS" = Windows ] && echo python || echo python3)"
