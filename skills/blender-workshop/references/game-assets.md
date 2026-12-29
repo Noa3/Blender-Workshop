@@ -142,6 +142,7 @@ rig = bpy.data.objects[RIG]
 ext = rig.data.vrm_addon_extension
 vrm = ext.vrm1
 assert ext.spec_version == '1.0', 'Set to VRM 0.x: switch to 1.0 in the VRM panel'
+assert not rig.hide_select, 'Make the rig selectable, else no mesh gets its bones'
 loose = [o.name for o in bpy.context.visible_objects if (hasattr(o.data, 'materials') or o.instance_collection) and not (
     o.type == 'MESH' and not o.hide_select and (o.parent == rig and o.parent_type == 'BONE' or
                                                 any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers)))]
@@ -167,7 +168,7 @@ print('EMPTY', [n for kind in moods.values() for n, mood in kind.items() if not 
 
 **Pass:** No error. Moods after `EMPTY` do nothing: bind keys to those you need. In the destination look at arms, blink and vowels (`aa` opens the jaw by half).
 
-**If it fails:** *Not exported* → the console names the missing bone. A part is missing → it was hidden. All moods empty → only key names of ARKit, MMD, VRChat and Ready Player Me are known. The add-on alone accepted a head on an arm, a figure looking along +Y and one 2 cm tall. Run on 4.5, 5.2 and 5.3; opened only in three-vrm 3.7.0.
+**If it fails:** *Not exported* → the console names the missing bone. *Wrong bones* or *Not exported* on a correct rig → save and open the file again: the add-on can mix it up with a rig deleted in this session. A part is missing → it was hidden. All moods empty → only key names of ARKit, MMD, VRChat and Ready Player Me are known. The add-on alone accepted a head on an arm, a figure looking along +Y and one 2 cm tall. Run on 4.5, 5.2 and 5.3; opened only in three-vrm 3.7.0.
 
 <a name="vrm-spring-chain"></a>
 ## Let hair and ribbons swing in a VRM

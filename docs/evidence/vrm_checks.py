@@ -274,6 +274,8 @@ def guards():
     hair = fresh()[3]
     hair.hide_select = True                              # the add-on leaves it out
     refused("Rig: ['Hair']", export, 'locked')
+    fresh()[0].hide_select = True                        # the add-on writes every mesh without its bones
+    refused('selectable', export, 'locked_rig', [])
     fresh()
     group = bpy.data.collections.new('Props')
     group.objects.link(bpy.data.objects.new('Stone', bpy.data.meshes.new('Stone')))
@@ -290,7 +292,7 @@ def guards():
     rig.location.z = -1
     bpy.context.view_layer.update()
     refused('on the floor', export, 'sunk')
-    print('GUARDS thirteen wrong set-ups refused, three of them checked against the add-on alone, a prop on a bone kept')
+    print('GUARDS fourteen wrong set-ups refused, three of them checked against the add-on alone, a prop on a bone kept')
 
 
 def toon():
@@ -331,6 +333,21 @@ def toon():
         change(tree, principled, node)
         refused(words, run, 'soft-vrm')
 
+    def twice(name, tiled=False):
+        """The FBX importer loads one file twice, for the color and for the alpha."""
+        def change(tree, principled, node):
+            second = tree.nodes.new('ShaderNodeTexImage')
+            second.image = node.image.copy()
+            node.image.filepath, second.image.filepath = '//cloth.png', name
+            tree.links.new(second.outputs['Alpha'], principled.inputs['Alpha'])
+            if tiled:
+                tree.links.new(tree.nodes.new('ShaderNodeMapping').outputs[0], second.inputs['Vector'])
+        return change
+    body = fresh()[1]
+    twice('//cloth.png')(*picture(body))
+    run('soft-vrm')
+    check(body.data.materials[0].vrm_addon_extension.mtoon1.alpha_mode == 'BLEND', 'The same file in a second node was not taken as its alpha')
+
     def other_mask(tree, principled, node):
         mask = tree.nodes.new('ShaderNodeTexImage')
         mask.image = node.image.copy()
@@ -349,6 +366,8 @@ def toon():
     refuse('no UV Map node', lambda t, p, n: t.links.new(t.nodes.new('ShaderNodeUVMap').outputs[0], n.inputs['Vector']))
     refuse('one threshold', lambda t, p, n: setattr(p.inputs['Alpha'], 'default_value', .4))
     refuse('take transparency', other_mask)
+    refuse('take transparency', twice('//mask.png'))
+    refuse('take transparency', twice('//cloth.png', tiled=True))
     refuse('take transparency', faded)
 
     def threshold(muted=False, turned=False, driven=False):
@@ -365,7 +384,7 @@ def toon():
     refuse('take transparency', threshold(driven=True))
     refuse('one threshold', threshold(turned=True))
     refuse('no Principled BSDF at the output', lambda t, p, n: t.links.new(t.nodes.new('ShaderNodeEmission').outputs[0], t.get_output_node('ALL').inputs['Surface']))
-    print('TOON shadows tinted, BLEND and MASK with its threshold kept, ten materials refused')
+    print('TOON shadows tinted, BLEND and MASK with its threshold kept, twelve materials refused')
 
 
 def tracking():

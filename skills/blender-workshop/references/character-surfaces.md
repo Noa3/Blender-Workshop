@@ -71,25 +71,30 @@ For an illustrated landscape, separate three groups in depth: foreground framing
 
 ### Soft avatar cel: choose what the receiver actually reads
 
-**Action:** Name the receiver first; MToon stores only [what its specification lists](https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0). Keep eyes and strands separate from body shading. `shading_toony_factor` near 0 gives a soft boundary, near 1 a distinct edge.
+**Action:** Name the receiver first; MToon stores only [what its specification lists](https://github.com/vrm-c/vrm-specification/tree/master/specification/VRMC_materials_mtoon-1.0). Shade eyes and strands apart from the body. `shading_toony_factor`: 0 soft boundary, 1 distinct edge.
 
-Switching MToon on in the VRM add-on (4.10.8) makes shadows white, applies the color twice and turns lashes and hair opaque. This sets all three on *Principled* materials:
+The VRM add-on (4.10.8) switches MToon on with white shadows, doubled color and opaque lashes. This sets all three on *Principled* materials:
 
 ```python
 import bpy
-RIG, SHADE = 'Rig', (.72, .6, .68)    # shadow = your color times this
-MATH = {'ROUND': lambda x, y: x >= .5, 'SUBTRACT': lambda x, y: x - y,
-        'LESS_THAN': lambda x, y: x < y, 'GREATER_THAN': lambda x, y: x > y}
+from operator import gt, lt, sub
+RIG, SHADE = 'Rig', (.72, .6, .68)    # shadow = color times this
+MATH = {'ROUND': lambda x, y: x >= .5, 'SUBTRACT': sub, 'LESS_THAN': lt, 'GREATER_THAN': gt}
+
+def picture(node):    # unless tiled or on another UV map
+    if node.type == 'TEX_IMAGE' and all(k.from_node.type == 'TEX_COORD' and k.from_socket.name == 'UV' for k in node.inputs['Vector'].links):
+        return node.image
 
 def value(socket, a):
     if not socket.links:
         return socket.default_value
     link = socket.links[0]
     node = link.from_node
-    if node == pic and link.from_socket.name == 'Alpha':
-        return a
-    assert node.type == 'MATH' and node.operation in MATH and not node.mute, f'{mat.name}: take transparency from the alpha of the color image'
-    return MATH.get(node.operation)(*[value(s, a) for s in node.inputs[:2]])
+    if link.from_socket.name == 'Alpha' and image and (own := picture(node)) and (own == image or own.filepath == image.filepath != ''):
+        return a    # FBX import loads one file twice
+    run = node.type == 'MATH' and not node.mute and MATH.get(node.operation)
+    assert run, f'{mat.name}: take transparency from the alpha of the color image'
+    return run(value(node.inputs[0], a), value(node.inputs[1], a))
 
 rig = bpy.data.objects[RIG]
 worn = {o for o in bpy.data.objects if any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers)}
@@ -98,31 +103,29 @@ for mat in {s.material for ob in worn | set(rig.children_recursive) for s in ob.
     if gltf.enabled:
         continue
     out = mat.node_tree and mat.node_tree.get_output_node('ALL')
-    shader = next((k.from_node for k in out.inputs['Surface'].links), None) if out else None
+    shader = out and next((k.from_node for k in out.inputs['Surface'].links), None)
     assert shader and shader.type == 'BSDF_PRINCIPLED', f'{mat.name}: no Principled BSDF at the output'
-    base, alpha = shader.inputs['Base Color'], shader.inputs['Alpha']
-    pic = base.links[0].from_node if base.links else None
-    image = getattr(pic, 'image', None)
-    assert not pic or image and {(k.from_node.type, k.from_socket.name) for k in pic.inputs['Vector'].links} <= {('TEX_COORD', 'UV')}, f'{mat.name}: bake the color to one image, no tiling, no UV Map node'
+    base = shader.inputs['Base Color']
+    image = picture(base.links[0].from_node) if base.links else None
+    assert image or not base.links, f'{mat.name}: bake the color to one image, no tiling, no UV Map node'
     ramp = [k / 1000 for k in range(1001)]
-    curve = [value(alpha, a) for a in ramp]
+    curve = [value(shader.inputs['Alpha'], a) for a in ramp]
     cut = next((a for a, v in zip(ramp, curve) if v), 0)
     assert curve in (ramp, [a >= cut for a in ramp]), f'{mat.name}: use plain image alpha or one threshold'
-    color = (1, 1, 1) if image else tuple(base.default_value)[:3]
+    color = (1, 1, 1) if image else base.default_value[:3]
     mode = 'BLEND' if curve == ramp else 'MASK' if cut else 'OPAQUE'
     gltf.enabled = True    # rebuilds the nodes
     gltf.alpha_mode, gltf.alpha_cutoff = mode, cut or .5
-    toon = gltf.extensions.vrmc_materials_mtoon
-    gltf.pbr_metallic_roughness.base_color_factor = (*color, 1)
-    gltf.pbr_metallic_roughness.base_color_texture.index.source = image
-    toon.shade_multiply_texture.index.source = image
+    pbr, toon = gltf.pbr_metallic_roughness, gltf.extensions.vrmc_materials_mtoon
+    pbr.base_color_factor = (*color, 1)
+    pbr.base_color_texture.index.source = toon.shade_multiply_texture.index.source = image
     toon.shade_color_factor = [c * s for c, s in zip(color, SHADE)]
     toon.shading_toony_factor, toon.shading_shift_factor = .95, -.05
 ```
 
-**Pass:** In the receiver, compare front and side light: shadow width, no doubled eye highlights, a blink over a speaking pose. Run on 4.5, 5.2 and 5.3; seen only in three-vrm 3.7.0. Then `vrm-export`.
+**Pass:** Front and side light in the receiver: shadow width, single eye highlights, a blink while speaking. Run on 4.5, 5.2 and 5.3, seen only in three-vrm 3.7.0. Then `vrm-export`.
 
-**If it fails:** Blotchy face shadow in side light → bend the face normals toward a smooth direction and weaken the normal map there by the same share. Skin missing or a shader error in three-vrm 3.7.0 → export without tangents. MatCap too bright → MToon only adds it, so put its darkest tone into the base color. Black under an environment map alone → add a directional or ambient light. (From anime-body, not run here.)
+**If it fails:** Blotchy face shadow in side light → smooth the face normals and weaken the normal map there. Skin missing or a shader error in three-vrm 3.7.0 → export without tangents. MatCap too bright → it is only added: put its darkest tone into the base color. Black under an environment map alone → add a light. (From anime-body, not run here.)
 
 <a name="semi-real"></a>
 

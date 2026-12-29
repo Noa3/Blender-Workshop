@@ -54,7 +54,7 @@ class PrintedCodeTest(unittest.TestCase):
                 self.fail('The VRM add-on should be installed here')
             self.skipTest('The VRM add-on is not installed')
         self.assertEqual(run.returncode, 0, run.stdout[-2000:] + run.stderr[-2000:])
-        for line in ('8 of 18 presets empty', 'one per lock after renaming', 'thirteen wrong set-ups refused', 'MASK with its threshold kept, ten materials refused', '46 of 52', 'VRM_CHECKS_OK'):
+        for line in ('8 of 18 presets empty', 'one per lock after renaming', 'fourteen wrong set-ups refused', 'MASK with its threshold kept, twelve materials refused', '46 of 52', 'VRM_CHECKS_OK'):
             self.assertIn(line, run.stdout)
 
 
