@@ -356,7 +356,7 @@ It takes .blend, .fbx, .glb and .gltf (the last two are read at 24 frames per se
 
 **Pass:** No CHECK, or each reported frame was looked at from the side at floor height. Then play the clip in the engine at the printed speed with a line on the floor.
 
-**If it fails:** Clean here, slides in the engine → compare the speed there, the play rate and the blend between two clips. Both feet leave the floor at the widest stride → lower the hips there; a straight leg does not reach. A foot scrapes while it swings forward → lift it with the knee. The knee pops as the leg straightens → lower the hips a little or bring the foot closer. Stairs, slopes, moving platforms and hands on a wall are not measured: compare that point with an Empty at the contact, frame by frame.
+**If it fails:** Clean here, slides in the engine → compare the speed there, the play rate and the blend between two clips. Both feet leave the floor at the widest stride → lower the hips there; a straight leg does not reach. A foot scrapes while it swings forward → lift it with the knee. The knee pops as the leg straightens → lower the hips a little or bring the foot closer. A walk in place along a curve is reported as sliding, because only one straight speed is tried: measure it with its travel. Stairs, slopes, moving platforms and hands on a wall are not measured: compare that point with an Empty at the contact, frame by frame.
 
 **Studied example:** In Kiaran Ritchie's recorded test (2026) a language model keyed a climb over three boxes in 21 minutes. The contacts mostly held, but it moved the root control instead of the IK controls and hung from the ledge by the fingertips. So name the contacts and the control that travels in the request.
 

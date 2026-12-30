@@ -23,7 +23,7 @@ python3 docs/evidence/motion_faults.py
 
 | Question | Observation | Limit |
 |---|---|---|
-| Does `feet` find the speed of a walk in place? | 1.2 m/s in .blend, .glb and .fbx, below a *Subdivision*, and in a 30 fps clip, also as a GLB, which Blender reads at 24 fps; less than 1 mm of slide left. | A level floor, a constant speed, soles without gaps. |
+| Does `feet` find the speed of a walk in place? | 1.2 m/s in .blend, .glb and .fbx, below a *Subdivision*, and in a 30 fps clip, also as a GLB, which Blender reads at 24 fps; less than 1 mm of slide left. | A level floor, one constant speed in a straight line, soles without gaps. A walk in place along a curve is reported as sliding, 47 mm at 30° per second. |
 | Does a rolling or turning foot count as sliding? | No. Rolling 0 mm, while the ankle bone of the same foot moved 45 mm. A turn of 60° on the heel, or on the heel and then the ball, below 2 mm. Reported: the same turn around a spot 60 cm behind the foot, and a turn during which the foot skids 18 cm. | One spot per contact, or two in turn. A turn that shuffles over more spots is reported. |
 | Are two feet that drift together a walk in place? | No: without a foot that lifts it is reported as sliding. | A range that shows only part of a step is reported too; measure a whole cycle. |
 | Shoes without weights, hanging on the foot bone? | Measured like skinned ones. | |
@@ -46,4 +46,4 @@ On an existing game character `feet` reported a walk in which both feet hang abo
 
 ## Not run
 
-Stairs, slopes and moving platforms; hands on a wall; Rigify's own switch; a retargeted recording; the second row of hair. No clip was played in an engine at the printed speed.
+A long prop on a bone, which raises the measured height and with it the limit of 1 %. Stairs, slopes and moving platforms; hands on a wall; Rigify's own switch; a retargeted recording; the second row of hair. No clip was played in an engine at the printed speed.
