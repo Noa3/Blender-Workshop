@@ -266,10 +266,10 @@ When evaluating a failed test, name the **cheapest correction that changes that 
 <a name="mesh-intake"></a>
 ## Check a scanned, generated or downloaded mesh before editing it
 
-**Action:** Keep the file as it came. Run `python3 scripts/workshop.py intake model.glb` (also .gltf, .obj, .fbx, .blend). It reads the stored meshes of the active scene, hidden ones too, without modifiers, and lists what it left out. With a position it names open rims, doubled surfaces, shells hidden inside, crumbs, parts facing inwards and vertices without a bone. It counts invalid vertices and triangles without area, and names images whose transparency is not connected. Then work on a copy in this order:
+**Action:** Keep the file as it came. Run `python3 scripts/workshop.py intake model.glb` (also .gltf, .obj, .fbx, .blend). It reads the stored meshes of the active scene, hidden ones too, without modifiers, and lists what it left out. With a position it names open rims, doubled surfaces, flipped faces, shells hidden inside, crumbs, parts facing inwards and vertices without a bone. It counts invalid vertices and triangles without area, and names images whose transparency is not connected. Then work on a copy in this order:
 
 1. Rejoin what the export cut apart. glTF stores a vertex again at every UV or shading seam, in exactly the same place, so one body arrives in pieces. *Merge by Distance* in Edit Mode with 0.000001, the smallest value, is enough for that. The distance counts in the mesh's own units: at an object scale of 1,000 it is 1 mm, and the default 0.0001 is 10 cm. Where `intake` names edges with three or more faces, parts may touch: select and merge those one at a time, or they grow together.
-2. Delete hidden shells and crumbs. Look first: a button is small too.
+2. Delete hidden shells and crumbs. Look first: a button is small too. Turn flipped faces with *Recalculate Outside* (Shift+N), but only after step 1. On a GLB that was not merged it treats every piece alone: 8 wrong edges on a test ball became 52, merged first 0.
 3. Scale by one length you know, put the lowest point on the floor, turn the front to −Y, apply rotation and scale. Do not trust the size that arrives: the sample files `assets/1.glb` of Hunyuan3D 2 and `examples/tripo_carrot.glb` of UniRig are 1.08 m and 1.00 m high, with the origin in the middle.
 4. Only then reduce or rebuild (`mesh-rebuild`).
 

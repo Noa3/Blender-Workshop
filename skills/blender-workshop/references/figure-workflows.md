@@ -234,7 +234,7 @@ If only the side view is wrong, move points along the line of sight of the front
 <a name="human-retarget"></a>
 ## Retarget the action, not raw bone angles
 
-**Action:** Align neutral poses, axes, units and frame rates. Map semantic chains and rest offsets. Transfer local rotation deltas in target rest axes, not raw Euler channels. Scale root travel to stride, choose one root-motion owner and mark support intervals. Use IK to plant feet and hands; adjust pelvis reach and pole vectors before baking.
+**Action:** Align neutral poses, axes, units and frame rates. Map semantic chains and rest offsets. Transfer local rotation deltas in target rest axes, not raw Euler channels. Scale root travel to stride, choose one root-motion owner and mark support intervals. Use IK to plant feet and hands; adjust pelvis reach and pole vectors before baking. `feet` measures what still slides (`planted-foot`).
 
 **Pass:** Compare the same contacts on two builds. The planted point stays fixed in world space, knees track and a seated pelvis meets the prop. Replay the baked clip without source constraints.
 
@@ -672,7 +672,8 @@ For before and after, fix one start: the last version from before this job, not 
 **Action:** For a likeness, open the approved art first. For a targeted edit, keep the accepted model as the baseline; do not restart intake. A head study needs no body rig. Record `feature | anatomical side | source and frame | measured, inferred or disputed | test view`. Separate character design from pose, lighting and lens distortion. If the request is to invent a character, label your design choices instead of treating them as measurements.
 
 - **One image:** mark eye corners, chin, parting and collar. Treat skull depth, the far ear and rear hairstyle as unknown. Block two plausible depths, render both at the same oblique angle and keep the simpler defensible choice. Ask for a side view only if the ambiguity changes the result materially.
-- **Sheet:** align levels and scale per panel. Keep the front for spacing and a clean profile for projection. Reserve one oblique for review. Trace one asymmetric feature across the panels before assuming which side is shown. A missing clip is not a reason to stop.
+- **Sheet:** align levels and scale per panel. Keep the front for spacing and a clean profile for projection. Reserve one oblique for review. If you may have one drawn, ask for layers on the same canvas and in one neutral pose: the full figure from the front, both sides, back and an oblique; the body in plain base clothes without hair; the outfit alone; the hair alone and the fringe alone; ears; brows, lashes, eye whites and irises. Then the forehead, the neck and the ear are drawn where hair and collar hide them.
+- **Do the panels agree?** A landmark has the same height in every view. The front gives its distance `x` from the body axis, positive toward the character's left, the side its depth `y`, positive toward the back. Seen from the character's left at the angle `a` it must lie at `x * cos(a) + y * sin(a)`: a nose tip 90 mm in front of the axis is 64 mm off at 45°. Name the panel you follow. Trace one asymmetric feature across the panels before assuming which side is shown. A missing clip is not a reason to stop.
 - **Turn video:** scrub forward and back. Pick frames by visible pose, not equal time intervals. Log timestamps, near ear, expression and occlusions. Compare the first and returning front after registration. If a clip changes eye spacing, swaps a pin or invents a braid, discard that feature's measurement, not the whole view. Treat synthetic views as hypotheses; never silently replace approved art or upload it to generate new angles. Generated from one another, they drift: a purple tint gets more purple each time. Start every one from the original and take colors only from there.
 
 **Pass:** Each important feature has an owner and a view that can contradict it. Example: the front fixes a clip's side, a clean turn shows its attachment, a blurred rear frame says nothing about its clasp.
@@ -771,7 +772,7 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 
 **Pass:** At three-quarter view the lock clears the ear and raised collar. The stripe stays on the same edge through the bend; the tie stays seated when the head turns.
 
-**If it fails:** A flip in the still calls for checking curve direction and tilt. A flip only in motion calls for checking chain roll and weights. Fix clearance in the guide before adding delayed motion. Teeth along the edge of a lock: `jagged-outline`. Scalp between the locks: `layers head.blend Scalp Hair` tells how much is bare.
+**If it fails:** A flip in the still calls for checking curve direction and tilt. A flip only in motion calls for checking chain roll and weights. Fix clearance in the guide before adding delayed motion. Teeth along the edge of a lock: `jagged-outline`. Scalp between the locks: `layers head.blend Scalp Hair` tells how much is bare. Try a second row of wider, darker locks behind the gaps before widening the front ones, so the tips stay apart (untested). Hide the fringe once: the forehead behind it must be whole. With animal ears, the side hair has to cover the place of the human ears from the side, the back and with a tilted head.
 
 **Visible study (01:56–02:26, 02:44):** A 14-point guide, varying ring width and orientation, layered locks, a separate collar and distinct highlight shapes. The bevel and stripe tests are workshop adaptations.
 
@@ -807,7 +808,7 @@ Fit jacket body, hood, sleeves and collar separately. Check the collar lining fr
 
 **Pass:** No CHECK, or each reported frame was rendered from the side that shows it and accepted. Include the extremes the shot or game can reach: arms up, deep sit, widest stride, tilted head with an open mouth. For scale: on one imported game character the skirt read 0% in idle, 6% in the walk and 22% in the run. Renders showed it wrapping each thigh like trousers, with the hem pulled to a spike. The body stayed at or below 0.1% in every clip.
 
-**If it fails:** A skirt or coat stretched between two thighs → it follows each leg separately; share weights across the gap, add a cloth chain or simulate. A collapsed ring at one joint → spread the twist over extra bones (`twist-bones`) or correct it with a shape key. One abrupt frame → look for a stepped key, a quaternion sign flip, an IK switch or a constraint turning on. A deliberate impact also reports; note it and move on. A small broken area can still ruin a face, and a clean report says nothing about intersections or appeal.
+**If it fails:** A skirt or coat stretched between two thighs → it follows each leg separately; share weights across the gap, add a cloth chain or simulate. A collapsed ring at one joint → spread the twist over extra bones (`twist-bones`) or correct it with a shape key. One abrupt frame → look for a stepped key, a quaternion sign flip (`rotation-flip`), an IK switch (`ik-fk-switch`) or a constraint turning on. A deliberate impact also reports; note it and move on. A small broken area can still ruin a face, and a clean report says nothing about intersections or appeal.
 
 <a name="drawn-turn-angle"></a>
 ## Match the drawn turn, not the angle on the slider

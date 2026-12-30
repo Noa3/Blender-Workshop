@@ -286,6 +286,32 @@ save('places')
 fresh()
 bpy.ops.import_scene.gltf(filepath=sys.argv[-1] + '/skipped.glb')
 save('skipped again')
+
+# Two faces of a ball face inwards. Cloth with a lining is closed and in order.
+fresh()
+bm = bmesh.new()
+ball(bm, 24, 12, 1)
+for spot in (Vector((1, .1, .1)), Vector((-.1, 1, -.4))):    # not by number: Blender orders the faces anew in each run
+    min(bm.faces, key=lambda f: (f.calc_center_median() - spot).length).normal_flip()
+turned = add('Turned', bm)
+turned.data.uv_layers.new()
+bm = bmesh.new()
+bmesh.ops.create_grid(bm, x_segments=6, y_segments=6, size=.5, matrix=move((3, 0, 0)))
+bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.02)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+add('Lined', bm)
+glb('turned')
+for name, merge in (('recalculated', False), ('merged first', True)):
+    fresh()
+    bpy.ops.import_scene.gltf(filepath=out + '/turned.glb')
+    bpy.context.view_layer.objects.active = bpy.data.objects['Turned']
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    if merge:
+        bpy.ops.mesh.remove_doubles(threshold=1e-6)
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    save(name)
 '''
 
 
@@ -439,6 +465,14 @@ class IntakeTest(unittest.TestCase):
         for value, expected in zip(spot['centre'], (0, 0, 4)):
             self.assertAlmostEqual(value, expected, places=4)
         self.assertIn('81 of ', next(note for note in row['checks'] if 'follow no bone' in note))
+
+    def test_flipped_faces_are_found_and_need_a_merge_before_the_repair(self):
+        rows = self.intake('turned.glb')
+        self.assertEqual((rows['Lined']['flips'], rows['Lined']['checks']), ([], []))
+        self.assertEqual([p['edges'] for p in rows['Turned']['flips']], [4, 4])
+        self.assertIn('8 edges between faces that point opposite ways', rows['Turned']['checks'][0])
+        flipped = {name: sum(p['edges'] for p in self.intake(name + '.blend')['Turned']['flips']) for name in ('recalculated', 'merged first')}
+        self.assertEqual(flipped, {'recalculated': 52, 'merged first': 0})       # the numbers in the text of mesh-intake
 
     def test_lookalikes_are_told_apart(self):
         rows = self.intake('lookalikes.blend')

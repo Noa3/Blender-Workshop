@@ -679,13 +679,12 @@
       "bewegung übertragen",
       "animation übertragen",
       "mocap retarget",
-      "foot sliding",
-      "füße rutschen",
       "motion capture",
       "mocap",
       "mocap übertragen"
     ],
     "related": [
+      "planted-foot",
       "garment-motion-check",
       "human-speech",
       "joint-contact",
@@ -693,9 +692,9 @@
     ],
     "diagnostic": true,
     "symptoms": [
-      "foot sliding",
-      "füße rutschen",
-      "feet slide"
+      "feet slide mocap",
+      "feet slide retargeting",
+      "füße rutschen mocap"
     ]
   },
   "human-speech": {
@@ -1376,9 +1375,9 @@
   },
   "mesh-intake": {
     "route": "model", "anchor": "mesh-intake", "diagnostic": true,
-    "terms": ["photogrammetry cleanup", "downloaded model check", "loose parts glb", "workshop intake", "ai model cleanup", "3d scan cleanup", "clean up a 3d scan", "3d scan aufräumen"],
+    "terms": ["photogrammetry cleanup", "downloaded model check", "flipped faces", "flipped normals", "umgedrehte flächen", "umgedrehte normalen", "inverted normals", "recalculate outside", "degenerate triangles", "collapsed triangles", "face winding", "winding order", "loose parts glb", "workshop intake", "ai model cleanup", "3d scan cleanup", "clean up a 3d scan", "3d scan aufräumen"],
     "symptoms": ["glb pieces import", "glb parts seams", "decimate cracks", "decimate opens seams", "reduzieren risse nähte", "modell zerfällt import", "floating bits scan", "floating pieces mesh", "clean generated model", "clean generated mesh", "check generated model", "check generated mesh", "fix generated mesh", "clean photogrammetry", "generiertes modell prüfen", "generiertes mesh prüfen", "generiertes modell aufräumen", "generiertes mesh aufräumen", "check downloaded model", "heruntergeladenes modell prüfen", "check imported mesh", "check imported model", "imported mesh problems", "importiertes mesh prüfen", "importiertes modell fehler"],
-    "hints": ["ai generated model", "ai generated mesh", "ki generiertes modell", "ki generiertes mesh", "heruntergeladenes modell", "generated mesh", "generiertes mesh", "generated model", "generiertes modell", "downloaded model", "clean up a scan", "scan cleanup", "scan aufräumen", "clean scan", "hidden inner shell", "innere hülle versteckt"],
+    "hints": ["non manifold", "ai generated model", "ai generated mesh", "ki generiertes modell", "ki generiertes mesh", "heruntergeladenes modell", "generated mesh", "generiertes mesh", "generated model", "generiertes modell", "downloaded model", "clean up a scan", "scan cleanup", "scan aufräumen", "clean scan", "hidden inner shell", "innere hülle versteckt"],
     "related": ["mesh-rebuild", "generated-textures", "skipped-weights", "ai-3d-models"]
   },
   "mesh-rebuild": {
@@ -1580,5 +1579,26 @@
     "symptoms": ["avatar face frozen tracking", "gesicht bewegt sich nicht tracking", "avatar format program", "welches format vtuber", "which format vtuber", "avatar streaming format", "avatar chat ai", "ki chat avatar", "52 expressions empty", "avatar face tracking runs", "face does not move tracking", "gesicht starr tracking", "mimik reagiert nicht tracking"],
     "hints": ["live avatar", "streaming avatar", "desktop companion", "viseme names", "which blend shapes does the app need"],
     "related": ["vrm-export", "avatar-keys", "face-capture"]
+  },
+  "planted-foot": {
+    "route": "animation", "anchor": "planted-foot", "diagnostic": true,
+    "terms": ["foot sliding", "foot slide", "foot skating", "foot skate", "planted foot", "planted feet", "foot contact", "foot locking", "foot lock", "füße rutschen", "fuß rutscht", "füße gleiten", "fußkontakt", "walk speed", "laufgeschwindigkeit", "gehgeschwindigkeit", "moonwalk"],
+    "symptoms": ["feet slide", "feet sliding", "foot slides", "feet skate", "feet glide floor", "feet float floor", "foot sinks floor", "feet through floor walking", "füße rutschen", "füße schweben laufen", "füße boden versinken", "füße im boden laufen", "fuß bleibt nicht stehen", "character slides walking", "figur rutscht laufen", "figur gleitet laufen", "walk animation speed", "walking in place speed", "lauf animation geschwindigkeit"],
+    "hints": ["walk cycle", "run cycle", "laufzyklus", "gehzyklus", "root motion", "in place animation", "animation speed engine", "stride length", "schrittlänge", "contact frames", "kontaktpunkte", "walking animation", "laufanimation", "gehanimation"],
+    "related": ["ik-fk-switch", "human-retarget", "human-hands-feet", "pose-strain"]
+  },
+  "ik-fk-switch": {
+    "route": "rigging", "anchor": "ik-fk-switch", "diagnostic": true,
+    "terms": ["ik fk switch", "fk ik switch", "ik fk", "fk ik", "ik to fk", "fk to ik", "ik fk snap", "ik fk snapping", "ik fk blend", "ik fk matching", "ik fk umschalten", "ik fk wechsel", "ik auf fk", "fk auf ik", "zwischen ik und fk"],
+    "symptoms": ["leg jumps ik", "arm jumps ik", "arm springt ik", "bein springt ik", "pose jumps ik influence", "limb pops switching ik", "ik influence jump"],
+    "hints": ["pole target", "pole angle", "pole winkel", "ik influence", "inverse kinematics", "inverse kinematik", "knee flips", "knie springt"],
+    "related": ["planted-foot", "rotation-flip", "joint-contact", "pose-strain"]
+  },
+  "rotation-flip": {
+    "route": "animation", "anchor": "rotation-flip", "diagnostic": true,
+    "terms": ["quaternion flip", "quaternion sign flip", "quaternion sign", "euler flip", "euler filter", "gimbal lock", "gimbal", "discontinuity filter", "rotation flip", "rotationssprung", "quaternion vorzeichen", "kardanische blockade"],
+    "symptoms": ["bone spins between keys", "arm spins between keys", "limb spins between keyframes", "rotates wrong way keyframes", "rotates long way round", "arm dreht sich falsch herum", "dreht sich zwischen keyframes", "dreht sich komplett zwischen", "knochen dreht falsche richtung", "rotation takes long way", "flips 360 degrees keyframes", "rotation springt 360"],
+    "hints": ["full spin between two keys", "rotation jumps", "rotation springt", "spins around", "euler rotation", "quaternion rotation"],
+    "related": ["pose-strain", "ik-fk-switch", "planted-foot"]
   }
 }

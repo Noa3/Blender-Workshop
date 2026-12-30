@@ -1690,6 +1690,9 @@ for obj in found:
     same = key[1:] == key[:-1]
     start = np.flatnonzero(np.r_[True, ~same][:len(key)])
     edges, uses = np.c_[key[start] // len(points), key[start] % len(points)], np.diff(np.r_[start, len(key)])
+    # Two neighbors that face the same way run along their edge in opposite directions.
+    ahead = np.concatenate([tris[solid][:, i] < tris[solid][:, j] for i, j in ((0, 1), (1, 2), (2, 0))])[order]
+    turned = (uses == 2) & (ahead[start] == ahead[np.minimum(start + 1, len(key) - 1)])
     linked = own[solid] if solid.any() else own
     seams = np.c_[own[face[1:][same], 0], own[face[:-1][same], 0]]
     root = components(len(mesh.vertices), np.concatenate([linked[:, :2], linked[:, 1:], seams]))
@@ -1699,7 +1702,7 @@ for obj in found:
     share = share / (share.sum() or 1)
     owner = part[face[start]]
     opened, crowded = (np.bincount(owner[mask], minlength=len(names)) for mask in (uses == 1, uses > 2))
-    borders, crowds = (spots(points, edges[mask]) for mask in (uses == 1, uses > 2))
+    borders, crowds, flips = (spots(points, edges[mask]) for mask in (uses == 1, uses > 2, turned))
     volume = np.bincount(part, (a * np.cross(b, c)).sum(1) / 6, len(names))
     closed = (opened == 0) & (crowded == 0)
     sort = np.argsort(part, kind='stable')
@@ -1721,7 +1724,7 @@ for obj in found:
                broken=int(broken.sum()), copies=max(0, int((~broken).sum()) - len(points)), faceless=len(points) - len(np.unique(tris)),
                size=(high - low).tolist(), lowest=float(low[2]), uv_layers=len(mesh.uv_layers),
                materials=len(mesh.materials), hidden_alpha=hidden_alpha(obj), zero_area=int((~solid).sum()),
-               unweighted=None if bound is None else int((~bound).sum()), stand_in=spare, borders=borders, crowds=crowds, stray=[], parts=[])
+               unweighted=None if bound is None else int((~bound).sum()), stand_in=spare, borders=borders, crowds=crowds, flips=flips, stray=[], parts=[])
     loose = np.zeros(len(points), dtype=bool)
     if bound is not None:
         loose[joined[~bound]] = True
@@ -1867,6 +1870,133 @@ for frame in map(int, frames.split(',') if frames else [scene.frame_current]):
                      deepest=through[0][0] if through else 0, gap=gap if covered else None, spots=spots[:3], more=max(0, len(spots) - 3)))
 unit = scene.unit_settings
 print('WORKSHOP_LAYERS ' + json.dumps(dict(inner=inner, outer=outer, points=int(count), frames=rows, blocked=blocked_drivers(*used.values()), range=[scene.frame_start, scene.frame_end], thick=thick,
+      unit='m' if unit.system != 'NONE' and abs(unit.scale_length - 1) < 1e-6 else 'units')))
+'''
+
+
+# The sole is measured, not the bone: a foot may roll over heel and toes, and whatever touches the floor must stand still.
+FEET_PROBE = BLOCKED_DRIVERS + r'''
+import bpy, json, os, re, sys
+import numpy as np
+
+path, rig_name, floor, start, end, count, *names = sys.argv[sys.argv.index('--') + 1:]
+clips, names, floor = names[:int(count)], names[int(count):], float(floor)
+kind = os.path.splitext(path)[1].lower()
+if kind != '.blend':
+    for item in list(bpy.data.objects):  # the startup cube is not part of the delivery
+        bpy.data.objects.remove(item)
+    {'.glb': bpy.ops.import_scene.gltf, '.gltf': bpy.ops.import_scene.gltf, '.fbx': bpy.ops.wm.fbx_import}[kind](filepath=path)
+scene, layer = bpy.context.scene, bpy.context.view_layer
+stance = {bone: bone.matrix_basis.copy() for obj in bpy.data.objects if obj.pose for bone in obj.pose.bones}
+layer.update()
+skins = {}
+for obj in bpy.context.visible_objects:
+    if obj.type == 'MESH' and obj.data.polygons and obj.find_armature():
+        skins.setdefault(obj.find_armature(), []).append(obj)
+if rig_name:
+    skins = {rig: found for rig, found in skins.items() if rig.name == rig_name}
+if names:
+    skins = {rig: found for rig, found in skins.items() if all(n in rig.data.bones for n in names)}
+if len(skins) != 1:
+    raise ValueError('Name one armature with --rig that moves a visible mesh and has these bones: ' + ', '.join(r.name for r in skins)
+                     if skins else 'No armature with these bones moves a visible mesh')
+(rig, skins), = skins.items()
+used = {o.vertex_groups[i].name for o in skins for i in {g.group for v in o.data.vertices for g in v.groups if g.weight > .01}}
+
+
+def curves(action):
+    return [c for part in action.layers for strip in part.strips for bag in strip.channelbags for c in bag.fcurves]
+
+
+def family(bone):
+    return {b.name for b in (bone, *bone.children_recursive)} & used
+
+
+if not names:
+    likely = [b for b in rig.data.bones if b.use_deform and re.search('foot|fuss|fu\u00df|ankle|hoof|paw', b.name, re.I) and family(b)]
+    names = [b.name for b in likely if not any(p in likely for p in b.parent_recursive)]
+feet = {n: family(rig.data.bones[n]) for n in names}
+if not names or not all(feet.values()):
+    raise ValueError('Name the bones that move the skin of the feet. Bones with skin: ' + ', '.join(sorted(used & set(rig.data.bones.keys()))[:60]))
+if kind != '.blend' and not clips:
+    clips = [a.name for a in bpy.data.actions if any('pose.bones' in c.data_path for c in curves(a))]
+rate = scene.render.fps / scene.render.fps_base
+heights = [(o.matrix_world @ v.co).z for o in skins for v in o.data.vertices]  # as modelled, not as posed
+size = max(heights) - min(heights) or 1
+
+
+def soles(obj, mesh):
+    # Vertices that follow a foot by more than half. Modifiers hand the groups on to new vertices.
+    group = {g.index: g.name for g in obj.vertex_groups}
+    owner = np.full(len(mesh.vertices), -1)
+    for v in mesh.vertices:
+        for i, bones in enumerate(feet.values()):
+            if sum(g.weight for g in v.groups if group.get(g.group) in bones) > .5:
+                owner[v.index] = i
+    return owner
+
+
+def shape():
+    graph, parts = bpy.context.evaluated_depsgraph_get(), []
+    for obj in skins:
+        shown = obj.evaluated_get(graph)
+        xyz = np.empty(len(shown.data.vertices) * 3, dtype=np.float32)
+        shown.data.vertices.foreach_get('co', xyz)
+        matrix = np.asarray(shown.matrix_world, dtype=np.float64)
+        parts.append(xyz.reshape(-1, 3) @ matrix[:3, :3].T + matrix[:3, 3])
+        if obj not in owners:
+            owners[obj] = soles(obj, shown.data)
+        if len(owners[obj]) != len(parts[-1]):
+            raise ValueError('The vertex count of %s changes during the clip; inspect its modifiers' % obj.name)
+    return parts
+
+
+rows, skipped = [], []
+for clip in clips or [None]:
+    owners = {}
+    if clip is not None:
+        action = bpy.data.actions.get(clip)
+        if action is None:
+            raise ValueError('No clip named %s. In this file: %s' % (clip, ', '.join(bpy.data.actions.keys()[:40])))
+        for bone in rig.pose.bones:  # nothing may be left over from the clip before
+            bone.matrix_basis = stance[bone]
+        data = rig.animation_data or rig.animation_data_create()
+        data.use_nla, data.action = False, action
+        if data.action_slot is None and data.action_suitable_slots:
+            data.action_slot = data.action_suitable_slots[0]
+        if data.action_slot is None:
+            skipped.append('%s belongs to something else than %s' % (clip, rig.name))
+            continue
+    span = action.frame_range if clip is not None else (scene.frame_start, scene.frame_end)
+    frames = list(range(int(start or np.floor(span[0])), int(end or np.ceil(span[1])) + 1))
+    if not 2 <= len(frames) <= 600:
+        skipped.append('%s has %d frame%s, choose 2 to 600 with --range' % (clip or 'the scene', len(frames), 's' * (len(frames) != 1)))
+        continue
+    before, steps, lows, middle = None, [], [], []
+    for frame in frames:
+        scene.frame_set(frame)
+        parts = shape()
+        if not all(np.isfinite(p).all() for p in parts):
+            raise ValueError('Invalid vertex positions at frame %d' % frame)
+        points = np.concatenate(parts)
+        owner = np.concatenate([owners[obj] for obj in skins])
+        now = [points[owner == i] for i in range(len(feet))]
+        if not all(map(len, now)):
+            raise ValueError('No vertex follows %s by more than half' % names[[bool(len(n)) for n in now].index(False)])
+        lows.append([float(n[:, 2].min()) - floor for n in now])
+        middle.append(points[:, :2].mean(0).tolist())
+        if before is not None:
+            row = []
+            for a, b in zip(before, now):
+                down = np.maximum(a[:, 2], b[:, 2]) < floor + size * .004
+                row.append(np.median((b - a)[down, :2], axis=0).tolist() if down.any() else None)
+            steps.append(row)
+        before = now
+    rows.append(dict(clip=clip, frames=frames, lows=lows, steps=steps, travel=((np.array(middle[-1]) - middle[0]) / (len(frames) - 1)).tolist()))
+if not rows:
+    raise ValueError('Nothing measured: ' + '; '.join(skipped))
+unit = scene.unit_settings
+print('WORKSHOP_FEET ' + json.dumps(dict(skipped=skipped, rig=rig.name, feet=names, height=size, rate=rate, clips=rows, blocked=blocked_drivers(rig, *skins),
       unit='m' if unit.system != 'NONE' and abs(unit.scale_length - 1) < 1e-6 else 'units')))
 '''
 
@@ -2177,6 +2307,9 @@ def intake_report(args):
         if found := row['crowds']:
             notes.append(f"{many(sum(p['edges'] for p in found), 'edge')} where three or more faces meet, {where(found)}: "
                          'doubled or touching surfaces')
+        if found := row['flips']:
+            notes.append(f"{many(sum(p['edges'] for p in found), 'edge')} between faces that point opposite ways, {where(found)}: "
+                         'flipped faces, holes in a game that draws only the front')
         if found := tell('inside'):
             notes.append(f"{many(len(found), 'part')} hidden inside another one, {where(found)}")
         if found := tell('inverted'):
@@ -2216,6 +2349,106 @@ def intake_report(args):
                      + (f' and {len(found) - 5} more' if len(found) > 5 else '') + '. Name one with --mesh.')
     lines.append('Stored mesh data without modifiers. A CHECK is a place to look at, not a verdict; it says nothing about likeness.')
     return report, bool(noted), lines
+
+
+SLIP = .01  # of the figure's height, for one contact: about the width of a finger
+
+
+def contacts(clip, foot):
+    """Runs of frames in which this foot is on the floor, each with its steps along it."""
+    runs = []
+    for at, row in enumerate(clip['steps']):
+        if row[foot] is not None:
+            if runs and runs[-1][1] == at:
+                runs[-1][1] = at + 1
+            else:
+                runs.append([at, at + 1])
+    return runs
+
+
+def drift(clip, foot, run, speed=(0, 0)):
+    """The farthest a foot gets from where it came down, if the figure itself moves by `speed` per frame."""
+    x = y = far = 0
+    for row in clip['steps'][run[0]:run[1]]:
+        x, y = x + row[foot][0] - speed[0], y + row[foot][1] - speed[1]
+        far = max(far, math.hypot(x, y))
+    return far
+
+
+def feet_verdict(clip, height):
+    """Does a planted foot stay, and if not, is one steady speed of the figure the reason?"""
+    runs = [(foot, run) for foot in range(len(clip['lows'][0])) for run in contacts(clip, foot)]
+    steps = [clip['steps'][at][foot] for foot, run in runs for at in range(*run)]
+    speed = [sorted(step[axis] for step in steps)[len(steps) // 2] if steps else 0 for axis in (0, 1)]
+
+    def worst(speed):
+        return max(((drift(clip, foot, run, speed), foot, run) for foot, run in runs), default=(0, 0, [0, 0]))
+
+    as_is, moved = worst((0, 0)), worst(speed)
+    limit = height * SLIP
+    state = 'none' if not runs else 'still' if as_is[0] <= limit else 'moving' if moved[0] <= as_is[0] / 2 else 'slides'
+    need = [body - foot for body, foot in zip(clip['travel'], speed)]
+    treadmill = math.hypot(*clip['travel']) < math.hypot(*speed) / 10
+    air = sum(all(row[foot] is None for foot in range(len(row))) for row in clip['steps'])
+    return dict(state=state, need=need, treadmill=treadmill, as_is=as_is, moved=moved, limit=limit, contacts=runs, in_the_air=air)
+
+
+def feet_report(args):
+    if args.range and args.range[0] >= args.range[1]:
+        raise ValueError('Expected --range START END in playback order')
+    if not math.isfinite(args.floor):
+        raise ValueError('Expected a finite floor height')
+    exe, file = find_blender(args.exe), args.file.resolve(strict=True)
+    if not file.is_file() or file.suffix.lower() not in ('.blend', '.glb', '.gltf', '.fbx'):
+        raise ValueError('Expected a local .blend, .glb, .gltf or .fbx file')
+    clips = args.clip or []
+    report = _probe(exe, 'WORKSHOP_FEET ', [*([str(file)] if file.suffix.lower() == '.blend' else []), '--python-expr', FEET_PROBE, '--', str(file),
+                                            args.rig or '', str(args.floor), *(map(str, args.range) if args.range else ('', '')),
+                                            str(len(clips)), *clips, *args.bone])
+    names, rate, metric = report['feet'], report['rate'], report['unit'] == 'm'
+
+    def long(value):
+        return f'{value * 1000:.0f} mm' if metric else f'{value:.3g} units'
+
+    lines, failed = [f"{report['rig']}: {', '.join(names)}; height {report['height']:.3g} {report['unit']}, {rate:g} frames per second", *blocked_note(report)], bool(report['blocked'])
+    for clip in report['clips']:
+        found = feet_verdict(clip, report['height'])
+        clip.update(verdict=found)
+        first, notes = clip['frames'][0], []
+
+        def place(row):
+            return f"{names[row[1]]}, frames {first + row[2][0]}-{first + row[2][1]}"
+
+        def way(step):
+            speed = math.hypot(*step) or 1
+            return f"{speed * rate:.3g} {report['unit']}/s toward ({', '.join(f'{round(v / speed, 2) + 0.:g}' for v in step)})"
+
+        if found['state'] == 'none':
+            notes.append(f"CHECK floor: no foot touches it; the lowest point is {long(min(map(min, clip['lows'])))} above (--floor sets its height)")
+        else:
+            low, foot, at = min((low, foot, at) for at, row in enumerate(clip['lows']) for foot, low in enumerate(row))
+            if low < -found['limit']:
+                notes.append(f'CHECK floor: {names[foot]} sinks {long(-low)} into it at frame {first + at}')
+            for foot, name in enumerate(names):
+                if all(one != foot for one, _ in found['contacts']):
+                    notes.append(f"NOTE {name} never touches the floor; it stays {long(min(row[foot] for row in clip['lows']))} above")
+        if found['state'] == 'still':
+            notes.append(f"OK planted feet stay: at most {long(found['as_is'][0])} of slide ({place(found['as_is'])})")
+        elif found['state'] == 'moving':
+            left, travel = found['moved'][0], math.hypot(*clip['travel'])
+            fits = found['treadmill'] and left <= found['limit']
+            notes.append(f"{'OK, walks in place' if fits else 'CHECK slide'}: the feet fit a figure that travels {way(found['need'])}; "
+                         f"it travels {way(clip['travel']) if travel * rate > report['height'] / 100 else 'not at all'}. Slide as it is {long(found['as_is'][0])}, "
+                         f"at that speed {long(left)} ({place(found['moved'])})")
+        elif found['state'] == 'slides':
+            notes.append(f"CHECK slide: {long(found['as_is'][0])} ({place(found['as_is'])}); no steady speed of the figure explains it")
+        failed = failed or any(note.startswith('CHECK') for note in notes)
+        title = 'Scene' if clip['clip'] is None else clip['clip']
+        air = f"; no foot down in {found['in_the_air']} of {len(clip['steps'])} steps" if found['in_the_air'] and found['contacts'] else ''
+        lines += [f"{title}, frames {first}-{clip['frames'][-1]}{air}", *(f'  {note}' for note in notes)]
+    lines += [f'Skipped: {note}' for note in report['skipped']]
+    lines.append('Measured on the evaluated soles over a level floor. Not a check of weight, timing or look.')
+    return report, failed, lines
 
 
 def keys_report(args):
@@ -2382,7 +2615,14 @@ def main():
     layers.add_argument('--frames', nargs='+', type=int, metavar='FRAME', help='poses to check (default: the saved frame)')
     layers.add_argument('--reach', type=float, default=0, help='how far apart the two may be, in scene units (default: 2%% of the part)')
     layers.add_argument('--points', type=int, default=20000, help='sampled points per frame (default: 20000)')
-    for probe in (strain, cuts, grid, intake, layers):
+    feet = actions.add_parser('feet', help='measure whether planted feet slide, and how fast a walk in place has to travel')
+    feet.add_argument('file', type=Path, help='trusted local .blend, .glb, .gltf or .fbx')
+    feet.add_argument('bone', nargs='*', help='foot bones, toes follow along (default: found by name)')
+    feet.add_argument('--clip', action='append', help='one action by its exact name, repeat for more (default: the scene of a .blend, else every clip)')
+    feet.add_argument('--range', nargs=2, type=int, metavar=('START', 'END'), help='frames (default: the whole clip)')
+    feet.add_argument('--floor', type=float, default=0, help='height of the floor in scene units (default: 0)')
+    feet.add_argument('--rig', help='armature, if several fit')
+    for probe in (strain, cuts, grid, intake, layers, feet):
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
@@ -2455,10 +2695,10 @@ def main():
             print(readable([f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}",
                             report['scope'], *failures]))
         raise SystemExit(int(bool(failures)))
-    elif args.command in ('strain', 'cuts', 'grid', 'intake', 'layers'):
+    elif args.command in ('strain', 'cuts', 'grid', 'intake', 'layers', 'feet'):
         try:
             report, failed, lines = dict(strain=strain_report, cuts=cuts_report, grid=grid_report,
-                                         intake=intake_report, layers=layers_report)[args.command](args)
+                                         intake=intake_report, layers=layers_report, feet=feet_report)[args.command](args)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
             parser.exit(2, f'{exc}\n')
         print(json.dumps(report, indent=2) if args.json else readable(lines))

@@ -8,6 +8,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Anime follow-through: weight without the jelly tremor](#chapter-secondary-motion-direction)
 - [A cloth file that still works on another machine](#chapter-cloth-cache-handoff)
 - Shots: [readable timing](#read-timing) · [expression switch](#expression-switch) · [boiling lines](#line-boil) · [beats on markers](#beat-map)
+- Keys and contact: [planted feet](#planted-foot) · [IK and FK](#ik-fk-switch) · [rotations that flip](#rotation-flip)
 
 <a name="anime-2000s-digital"></a>
 
@@ -337,3 +338,141 @@ The sound strip must start on the first scene frame. Put the contact or extreme 
 **Pass:** In the encoded film the first, a middle and the last marked hit meet the sound.
 
 **If it fails:** Good at first, early later → rounded lengths were added: 128 BPM at 30 fps is 14.06 frames per beat, and adding 14 is 2 frames early by beat 32. Constant offset → wrong first downbeat or strip start. Drifting back and forth → the recording has no fixed tempo; press M on each bar during playback. A tempo requested from a music generator is a wish, so measure the file.
+
+<a name="planted-foot"></a>
+## Keep a planted foot still, and give a walk its speed
+
+**Action:** Before the first key, write per beat which foot, hand or seat carries the weight, from which frame to which, and which control carries the travel: the root or the body controls. Block the poses, then measure on a trusted local file:
+
+`python3 scripts/workshop.py feet walk.glb`
+
+It takes .blend, .glb, .gltf and .fbx, finds the foot bones by name (or name them: `feet take.blend foot.L foot.R`) and follows the soles over a level floor (`--floor 0.5`). A .blend is measured as the scene plays, other files clip by clip; `--clip Walk` picks one. Nothing is saved.
+
+- **OK planted feet stay:** the travel fits the steps. Rolling from heel to toe counts as standing, because the spot on the floor stands. The ankle bone does not tell: in a test walk it moved 45 mm over a foot that never slid.
+- **OK, walks in place:** a clip for a game. Move the figure at the printed speed. At any other speed play the clip at `speed / printed speed`.
+- **CHECK slide, "it travels":** the figure is too fast or too slow for its steps. Change the travel to the printed speed, not the ankles.
+- **CHECK slide, "no steady speed":** the foot itself moves while it is down. Give its IK control the same world position on the first and last frame of the contact. In a cycle in place let it run back evenly: set the keys between landing and leaving to *Linear*. With default handles a step of 480 mm slid by 46 mm, with linear keys by 0.
+- **CHECK floor:** the foot sinks in or never comes down. *No foot down* in some steps is right for a run and wrong for a walk.
+
+**Pass:** No CHECK, or each reported frame was looked at from the side at floor height. Then play the clip in the engine at the printed speed with a line on the floor.
+
+**If it fails:** Clean here, slides in the engine → compare the speed there, the play rate and the blend between two clips. Both feet leave the floor at the widest stride → lower the hips there; a straight leg does not reach. A foot scrapes while it swings forward → lift it with the knee. The knee pops as the leg straightens → lower the hips a little or bring the foot closer. Stairs, slopes, moving platforms and hands on a wall are not measured: compare that point with an Empty at the contact, frame by frame.
+
+**Studied example:** In Kiaran Ritchie's recorded test (2026) a language model keyed a climb over three boxes in 21 minutes. The contacts mostly held, but it moved the root control instead of the IK controls and hung from the ledge by the fingertips. So name the contacts and the control that travels in the request.
+
+<a name="ik-fk-switch"></a>
+## Switch between IK and FK without a jump
+
+**Action:** Use IK while a hand or foot is planted and FK while the limb swings freely. At the switch the other controls must already hold the same pose. Rigify has buttons for that in the sidebar. For your own two-bone IK with target and pole bones, work on a copy, set the first line and run it once per switch:
+
+```python
+import bpy
+from mathutils import Matrix, Vector
+RIG, LOWER, FRAME, TO = 'Rig', 'shin.L', 24, 'FK'    # the bone with the IK constraint; FRAME: first frame of the new mode
+scene, rig = bpy.context.scene, bpy.data.objects[RIG]
+bones = rig.pose.bones
+lower = bones[LOWER]
+ik = next((c for c in lower.constraints if c.type == 'IK'), None)
+assert ik and ik.target == ik.pole_target == rig and ik.pole_subtarget and ik.chain_count == 2, 'Needs a two-bone IK with bones as target and pole'
+upper, goal, pole = lower.parent, bones[ik.subtarget], bones[ik.pole_subtarget]
+ends = {b: c for b in lower.children for c in b.constraints if getattr(c, 'subtarget', '') == goal.name}    # the foot copies the target
+chain, links = [upper, lower, *ends], [ik, *ends.values()]
+def key(which, frame):
+    for b in which:
+        turn = {'QUATERNION': 'quaternion', 'AXIS_ANGLE': 'axis_angle'}.get(b.rotation_mode, 'euler')
+        b.keyframe_insert('location', frame=frame)
+        b.keyframe_insert('rotation_' + turn, frame=frame)
+def place(bone, matrix):
+    bone.matrix = matrix
+    bpy.context.view_layer.update()
+def switch(value, frame):
+    for c in links:
+        c.influence = value
+        c.keyframe_insert('influence', frame=frame)
+scene.frame_set(FRAME - 1)
+assert round(ik.influence) == (TO == 'FK'), 'The limb is in this mode already'
+key([*chain, goal, pole], FRAME - 1)
+switch(float(TO == 'FK'), FRAME - 1)
+scene.frame_set(FRAME)
+was = {b: b.matrix.copy() for b in chain}
+hip, knee, foot = upper.head.copy(), lower.head.copy(), lower.tail.copy()
+switch(float(TO == 'IK'), FRAME)
+if TO == 'FK':
+    for b in chain:
+        place(b, was[b])
+    key(chain, FRAME)
+else:
+    move = next((was[b] @ b.bone.matrix_local.inverted() for b in ends), Matrix.Translation(foot - goal.bone.head_local))
+    place(goal, move @ goal.bone.matrix_local)
+    along = (foot - hip).normalized()
+    def bend(point):
+        return (point - hip) - (point - hip).dot(along) * along
+    assert bend(knee).length > .01 * (foot - hip).length, 'The limb is straight'
+    far, turn = (pole.head - knee).length, Matrix.Identity(3)
+    for _ in range(2):    # an unusual pole angle turns the knee; the second round turns the pole back
+        spot = knee - bend(knee) + turn @ bend(knee).normalized() * far
+        place(pole, Matrix.Translation(spot) @ pole.matrix.to_3x3().to_4x4())
+        turn = bend(lower.head).rotation_difference(bend(knee)).to_matrix()
+    key([goal, pole], FRAME)
+scene.frame_set(FRAME)
+off = max((b.matrix.translation - was[b].translation).length for b in chain)
+print(f'{TO} from frame {FRAME}: joints moved {off:.5f}')
+assert off < .002 * (upper.length + lower.length), 'The pose changed: another constraint drives this limb'
+```
+
+Earlier frames stay as they are. Tested with four bone rolls and pole angles on a turned, scaled rig: joints within 0.01 mm; without matching the leg jumped 400 mm.
+
+**Pass:** The printed distance is near 0. Joints, knee direction and foot stay from frame to frame over the switch.
+
+**If it fails:** *The limb is straight* → its knee has no direction; switch a few frames earlier. *Another constraint* → a stretch, a limit or a second IK takes part; bake that limb. The pose drifts later → old keys of the controls that now lead; delete them.
+
+<a name="rotation-flip"></a>
+## Repair a limb that spins the long way round between two keys
+
+**Action:** Both keys look right, but between them the limb whirls. One orientation can be written in several ways: a quaternion with all signs reversed, Euler angles 360° apart or with two axes turned by 180°. Scripts, retargeting and baking from matrices mix them. Work on a copy. The first run only lists such keys, in every action of the object, NLA strips included:
+
+```python
+import bpy
+from mathutils import Euler
+RIG, PART, WRITE = 'Rig', '', False    # PART of a bone name limits it; look at the list, then set True
+rig = bpy.data.objects[RIG]
+for action in {rig.animation_data.action, *(s.action for t in rig.animation_data.nla_tracks for s in t.strips)} - {None}:
+    turns = {}
+    for curve in (c for part in action.layers for strip in part.strips for bag in strip.channelbags for c in bag.fcurves):
+        if curve.data_path.endswith(('rotation_quaternion', 'rotation_euler')) and PART in curve.data_path:
+            turns.setdefault(curve.data_path, {})[curve.array_index] = curve
+    for path, curves in turns.items():
+        four, bone = path.endswith('quaternion'), path.rpartition('.')[0]
+        try:
+            order = (rig.path_resolve(bone) if bone else rig).rotation_mode
+        except ValueError:    # keys of a bone that is gone
+            continue
+        curves = [curves.get(i) for i in range(4 if four else 3)]
+        if None in curves or len({tuple(k.co.x for k in c.keyframe_points) for c in curves}) > 1:
+            print('Left alone, its channels have different keys:', action.name, path)
+            continue
+        last, found = None, []
+        for keys in zip(*(c.keyframe_points for c in curves)):
+            now = new = [k.co.y for k in keys]
+            if last and four and sum(a * b for a, b in zip(last, now)) < 0:
+                new = [-v for v in now]
+            elif last and not four:
+                same = Euler(now, order).to_matrix().to_euler(order, Euler(last, order))
+                if sum(abs(a - b) for a, b in zip(same, last)) < sum(abs(a - b) for a, b in zip(now, last)) - .5:
+                    new = list(same)
+            last = new
+            if new != now:
+                found.append(int(keys[0].co.x))
+                for k, v in zip(keys, new) if WRITE else ():
+                    k.co.y, k.handle_left_type, k.handle_right_type = v, 'AUTO_CLAMPED', 'AUTO_CLAMPED'
+        for c in curves:
+            c.update()
+        if found:
+            print('Repaired' if WRITE else 'Would repair', action.name, path, 'at', *found[:20])
+```
+
+A wheel meant to turn 360° between two Euler keys looks the same as a fault: leave it out with `PART`. Poses on the keys stay, handles of repaired keys become automatic. In the test the limb was up to 180° off between keys, afterwards 6°, the normal error at one key every 4 frames.
+
+**Pass:** After writing, another run lists nothing. Play the frames between the keys; `strain` no longer reports an abrupt frame there.
+
+**If it fails:** Nothing listed → quaternions always take the short way, so a turn beyond 180° needs a key halfway. *Left alone* → key all channels of the rotation in the same frames. Whirls at one tilt only → Euler angles lose an axis there; change the *Rotation Mode* order or use quaternions. One frame jumps in a baked clip → look for a switch (`ik-fk-switch`).

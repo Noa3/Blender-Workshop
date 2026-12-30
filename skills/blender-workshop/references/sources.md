@@ -557,3 +557,7 @@ Numbered references resolve to the documents, public recordings or course indice
 [605] https://x.com/yskim_3271/status/2137752830035603515 — KYS — one drawing to a layered figure in planned steps (post and video, idea only); for `layered-cutout`
 [606] https://www.vseeface.icu/ — VSeeFace — manual: VRM 0 only, not VRM 1.0 (facts only, not run); for `avatar-receivers`
 [607] https://docs.warudo.app/docs/tutorials/data-folder — Warudo — handbook: VRM 0.x and 1.0 (facts only, not run); for `avatar-receivers`
+[608] https://github.com/kinithehound/character-modeling-skill.md/tree/0a03b064e46c3f1326985c26892fc2d5fbeffecc — kinithehound — model-anime-characters: an agent skill for figures, rigs and animation (no license, so ideas only; no text or code taken); for `planted-foot`, `ik-fk-switch`, `rotation-flip`, `avatar-sources`, `avatar-hair`, `mesh-intake`
+[609] https://x.com/fe_yukichi/status/2132050622853820553 — Yukichi — a figure from a sheet of layers: whole, without hair, outfit, hair, ears, parts of the face (post and pictures, idea only); for `avatar-sources`
+[610] https://x.com/kiaran_ritchie/status/2132892169233158294 — Kiaran Ritchie — a language model keys a climb on a control rig (post and narrated video); for `planted-foot`
+[611] https://www.animationmentor.com/blog/tutorial-animating-human-walk-cycle/ — Animation Mentor, Jason Martinsen — walk cycle: linear foot travel against sliding (facts only); for `planted-foot`

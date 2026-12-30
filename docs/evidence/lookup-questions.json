@@ -1,5 +1,5 @@
 {
-  "about": "Questions for tools/replay_lookup.py. accept lists every topic that answers the question; an empty list means the workshop has none, so opening a section would mislead. older, shots, general and unrelated were written by the author of the lookup. An independent reviewer wrote review before opening the index and aimed afterwards, against its phrases; the author judged both. A second agent that saw neither the index nor the sections wrote outside, from one-line descriptions of the sixteen topics of 3.2, and everyday. A reviewer of 3.2 wrote review_3_2 before and aimed_3_2 after opening the index. When their misses had been worked in, a third agent wrote fresh_3_2 from descriptions alone. The author typed before_3_3 into the lookup of 3.2 while selecting the topics of 3.3. The reviewer of 3.3 wrote review_3_3 before reading the index. None of them come from users.",
+  "about": "Questions for tools/replay_lookup.py. accept lists every topic that answers the question; an empty list means the workshop has none, so opening a section would mislead. older, shots, general and unrelated were written by the author of the lookup. An independent reviewer wrote review before opening the index and aimed afterwards, against its phrases; the author judged both. A second agent that saw neither the index nor the sections wrote outside, from one-line descriptions of the sixteen topics of 3.2, and everyday. A reviewer of 3.2 wrote review_3_2 before and aimed_3_2 after opening the index. When their misses had been worked in, a third agent wrote fresh_3_2 from descriptions alone. The author typed before_3_3 into the lookup of 3.2 while selecting the topics of 3.3. The reviewer of 3.3 wrote review_3_3 before reading the index. The author typed before_3_7 into the lookup of 3.6 while selecting the topics of 3.7. None of them come from users.",
   "older": [
     {"q": "Haut sieht aus wie Gummi", "accept": ["skin-plastic"]},
     {"q": "my character looks like a wax figure", "accept": ["skin-plastic", "human-skin"]},
@@ -107,7 +107,7 @@
     {"q": "Haare bewegen sich nicht im Wind", "accept": []},
     {"q": "text object follows a curve", "accept": []},
     {"q": "how do I join two armatures", "accept": []},
-    {"q": "walk cycle foot sliding in place", "accept": ["human-retarget"]},
+    {"q": "walk cycle foot sliding in place", "accept": ["planted-foot", "human-retarget"]},
     {"q": "animation plays too fast in Godot", "accept": ["godot-export"]},
     {"q": "Animation läuft in Unity zu schnell", "accept": ["unity-export"]},
     {"q": "UV seams are visible after baking", "accept": []},
@@ -709,5 +709,26 @@
     {"q": "export a rigged model as glb for godot", "accept": ["godot-export"]},
     {"q": "Wie exportiere ich mein Modell als STL für den 3D Drucker?", "accept": []},
     {"q": "Meine Animation kommt in Unreal mit falscher Skalierung an", "accept": ["engine-matrix"]}
+  ],
+  "before_3_7": [
+    {"q": "foot slides while planted", "accept": ["planted-foot"]},
+    {"q": "Fuß rutscht beim Gehen", "accept": ["planted-foot"]},
+    {"q": "measure foot contact drift", "accept": ["planted-foot"]},
+    {"q": "walk cycle", "accept": ["planted-foot", "chapter-animation-workflow"]},
+    {"q": "IK FK switch", "accept": ["ik-fk-switch"]},
+    {"q": "pole target knee pops", "accept": ["ik-fk-switch", "planted-foot"]},
+    {"q": "quaternion flip", "accept": ["rotation-flip"]},
+    {"q": "match front and side reference landmarks", "accept": ["human-reference-fit", "avatar-fit"]},
+    {"q": "Referenzbilder vorne und seite abgleichen", "accept": ["human-reference-fit", "avatar-fit", "outline-loft"]},
+    {"q": "hair lock sweep rings", "accept": ["avatar-hair"]},
+    {"q": "Haarsträhne als Mesh bauen", "accept": ["avatar-hair"]},
+    {"q": "roll twist along hair lock", "accept": ["avatar-hair"]},
+    {"q": "winding conflicts non manifold", "accept": ["mesh-intake"]},
+    {"q": "collapsed triangles", "accept": ["mesh-intake"]},
+    {"q": "jaw hinge teeth", "accept": ["human-mouth"]},
+    {"q": "tail chain lag", "accept": ["avatar-springs", "vrm-spring-chain", "avatar-spring-rest", "chapter-secondary-motion-direction"]},
+    {"q": "automatic weights overwrite", "accept": ["skipped-weights"]},
+    {"q": "blockout from reference sheet", "accept": ["avatar-sources", "avatar-fit", "avatar-build"]},
+    {"q": "check a GLB after export", "accept": ["engine-matrix", "character-game-export", "godot-export", "mesh-intake"]}
   ]
 }

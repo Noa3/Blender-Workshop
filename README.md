@@ -62,7 +62,7 @@ The skill works on Windows, macOS and Linux.
 | | Needed for | Notes |
 |---|---|---|
 | **Python 3.9 or newer** | the lookup and all commands below | No packages to install. |
-| **Blender** | `caps`, `keys`, `orbit`, `strain`, `cuts`, `grid`, `intake`, `layers`, `fit --overlay` and the scripts to paste | Found on `PATH` or where the official installer puts it. Elsewhere, pass `--exe` with the path. |
+| **Blender** | `caps`, `keys`, `orbit`, `strain`, `cuts`, `grid`, `intake`, `layers`, `feet`, `fit --overlay` and the scripts to paste | Found on `PATH` or where the official installer puts it. Elsewhere, pass `--exe` with the path. |
 
 **Install Python if it is missing:**
 
@@ -138,11 +138,12 @@ For a single drawing, a sheet or a turn video, start with [reference choices](sk
 ```sh
 python3 scripts/workshop.py strain take.blend Skirt     # frames where the surface stretches, collapses or pops
 python3 scripts/workshop.py cuts take.blend Hero        # does the movement continue across each camera cut?
+python3 scripts/workshop.py feet walk.glb               # do planted feet slide, and how fast does this walk travel?
 python3 scripts/workshop.py grid front.png --out front-grid.png   # read source-pixel coordinates for fit
 python3 scripts/workshop.py section read-timing         # give the viewer one thing to understand at a time
 ```
 
-`strain` and `cuts` open a **trusted local scene** in a separate Blender process and never save it. `grid` writes only the new PNG you name. All three need Blender with NumPy. They point at a frame to look at; they do not judge the look. New topics also cover the drawn turn angle, resizing a rig, expression switches, boiling lines, beats on markers, layered 2.5D, control passes for video models and interpolation. See [examples, measurements and sources](docs/shot-workflow.md).
+`strain`, `cuts` and `feet` open a **trusted local scene** in a separate Blender process and never save it; `feet` also reads .glb, .gltf and .fbx. `grid` writes only the new PNG you name. All four need Blender with NumPy. They point at a frame to look at; they do not judge the look. New topics also cover the drawn turn angle, resizing a rig, expression switches, boiling lines, beats on markers, layered 2.5D, control passes for video models and interpolation. See [examples, measurements and sources](docs/shot-workflow.md). Scripts for switching between IK and FK without a jump and for limbs that spin between two keys are in `section ik-fk-switch` and `section rotation-flip`; [what was measured](docs/motion-workflow.md).
 
 If `find` has no exact match, it now lists up to three close topics instead of stopping. Open the fitting one with `section ID`.
 
@@ -155,7 +156,7 @@ python3 scripts/workshop.py find -- 'sleeve stays behind when the arm bends'
 python3 scripts/workshop.py section web-viewer          # why the same GLB looks different in three.js or Babylon.js
 ```
 
-`intake` opens the file in a separate Blender process and changes nothing. It names open rims, doubled surfaces, hidden shells, crumbs, transparency that is not connected and vertices that follow no bone. It cannot tell whether the model looks right. Further topics cover photo scans, Gaussian splats, real terrain, panoramas, rooms people can walk through, solved cameras and focus in a mirror. See [what was measured, with which version, and the sources](docs/outside-assets.md).
+`intake` opens the file in a separate Blender process and changes nothing. It names open rims, doubled surfaces, flipped faces, hidden shells, crumbs, transparency that is not connected and vertices that follow no bone. It cannot tell whether the model looks right. Further topics cover photo scans, Gaussian splats, real terrain, panoramas, rooms people can walk through, solved cameras and focus in a mirror. See [what was measured, with which version, and the sources](docs/outside-assets.md).
 
 ### Bodies that bend and blink
 

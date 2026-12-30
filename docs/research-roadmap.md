@@ -83,3 +83,7 @@ Stray colors, leftover clothing shadows, jagged outlines, parts from two outline
 ### 3.6.0 — VRM export and live programs (partial)
 
 Exporting a figure as VRM, MToon settings and the needs of live programs are searchable. Next: a figure with all 52 face keys in VMagicMirror with *Perfect Sync*, and the same figure in Unity through UniVRM. See `docs/vrm-workflow.md`.
+
+### 3.7.0 — Planted feet, IK and FK, flipped rotations (partial)
+
+Sliding feet, walking speed, the switch between IK and FK and rotations that flip are searchable; `feet` measures them. Next: play a clip in Godot at the printed speed, hands and seats as contacts, and stairs. See `docs/motion-workflow.md`.
