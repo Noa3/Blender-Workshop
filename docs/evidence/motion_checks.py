@@ -156,6 +156,19 @@ def scenes(folder):
     walk(rig)
     rig.scale = (100,) * 3       # as an FBX in centimeters
     save('large.blend')
+    for name, spot in (('pivot', HEEL), ('orbit', Vector((0, .6, 0)))):    # turning on the heel stands, turning around a far spot slides
+        rig, body = legs()
+        rig.pose.bones['hips'].location.y = -.2
+        for frame in range(1, 14):
+            for side, x in (('.L', .1), ('.R', -.1)):
+                goal, about = rig.pose.bones['ik_foot' + side], Vector((x, 0, 0)) + spot
+                goal.matrix = (Matrix.Translation(about) @ Matrix.Rotation(radians(5) * (frame - 1), 4, 'Z') @ Matrix.Translation(-about)
+                               @ goal.bone.matrix_local)
+                goal.rotation_mode = 'QUATERNION'
+                goal.keyframe_insert('location', frame=frame)
+                goal.keyframe_insert('rotation_quaternion', frame=frame)
+        bpy.context.scene.frame_start, bpy.context.scene.frame_end = 1, 13
+        save(name + '.blend')
     rig, body = legs()
     walk(rig)
     rig.animation_data.action.name = 'Walk'
@@ -239,6 +252,12 @@ def switches():
         bpy.context.scene.frame_set(24)
         check(copies.influence == 1, 'The foot does not follow the IK control again')
         refused('already', printed, 'ik-fk-switch', FRAME=24, TO='IK')
+    rig, _ = legs()             # a foot that copies place and rotation of the target
+    second = rig.pose.bones['foot.L'].constraints.new('COPY_LOCATION')
+    second.target, second.subtarget = rig, 'ik_foot.L'
+    walk(rig)
+    printed('ik-fk-switch', FRAME=6)
+    check([c.influence for c in rig.pose.bones['foot.L'].constraints] == [0, 0], 'One constraint of the foot was left on')
     rig, _ = legs()
     refused('two-bone IK', printed, 'ik-fk-switch', LOWER='thigh.L')
     rig.pose.bones['shin.L'].constraints[0].influence = 0
@@ -248,6 +267,12 @@ def switches():
     refused('straight', printed, 'ik-fk-switch', FRAME=5, TO='IK')
     check(worst < .001, f'The switch moves a joint by {worst}')
     print(f'SWITCH joints stay within {worst * 1000:.2f} mm in every earlier frame and at the switch; without matching {jump * 1000:.0f} mm')
+
+
+def between(a, b):
+    """Angle between two orientations. The same one can come out as almost 0 or almost 360 degrees, depending on the processor."""
+    angle = a.rotation_difference(b).angle % (2 * pi)
+    return min(angle, 2 * pi - angle)
 
 
 def flips():
@@ -266,7 +291,7 @@ def flips():
         if turned is not tumble and abs(angles[middle]) > pi / 2:
             for i, v in enumerate(angles[:]):
                 angles[i] = (pi if v > 0 else -pi) - v if i == middle else v - pi if v > 0 else v + pi
-            check(turn.rotation_difference(angles.to_quaternion()).angle % (2 * pi) < .001, 'Not the same pose')
+            check(between(turn, angles.to_quaternion()) < .001, 'Not the same pose')
         return angles
 
     def values(rig):
@@ -292,8 +317,7 @@ def flips():
             for frame in range(1, 86):
                 bpy.context.scene.frame_set(frame)
                 for matrix in (arm.matrix_basis, rig.matrix_basis):
-                    angle = matrix.to_quaternion().rotation_difference(turned(frame)).angle
-                    found.append(min(angle, 2 * pi - angle))
+                    found.append(between(matrix.to_quaternion(), turned(frame)))
             return max(found)
 
         spin = max(spin, errors())
@@ -321,6 +345,23 @@ def flips():
     for frame in range(1, 18):
         bpy.context.scene.frame_set(frame)
         check(abs(arm.matrix_basis.to_euler().x - frame * .05) < .1, f'Old handles bend frame {frame}')
+
+    empty()                    # two objects share one action
+    pair = [bpy.data.objects.new(name, None) for name in ('Rig', 'Other')]
+    shared = bpy.data.actions.new('Shared')
+    for thing in pair:
+        bpy.context.collection.objects.link(thing)
+        thing.rotation_mode = 'QUATERNION'
+        thing.animation_data_create().action = shared
+        for frame, sign in ((1, 1), (9, -1)):
+            thing.rotation_quaternion = sign * Quaternion((1, 0, 0), frame * .05)
+            thing.keyframe_insert('rotation_quaternion', frame=frame)
+    printed('rotation-flip', WRITE=True)
+    signs = []
+    for thing in pair:
+        bag, = (b for part in shared.layers for strip in part.strips for b in strip.channelbags if b.slot == thing.animation_data.action_slot)
+        signs.append(bag.fcurves[0].keyframe_points[1].co.y > 0)
+    check(signs == [True, False], f'Repair the named object and only that: {signs}')
 
     rig, _ = legs()            # a wheel that shall turn, beside a lone channel
     wheel, arm = rig.pose.bones['hips'], rig.pose.bones['toe.L']

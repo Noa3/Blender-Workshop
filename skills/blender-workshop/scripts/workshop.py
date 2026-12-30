@@ -1951,6 +1951,17 @@ def shape():
     return parts
 
 
+def step(a, b):
+    # How the touching patch moves and turns, and its outline seen from its middle.
+    middle = a.mean(0)
+    p, q = a - middle, b - b.mean(0)
+    turn = float(np.arctan2((p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]).sum(), (p * q).sum()))
+    c, s = np.cos(turn), np.sin(turn)
+    move = np.median(b - middle - p @ np.array([[c, s], [-s, c]]), axis=0)
+    ways = np.arange(16) * np.pi / 8
+    return dict(move=move.tolist(), turn=turn, patch=p[(p @ np.array([np.cos(ways), np.sin(ways)])).argmax(0)].tolist())
+
+
 rows, skipped = [], []
 for clip in clips or [None]:
     owners = {}
@@ -1972,7 +1983,7 @@ for clip in clips or [None]:
     if not 2 <= len(frames) <= 600:
         skipped.append('%s has %d frame%s, choose 2 to 600 with --range' % (clip or 'the scene', len(frames), 's' * (len(frames) != 1)))
         continue
-    before, steps, lows, middle = None, [], [], []
+    before, steps, lows = None, [], []
     for frame in frames:
         scene.frame_set(frame)
         parts = shape()
@@ -1984,15 +1995,16 @@ for clip in clips or [None]:
         if not all(map(len, now)):
             raise ValueError('No vertex follows %s by more than half' % names[[bool(len(n)) for n in now].index(False)])
         lows.append([float(n[:, 2].min()) - floor for n in now])
-        middle.append(points[:, :2].mean(0).tolist())
+        if before is None:
+            first, upper = points, points[:, 2] > (points[:, 2].min() + points[:, 2].max()) / 2  # swinging legs are not travel
         if before is not None:
             row = []
             for a, b in zip(before, now):
                 down = np.maximum(a[:, 2], b[:, 2]) < floor + size * .004
-                row.append(np.median((b - a)[down, :2], axis=0).tolist() if down.any() else None)
+                row.append(step(a[down, :2], b[down, :2]) if down.any() else None)
             steps.append(row)
         before = now
-    rows.append(dict(clip=clip, frames=frames, lows=lows, steps=steps, travel=((np.array(middle[-1]) - middle[0]) / (len(frames) - 1)).tolist()))
+    rows.append(dict(clip=clip, frames=frames, lows=lows, steps=steps, travel=(np.median((points - first)[upper, :2], axis=0) / (len(frames) - 1)).tolist()))
 if not rows:
     raise ValueError('Nothing measured: ' + '; '.join(skipped))
 unit = scene.unit_settings
@@ -2366,11 +2378,34 @@ def contacts(clip, foot):
     return runs
 
 
+def nearest(patch, x, y):
+    """The point of a convex outline, listed counterclockwise, that is closest to (x, y); inside it the point itself."""
+    found, inside = [], True
+    for (ax, ay), (bx, by) in zip(patch, patch[1:] + patch[:1]):
+        ux, uy = bx - ax, by - ay
+        inside = inside and ux * (y - ay) - uy * (x - ax) >= 0
+        along = min(1, max(0, ((x - ax) * ux + (y - ay) * uy) / ((ux * ux + uy * uy) or 1)))
+        found.append((ax + along * ux, ay + along * uy))
+    return (x, y) if inside and len(set(map(tuple, patch))) > 2 else min(found, key=lambda p: math.dist(p, (x, y)))
+
+
+def slip(step, speed):
+    """How far the calmest spot of the touching patch moves. A foot that turns on its heel or ball stands there."""
+    x, y = step['move'][0] - speed[0], step['move'][1] - speed[1]
+    c, s = math.cos(step['turn']) - 1, math.sin(step['turn'])
+    if abs(step['turn']) < 1e-4:
+        return x, y
+    size = c * c + s * s    # the spot p that stays solves move + (turn - 1) p = 0
+    px, py = nearest(step['patch'], -(c * x + s * y) / size, (s * x - c * y) / size)
+    return x + c * px - s * py, y + s * px + c * py
+
+
 def drift(clip, foot, run, speed=(0, 0)):
     """The farthest a foot gets from where it came down, if the figure itself moves by `speed` per frame."""
     x = y = far = 0
     for row in clip['steps'][run[0]:run[1]]:
-        x, y = x + row[foot][0] - speed[0], y + row[foot][1] - speed[1]
+        dx, dy = slip(row[foot], speed)
+        x, y = x + dx, y + dy
         far = max(far, math.hypot(x, y))
     return far
 
@@ -2379,7 +2414,7 @@ def feet_verdict(clip, height):
     """Does a planted foot stay, and if not, is one steady speed of the figure the reason?"""
     runs = [(foot, run) for foot in range(len(clip['lows'][0])) for run in contacts(clip, foot)]
     steps = [clip['steps'][at][foot] for foot, run in runs for at in range(*run)]
-    speed = [sorted(step[axis] for step in steps)[len(steps) // 2] if steps else 0 for axis in (0, 1)]
+    speed = [sorted(step['move'][axis] for step in steps)[len(steps) // 2] if steps else 0 for axis in (0, 1)]
 
     def worst(speed):
         return max(((drift(clip, foot, run, speed), foot, run) for foot, run in runs), default=(0, 0, [0, 0]))

@@ -1,5 +1,5 @@
 {
-  "about": "Questions for tools/replay_lookup.py. accept lists every topic that answers the question; an empty list means the workshop has none, so opening a section would mislead. older, shots, general and unrelated were written by the author of the lookup. An independent reviewer wrote review before opening the index and aimed afterwards, against its phrases; the author judged both. A second agent that saw neither the index nor the sections wrote outside, from one-line descriptions of the sixteen topics of 3.2, and everyday. A reviewer of 3.2 wrote review_3_2 before and aimed_3_2 after opening the index. When their misses had been worked in, a third agent wrote fresh_3_2 from descriptions alone. The author typed before_3_3 into the lookup of 3.2 while selecting the topics of 3.3. The reviewer of 3.3 wrote review_3_3 before reading the index. The author typed before_3_7 into the lookup of 3.6 while selecting the topics of 3.7. None of them come from users.",
+  "about": "Questions for tools/replay_lookup.py. accept lists every topic that answers the question; an empty list means the workshop has none, so opening a section would mislead. older, shots, general and unrelated were written by the author of the lookup. An independent reviewer wrote review before opening the index and aimed afterwards, against its phrases; the author judged both. A second agent that saw neither the index nor the sections wrote outside, from one-line descriptions of the sixteen topics of 3.2, and everyday. A reviewer of 3.2 wrote review_3_2 before and aimed_3_2 after opening the index. When their misses had been worked in, a third agent wrote fresh_3_2 from descriptions alone. The author typed before_3_3 into the lookup of 3.2 while selecting the topics of 3.3. The reviewer of 3.3 wrote review_3_3 before reading the index. The author typed before_3_7 into the lookup of 3.6 while selecting the topics of 3.7. The reviewer of 3.7 wrote review_3_7 before reading the index; the author changed one accept list, because floor-layouts is about floor coverings, not floor plans. None of them come from users.",
   "older": [
     {"q": "Haut sieht aus wie Gummi", "accept": ["skin-plastic"]},
     {"q": "my character looks like a wax figure", "accept": ["skin-plastic", "human-skin"]},
@@ -730,5 +730,31 @@
     {"q": "automatic weights overwrite", "accept": ["skipped-weights"]},
     {"q": "blockout from reference sheet", "accept": ["avatar-sources", "avatar-fit", "avatar-build"]},
     {"q": "check a GLB after export", "accept": ["engine-matrix", "character-game-export", "godot-export", "mesh-intake"]}
+  ],
+  "review_3_7": [
+    {"q": "Meine Füsser rutschen beim Laufen über den Boden, woran liegt das?", "accept": ["planted-foot"]},
+    {"q": "Beim Walk-In-Place bleibt die Figur nicht auf der Stelle - wie schnell muss die Bewegung im Engine sein?", "accept": ["planted-foot"]},
+    {"q": "Wie prüfe ich, ob Füße im Stand einsinken?", "accept": ["planted-foot"]},
+    {"q": "Fuß klebt am Boden fest und die Figur zittert - was ist da los?", "accept": ["planted-foot"]},
+    {"q": "Ich schalte vom IK auf FK und der Arm springt plötzlich - wie geht der Wechsel ohne Sprung?", "accept": ["ik-fk-switch"]},
+    {"q": "IK/FK switch control verschiebt die Pose beim Umlegen, warum?", "accept": ["ik-fk-switch"]},
+    {"q": "Übergang zwischen IK und FK für Beine automatisch per Python?", "accept": ["ik-fk-switch"]},
+    {"q": "Bein dreht sich zwischen zwei Keys wirr herum, obwohl beide Posen gut aussehen - Quaternion?", "accept": ["rotation-flip"]},
+    {"q": "Arm flippt bei bestimmten Frames um 360 Grad, Euler Winkel springen", "accept": ["rotation-flip"]},
+    {"q": "Seltsamer Wirbel in der Animation zwischen Keyframes - Vorzeichen der Quaternion?", "accept": ["rotation-flip"]},
+    {"q": "Wie kontrolliere ich ein heruntergeladenes GLB-Modell bevor ich es importiere?", "accept": ["mesh-intake"]},
+    {"q": "Blender zeigt nach Export invertierte Flächen - wie finde ich falsch orientierte Faces?", "accept": ["mesh-intake"]},
+    {"q": "Checkliste für Mesh-Intake: Scale, Modifier, facing normalen", "accept": ["mesh-intake"]},
+    {"q": "Was braucht ein Charakter-Referenzblatt fürs Modellieren und müssen die Ansichten übereinstimmen?", "accept": ["avatar-sources"]},
+    {"q": "Welche Winkel brauche ich auf einer Turnaround-Referenz (Vorder-, Seiten-, Rückansicht)?", "accept": ["avatar-sources"]},
+    {"q": "Meine Referenzfotos von Front und Seite widersprechen sich in der Höhe - Problem?", "accept": ["avatar-sources"]},
+    {"q": "Wie retargete ich eine Animation von einem Skelett auf ein anderes?", "accept": ["human-retarget"]},
+    {"q": "Schuhe und Socken als separate Meshes am Fuß riggen?", "accept": ["garment-footwear"]},
+    {"q": "Wie lege ich die Raumaufteilung für ein Level fest?", "accept": []},
+    {"q": "Twist-Knochen am Ellenbogen einrichten gegen Gummistreckung?", "accept": ["twist-bones"]},
+    {"q": "Figur verrenkt sich in extremen Posen - Gelenkgrenzen checken?", "accept": ["pose-strain"]},
+    {"q": "Skinning: manche Vertices bewegen sich nicht mit, ungewichtete Punkte finden", "accept": ["skipped-weights"]},
+    {"q": "Godot Export Einstellungen für animierte Charaktere?", "accept": ["godot-export"]},
+    {"q": "VRM Export: was muss ich beachten für Vtubers?", "accept": ["vrm-export"]}
   ]
 }

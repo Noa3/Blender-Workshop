@@ -4,7 +4,7 @@
 
 Three topics, `planted-foot`, `ik-fk-switch` and `rotation-flip`. The new command `feet` follows the soles of a .blend, .glb or .fbx, tells sliding from rolling and prints the speed at which a walk in place has to travel. `intake` now finds flipped faces. Shorter additions went to `avatar-sources`, `avatar-hair`, `human-retarget`, `mesh-intake` and `pose-strain`. The bundle stays at 50 files.
 
-The questions come from [an agent skill without a license](https://github.com/kinithehound/character-modeling-skill.md/tree/0a03b064e46c3f1326985c26892fc2d5fbeffecc); no text or code of it is used. `docs/evidence/motion_checks.py` runs the printed code on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/motion_faults.py` breaks it and the commands in 26 places. Not run: stairs, moving platforms, a retargeted recording, playback in an engine. See [measurements and selection](motion-workflow.md).
+The questions come from [an agent skill without a license](https://github.com/kinithehound/character-modeling-skill.md/tree/0a03b064e46c3f1326985c26892fc2d5fbeffecc); no text or code of it is used. `docs/evidence/motion_checks.py` runs the printed code on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/motion_faults.py` breaks it and the commands in 31 places. A reviewer refused the first draft: a turn on the heel counted as sliding, a foot with two constraints was switched by half, and keys of a second object in the same action stayed broken without a word; these cases are checked now. Not run: stairs, moving platforms, a retargeted recording, playback in an engine. See [measurements and selection](motion-workflow.md).
 
 ## 3.6.0 — VRM export and live programs
 

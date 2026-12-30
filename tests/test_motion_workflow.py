@@ -62,6 +62,7 @@ class VerdictTest(unittest.TestCase):
     verdict = staticmethod(runpy.run_path(str(SKILL / 'scripts/workshop.py'))['feet_verdict'])
 
     def clip(self, steps, travel=(0, 0)):
+        steps = [step and dict(move=step, turn=0, patch=[[0, 0]]) for step in steps]
         return dict(steps=[[step] for step in steps], lows=[[0]] * (len(steps) + 1), travel=travel)
 
     def test_even_steps_are_a_walk_in_place(self):
@@ -116,6 +117,12 @@ class BlenderTest(unittest.TestCase):
         self.feet('too_fast.blend', code=1)
         self.assertIn('CHECK slide: the feet fit a figure that travels 1.2 m/s toward (0, -1); it travels 1.5 m/s toward (0, -1).',
                       cli('feet', self.dir / 'too_fast.blend').stdout)
+
+    def test_turning_on_the_heel_stands_and_turning_around_a_far_spot_slides(self):
+        clip, = self.feet('pivot.blend')['clips']
+        self.assertEqual(clip['verdict']['state'], 'still')
+        self.assertLess(clip['verdict']['as_is'][0], .002)
+        self.assertNotEqual(self.feet('orbit.blend', code=1)['clips'][0]['verdict']['state'], 'still')
 
     def test_the_floor(self):
         self.feet('sinks.blend', code=1)
