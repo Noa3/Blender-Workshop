@@ -1,5 +1,5 @@
 {
-  "about": "Questions for tools/replay_lookup.py. accept lists every topic that answers the question; an empty list means the workshop has none, so opening a section would mislead. older, shots, general and unrelated were written by the author of the lookup. An independent reviewer wrote review before opening the index and aimed afterwards, against its phrases; the author judged both. A second agent that saw neither the index nor the sections wrote outside, from one-line descriptions of the sixteen topics of 3.2, and everyday. A reviewer of 3.2 wrote review_3_2 before and aimed_3_2 after opening the index. When their misses had been worked in, a third agent wrote fresh_3_2 from descriptions alone. The author typed before_3_3 into the lookup of 3.2 while selecting the topics of 3.3. The reviewer of 3.3 wrote review_3_3 before reading the index. The author typed before_3_7 into the lookup of 3.6 while selecting the topics of 3.7. The reviewer of 3.7 wrote review_3_7 before reading the index; the author changed one accept list, because floor-layouts is about floor coverings, not floor plans. None of them come from users.",
+  "about": "Questions for tools/replay_lookup.py. accept lists every topic that answers the question; an empty list means the workshop has none, so opening a section would mislead. older, shots, general and unrelated were written by the author of the lookup. An independent reviewer wrote review before opening the index and aimed afterwards, against its phrases; the author judged both. A second agent that saw neither the index nor the sections wrote outside, from one-line descriptions of the sixteen topics of 3.2, and everyday. A reviewer of 3.2 wrote review_3_2 before and aimed_3_2 after opening the index. When their misses had been worked in, a third agent wrote fresh_3_2 from descriptions alone. The author typed before_3_3 into the lookup of 3.2 while selecting the topics of 3.3. The reviewer of 3.3 wrote review_3_3 before reading the index. The author typed before_3_7 into the lookup of 3.6 while selecting the topics of 3.7. The reviewer of 3.7 wrote review_3_7 before reading the index; the author changed one accept list, because floor-layouts is about floor coverings, not floor plans. A second reviewer wrote fresh_3_7 before reading, after the first set had been worked in. None of them come from users.",
   "older": [
     {"q": "Haut sieht aus wie Gummi", "accept": ["skin-plastic"]},
     {"q": "my character looks like a wax figure", "accept": ["skin-plastic", "human-skin"]},
@@ -756,5 +756,23 @@
     {"q": "Skinning: manche Vertices bewegen sich nicht mit, ungewichtete Punkte finden", "accept": ["skipped-weights"]},
     {"q": "Godot Export Einstellungen für animierte Charaktere?", "accept": ["godot-export"]},
     {"q": "VRM Export: was muss ich beachten für Vtubers?", "accept": ["vrm-export"]}
+  ],
+  "fresh_3_7": [
+    {"q": "Meine Figur rutscht beim Laufen mit den Füßen über den Boden, was tun?", "accept": ["planted-foot"]},
+    {"q": "How fast do I have to move my in-place walk cycle in Unity so the feet don't skate?", "accept": ["planted-foot"]},
+    {"q": "Wie wechsle ich beim Arm von IK auf FK, ohne dass die Hand springt?", "accept": ["ik-fk-switch"]},
+    {"q": "My leg pops when I turn IK off in the middle of the shot, how do I keep the pose?", "accept": ["ik-fk-switch"]},
+    {"q": "Der Unterarm dreht sich zwischen zwei Keyframes einmal komplett herum, obwohl beide Posen richtig sind", "accept": ["rotation-flip"]},
+    {"q": "Why does my wrist spin 360 degrees between two keys that both look fine?", "accept": ["rotation-flip"]},
+    {"q": "Ich habe ein Modell aus dem Internet runtergeladen, wie prüfe ich ob das Mesh sauber ist?", "accept": ["mesh-intake"]},
+    {"q": "Some faces of my exported GLB look invisible or inside out, how do I find the flipped ones?", "accept": ["mesh-intake"]},
+    {"q": "Was muss auf ein Referenzblatt für meinen Charakter drauf, bevor ich modelliere?", "accept": ["avatar-sources"]},
+    {"q": "Do the front and side views on my character sheet actually match each other?", "accept": ["avatar-sources"]},
+    {"q": "Wie lege ich Dielen auf den Boden, ohne dass sich das Muster wiederholt?", "accept": ["floor-layouts"]},
+    {"q": "How do I model a foot with toes for my character?", "accept": ["human-hands-feet"]},
+    {"q": "How do I retarget a Mixamo walk onto my own rig?", "accept": ["human-retarget"]},
+    {"q": "Der Unterarm sieht beim Drehen der Hand aus wie ein verdrehtes Bonbonpapier", "accept": ["twist-bones"]},
+    {"q": "Wie verlege ich Fliesen mit gleichmäßigen Fugen?", "accept": ["floor-layouts"]},
+    {"q": "Wie viel kostet eine Blender-Lizenz für meine Firma?", "accept": []}
   ]
 }

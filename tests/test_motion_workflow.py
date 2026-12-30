@@ -1,5 +1,6 @@
 """Planted feet, IK and FK, flipped rotations: lookup, the feet command on known walks, and the printed code run in Blender."""
 import json
+from math import cos, pi, sin
 import os
 from pathlib import Path
 import re
@@ -62,7 +63,7 @@ class VerdictTest(unittest.TestCase):
     verdict = staticmethod(runpy.run_path(str(SKILL / 'scripts/workshop.py'))['feet_verdict'])
 
     def clip(self, steps, travel=(0, 0)):
-        steps = [step and dict(move=step, turn=0, patch=[[0, 0]]) for step in steps]
+        steps = [step and dict(middle=[0, 0], move=step, turn=0, patch=[[0, 0]]) for step in steps]
         return dict(steps=[[step] for step in steps], lows=[[0]] * (len(steps) + 1), travel=travel)
 
     def test_even_steps_are_a_walk_in_place(self):
@@ -73,6 +74,26 @@ class VerdictTest(unittest.TestCase):
 
     def test_a_foot_that_scrapes_back_and_forth_is_no_walk(self):
         self.assertEqual(self.verdict(self.clip([[0, .05]] * 5 + [None] + [[0, -.05]] * 5), 1.7)['state'], 'slides')
+
+    def test_a_turning_foot_keeps_one_spot_or_two(self):
+        drift = runpy.run_path(str(SKILL / 'scripts/workshop.py'))['drift']
+        sole = [[.04, -.12], [.04, .12], [-.04, .12], [-.04, -.12]]
+
+        def turning(path):      # places of the middle, 5 degrees per frame
+            return dict(steps=[[dict(middle=a, move=[b[0] - a[0], b[1] - a[1]], turn=pi / 36, patch=[[(x * cos(at * pi / 36) - y * sin(at * pi / 36)), (x * sin(at * pi / 36) + y * cos(at * pi / 36))] for x, y in sole])]
+                               for at, (a, b) in enumerate(zip(path, path[1:]))])
+
+        def heel(frames, y=-.12):
+            return [[sin(at * pi / 36) * y, .3 - cos(at * pi / 36) * y] for at in range(frames)]
+        self.assertLess(drift(turning(heel(19)), 0, [0, 18], limit=.017), 1e-9)
+        # Each step has a spot that stands, but it runs along the floor: 8 mm per frame, 57 cm in one turn.
+        self.assertGreater(drift(turning([[.008 * at, 0] for at in range(73)]), 0, [0, 72], limit=.017), .1)
+        # The same turn on the heel, seen in a clip in place that runs back 50 mm per frame.
+        back = [[x, y + .05 * at] for at, (x, y) in enumerate(heel(19))]
+        self.assertLess(drift(turning(back), 0, [0, 18], (0, .05), .017), 1e-9)
+
+    def test_a_foot_that_never_lifts_does_not_walk(self):
+        self.assertEqual(self.verdict(self.clip([[0, .05]] * 9), 1.7)['state'], 'slides')
 
     def test_small_drift_stays_below_the_limit_and_each_contact_counts_alone(self):
         self.assertEqual(self.verdict(self.clip(([[.002, 0]] * 8 + [None]) * 5), 1.7)['state'], 'still')
@@ -99,13 +120,13 @@ class BlenderTest(unittest.TestCase):
         return json.loads(run.stdout)
 
     def test_a_walk_in_place_gives_its_speed_in_every_format(self):
-        for name in ('place.blend', 'subdivided.blend', 'place.glb', 'walk.fbx'):
+        for name in ('place.blend', 'subdivided.blend', 'place.glb', 'walk.fbx', 'thirty.blend'):
             with self.subTest(file=name):
                 report = self.feet(name)
                 clip, = report['clips']
                 self.assertEqual((report['feet'], report['unit'], clip['verdict']['state'], clip['verdict']['treadmill']), (['foot.L', 'foot.R'], 'm', 'moving', True))
                 self.assertAlmostEqual(report['height'], 1.7, places=3)
-                for value, expected in zip(clip['verdict']['need'], (0, -1.2 / 24)):
+                for value, expected in zip(clip['verdict']['need'], (0, -1.2 / report['rate'])):
                     self.assertAlmostEqual(value, expected, places=4)
                 self.assertLess(clip['verdict']['moved'][0], .001)
         text = cli('feet', self.dir / 'place.glb').stdout
@@ -119,10 +140,26 @@ class BlenderTest(unittest.TestCase):
                       cli('feet', self.dir / 'too_fast.blend').stdout)
 
     def test_turning_on_the_heel_stands_and_turning_around_a_far_spot_slides(self):
-        clip, = self.feet('pivot.blend')['clips']
-        self.assertEqual(clip['verdict']['state'], 'still')
-        self.assertLess(clip['verdict']['as_is'][0], .002)
-        self.assertNotEqual(self.feet('orbit.blend', code=1)['clips'][0]['verdict']['state'], 'still')
+        for name in ('pivot.blend', 'heel_ball.blend'):
+            clip, = self.feet(name)['clips']
+            self.assertEqual(clip['verdict']['state'], 'still')
+            self.assertLess(clip['verdict']['as_is'][0], .002)
+        for name in ('orbit.blend', 'skid.blend'):
+            self.assertGreater(self.feet(name, code=1)['clips'][0]['verdict']['as_is'][0], .1)
+
+    def test_both_feet_adrift_are_no_walk_in_place(self):
+        self.feet('adrift.blend', code=1)
+        self.assertRegex(cli('feet', self.dir / 'adrift.blend').stdout,
+                         r'CHECK slide: 100 mm \(foot\.[LR], frames 1-13\); a foot stays down in all these frames, so it is no walk in place; measure a whole cycle')
+
+    def test_a_clip_whose_keys_lie_between_the_frames(self):
+        clip, = self.feet('thirty.glb')['clips']
+        self.assertEqual((clip['verdict']['state'], clip['verdict']['treadmill']), ('moving', True))
+        self.assertAlmostEqual(clip['verdict']['need'][1] * 24, -1.2, places=2)
+
+    def test_soles_that_hang_on_a_bone(self):
+        self.feet('hard_soles.blend', code=1)
+        self.assertRegex(cli('feet', self.dir / 'hard_soles.blend').stdout, r'CHECK floor: foot\.[LR] sinks [34]\d mm into it')
 
     def test_the_floor(self):
         self.feet('sinks.blend', code=1)
@@ -144,7 +181,7 @@ class BlenderTest(unittest.TestCase):
         self.assertEqual(report['skipped'], ['Pose has 1 frame, choose 2 to 600 with --range'])
         self.assertAlmostEqual(report['clips'][0]['verdict']['need'][1], -.05, places=4)
         self.assertEqual(report['clips'][0]['verdict']['in_the_air'], 0, 'hips that carry no key keep their place')
-        self.assertEqual(self.feet('place.blend', 'foot.L', '--range', 1, 6)['clips'][0]['frames'], list(range(1, 7)))
+        self.assertEqual(self.feet('travels.blend', 'foot.L', '--range', 1, 6)['clips'][0]['frames'], list(range(1, 7)))
 
     def test_bad_input_is_refused(self):
         for args, words in ((('place.blend', 'nope'), 'No armature with these bones'), (('place.blend', 'ik_foot.L'), 'Bones with skin: foot.L'),

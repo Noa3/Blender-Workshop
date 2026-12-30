@@ -88,17 +88,20 @@ def legs(roll=0, pole_angle=None):
     return rig, body
 
 
-def around(point, turn):
-    return Matrix.Translation(point) @ Matrix.Rotation(turn, 4, 'X') @ Matrix.Translation(-point)
+def around(point, turn, axis='X'):
+    return Matrix.Translation(point) @ Matrix.Rotation(turn, 4, axis) @ Matrix.Translation(-point)
 
 
-def walk(rig, speed=SPEED, frames=CYCLE + 1, moves=0, sink=0, floor=0):
+def walk(rig, speed=SPEED, frames=None, moves=0, sink=0, floor=0, fps=FPS):
     """In place: a planted foot runs back at `speed`, lands on the heel, leaves over the ball. `moves` drives the figure itself."""
+    cycle = CYCLE * fps // FPS
+    frames = frames or cycle + 1
+    bpy.context.scene.render.fps = fps
     rig.pose.bones['hips'].location.y = -.06     # a straight leg does not reach the ends of the stride
     for frame in range(1, frames + 1):
         for side, start in (('.L', 0), ('.R', .5)):
-            at = ((frame - 1) / CYCLE + start) % 1
-            step = speed * STANCE * CYCLE / FPS
+            at = ((frame - 1) / cycle + start) % 1
+            step = speed * STANCE * cycle / fps
             if at < STANCE:
                 y, lift, turn = step * (at / STANCE - .5), 0, 0
                 toe = 0
@@ -112,7 +115,8 @@ def walk(rig, speed=SPEED, frames=CYCLE + 1, moves=0, sink=0, floor=0):
             else:
                 part = (at - STANCE) / (1 - STANCE)
                 y, lift = step * (.5 - part), .1 * sin(part * pi) + .03 * (1 - part)
-                turn, toe, pivot = radians(35) * (1 - part) + radians(-20) * part, 0, HEEL * part + BALL * (1 - part)
+                turn, pivot = radians(35) * (1 - part) + radians(-20) * part, HEEL * part + BALL * (1 - part)
+                toe = max(turn, 0)     # the toes do not dig in while the heel is still high
             goal = rig.pose.bones['ik_foot' + side]
             goal.matrix = Matrix.Translation((0, y, lift - sink)) @ around(pivot, turn) @ goal.bone.matrix_local
             goal.rotation_mode = 'QUATERNION'
@@ -121,7 +125,7 @@ def walk(rig, speed=SPEED, frames=CYCLE + 1, moves=0, sink=0, floor=0):
             ball = rig.pose.bones['toe' + side]
             ball.matrix_basis = Matrix.Rotation(toe, 4, 'X')
             ball.keyframe_insert('rotation_quaternion', frame=frame)
-        rig.location = 0, -moves * (frame - 1) / FPS, floor
+        rig.location = 0, -moves * (frame - 1) / fps, floor
         rig.keyframe_insert('location', frame=frame)
     bpy.context.scene.frame_start, bpy.context.scene.frame_end = 1, frames
 
@@ -156,14 +160,41 @@ def scenes(folder):
     walk(rig)
     rig.scale = (100,) * 3       # as an FBX in centimeters
     save('large.blend')
-    for name, spot in (('pivot', HEEL), ('orbit', Vector((0, .6, 0)))):    # turning on the heel stands, turning around a far spot slides
+    rig, body = legs()
+    walk(rig, fps=30)            # Blender reads a GLB at 24 fps: keys between the frames, a clip that ends between them
+    save('thirty.blend')
+    bpy.ops.export_scene.gltf(filepath=str(folder / 'thirty.glb'), export_animation_mode='ACTIVE_ACTIONS')
+    rig, body = legs()
+    walk(rig)
+    for side, x in (('.L', .1), ('.R', -.1)):     # soles that hang on the bone without weights, 30 mm too low
+        bpy.context.scene.frame_set(1)
+        mesh = bpy.data.meshes.new('Sole' + side)
+        mesh.from_pydata([(x + a, b, -.03) for a, b in ((-.04, HEEL.y), (.04, HEEL.y), (.04, BALL.y), (-.04, BALL.y))], [], [(0, 1, 2, 3)])
+        sole = bpy.data.objects.new('Sole' + side, mesh)
+        bpy.context.collection.objects.link(sole)
+        bone = rig.pose.bones['foot' + side]
+        sole.parent, sole.parent_type, sole.parent_bone = rig, 'BONE', bone.name
+        sole.matrix_world = bone.matrix @ bone.bone.matrix_local.inverted()
+    save('hard_soles.blend')
+    rig, body = legs()
+    for side in ('.L', '.R'):
+        goal = rig.pose.bones['ik_foot' + side]
+        for frame, y in ((1, 0), (13, .1)):
+            goal.matrix = Matrix.Translation((0, y, 0)) @ goal.bone.matrix_local
+            goal.keyframe_insert('location', frame=frame)
+    bpy.context.scene.frame_start, bpy.context.scene.frame_end = 1, 13
+    save('adrift.blend')
+    # On the heel, on heel and then ball, around a far spot, and a skid: the turning spot runs along the floor.
+    for name, spots, skid in (('pivot', (HEEL,), 0), ('heel_ball', (HEEL, BALL), 0), ('orbit', (Vector((0, .6, 0)),), 0), ('skid', (HEEL,), .015)):
         rig, body = legs()
         rig.pose.bones['hips'].location.y = -.2
         for frame in range(1, 14):
             for side, x in (('.L', .1), ('.R', -.1)):
-                goal, about = rig.pose.bones['ik_foot' + side], Vector((x, 0, 0)) + spot
-                goal.matrix = (Matrix.Translation(about) @ Matrix.Rotation(radians(5) * (frame - 1), 4, 'Z') @ Matrix.Translation(-about)
-                               @ goal.bone.matrix_local)
+                goal, turned = rig.pose.bones['ik_foot' + side], Matrix.Translation((skid * (frame - 1), 0, 0))
+                for i, spot in enumerate(spots):
+                    turn, about = radians(5) * min(12 // len(spots), max(0, frame - 1 - 12 // len(spots) * i)), Vector((x, spot.y, 0))
+                    turned = turned @ around(about, turn, 'Z')
+                goal.matrix = turned @ goal.bone.matrix_local
                 goal.rotation_mode = 'QUATERNION'
                 goal.keyframe_insert('location', frame=frame)
                 goal.keyframe_insert('rotation_quaternion', frame=frame)
@@ -362,6 +393,18 @@ def flips():
         bag, = (b for part in shared.layers for strip in part.strips for b in strip.channelbags if b.slot == thing.animation_data.action_slot)
         signs.append(bag.fcurves[0].keyframe_points[1].co.y > 0)
     check(signs == [True, False], f'Repair the named object and only that: {signs}')
+
+    rig, _ = legs()            # keys of a mode that is no longer used
+    old = rig.pose.bones['toe.R']
+    for frame, turn in ((1, 3), (9, -3)):
+        old.rotation_mode = 'XYZ'
+        old.rotation_euler = turn, 0, 0
+        old.keyframe_insert('rotation_euler', frame=frame)
+        old.rotation_mode, old.rotation_quaternion = 'QUATERNION', (1, 0, 0, 0)
+        old.keyframe_insert('rotation_quaternion', frame=frame)
+    before = values(rig)
+    printed('rotation-flip', WRITE=True)
+    check(values(rig) == before, 'Keys of an unused rotation mode were changed')
 
     rig, _ = legs()            # a wheel that shall turn, beside a lone channel
     wheel, arm = rig.pose.bones['hips'], rig.pose.bones['toe.L']

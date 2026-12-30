@@ -173,7 +173,7 @@ A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup to
 
 19 questions typed into the lookup of 3.6 while the topics were selected (`before_3_7`): the right topic comes first for all 19 now, no wrong section opens. Three phrases about sliding feet moved from `human-retarget` to `planted-foot` on purpose; all other phrases listed on `main` before still open the same topic.
 
-A reviewer wrote 24 more before reading the index (`review_3_7`); 23 have an answer here. The draft put the right topic first for 16 and opened a wrong section for 3, all with feet on the *Boden*; questions about reference sheets found nothing. After their wording was added it is 23 and 0, and this set is spent.
+A reviewer wrote 24 more before reading the index (`review_3_7`); 23 have an answer here. The draft put the right topic first for 16 and opened a wrong section for 3, all with feet on the *Boden*; questions about reference sheets found nothing. After their wording was added it is 23 and 0, and this set is spent. A second reviewer then wrote 16 unseen ones (`fresh_3_7`), 15 with an answer: 14 right first, no wrong section. The miss was the bare word *retarget*, listed now.
 
 ## 3.6.0 — VRM and live programs
 

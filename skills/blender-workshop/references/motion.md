@@ -346,12 +346,12 @@ The sound strip must start on the first scene frame. Put the contact or extreme 
 
 `python3 scripts/workshop.py feet walk.glb`
 
-It takes .blend, .glb, .gltf and .fbx, finds the foot bones by name (or name them: `feet take.blend foot.L foot.R`) and follows the soles over a level floor (`--floor 0.5`). A .blend is measured as the scene plays, other files clip by clip; `--clip Walk` picks one. Nothing is saved.
+It takes .blend, .fbx, .glb and .gltf (the last two are read at 24 frames per second), finds the foot bones by name (or name them: `feet take.blend foot.L foot.R`) and follows the soles over a level floor (`--floor 0.5`). A .blend is measured as the scene plays, other files clip by clip; `--clip Walk` picks one. Nothing is saved.
 
-- **OK planted feet stay:** the travel fits the steps. Rolling from heel to toe and turning on the heel or ball count as standing, because a spot on the floor stands. The ankle bone does not tell: in a test walk it moved 45 mm over a foot that never slid.
+- **OK planted feet stay:** the travel fits the steps. Rolling from heel to toe counts as standing, and so does turning as long as one spot of the sole stays, or first the heel and then the ball. The ankle bone does not tell: in a test walk it moved 45 mm over a foot that never slid.
 - **OK, walks in place:** a clip for a game. Move the figure at the printed speed. At any other speed play the clip at `speed / printed speed`.
 - **CHECK slide, "it travels":** the figure is too fast or too slow for its steps. Change the travel to the printed speed, not the ankles.
-- **CHECK slide, "no steady speed":** the foot itself moves while it is down. Give its IK control the same world position on the first and last frame of the contact. In a cycle in place let it run back evenly: set the keys between landing and leaving to *Linear*. With default handles a step of 480 mm slid by 46 mm, with linear keys by 0.
+- **CHECK slide, "no steady speed" or "a foot stays down":** the foot itself moves while it is down. Give its IK control the same world position on the first and last frame of the contact. In a cycle in place let it run back evenly: set the keys between landing and leaving to *Linear*. With default handles a step of 480 mm slid by 46 mm, with linear keys by 0.
 - **CHECK floor:** the foot sinks in or never comes down. *No foot down* in some steps is right for a run and wrong for a walk.
 
 **Pass:** No CHECK, or each reported frame was looked at from the side at floor height. Then play the clip in the engine at the printed speed with a line on the floor.
@@ -447,6 +447,8 @@ for action, slot in {(u.action, u.action_slot) for u in (data, *(s for t in data
         try:
             order = (rig.path_resolve(bone) if bone else rig).rotation_mode
         except ValueError:    # keys of a bone that is gone
+            continue
+        if four != (order == 'QUATERNION') or order == 'AXIS_ANGLE':    # left over from another mode
             continue
         curves = [curves.get(i) for i in range(4 if four else 3)]
         if None in curves or len({tuple(k.co.x for k in c.keyframe_points) for c in curves}) > 1:

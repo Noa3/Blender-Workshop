@@ -3,6 +3,7 @@
 `fit` compares image landmarks; `orbit`, `keys`, `strain`, `cuts`, `grid` and `caps` run Blender in disposable
 processes and never save a scene."""
 import argparse
+import cmath
 from collections import Counter
 import csv
 from dataclasses import dataclass
@@ -1891,8 +1892,9 @@ stance = {bone: bone.matrix_basis.copy() for obj in bpy.data.objects if obj.pose
 layer.update()
 skins = {}
 for obj in bpy.context.visible_objects:
-    if obj.type == 'MESH' and obj.data.polygons and obj.find_armature():
-        skins.setdefault(obj.find_armature(), []).append(obj)
+    carrier = obj.parent if obj.parent_type == 'BONE' else obj.find_armature()  # a hard shoe can hang on its bone without weights
+    if obj.type == 'MESH' and obj.data.polygons and carrier:
+        skins.setdefault(carrier, []).append(obj)
 if rig_name:
     skins = {rig: found for rig, found in skins.items() if rig.name == rig_name}
 if names:
@@ -1902,6 +1904,7 @@ if len(skins) != 1:
                      if skins else 'No armature with these bones moves a visible mesh')
 (rig, skins), = skins.items()
 used = {o.vertex_groups[i].name for o in skins for i in {g.group for v in o.data.vertices for g in v.groups if g.weight > .01}}
+used |= {o.parent_bone for o in skins if o.parent_type == 'BONE'}
 
 
 def curves(action):
@@ -1929,6 +1932,8 @@ def soles(obj, mesh):
     # Vertices that follow a foot by more than half. Modifiers hand the groups on to new vertices.
     group = {g.index: g.name for g in obj.vertex_groups}
     owner = np.full(len(mesh.vertices), -1)
+    if obj.parent_type == 'BONE':
+        return owner + sum((i + 1) * (obj.parent_bone in bones) for i, bones in enumerate(feet.values()))
     for v in mesh.vertices:
         for i, bones in enumerate(feet.values()):
             if sum(g.weight for g in v.groups if group.get(g.group) in bones) > .5:
@@ -1959,7 +1964,7 @@ def step(a, b):
     c, s = np.cos(turn), np.sin(turn)
     move = np.median(b - middle - p @ np.array([[c, s], [-s, c]]), axis=0)
     ways = np.arange(16) * np.pi / 8
-    return dict(move=move.tolist(), turn=turn, patch=p[(p @ np.array([np.cos(ways), np.sin(ways)])).argmax(0)].tolist())
+    return dict(middle=middle.tolist(), move=move.tolist(), turn=turn, patch=p[(p @ np.array([np.cos(ways), np.sin(ways)])).argmax(0)].tolist())
 
 
 rows, skipped = [], []
@@ -1979,7 +1984,7 @@ for clip in clips or [None]:
             skipped.append('%s belongs to something else than %s' % (clip, rig.name))
             continue
     span = action.frame_range if clip is not None else (scene.frame_start, scene.frame_end)
-    frames = list(range(int(start or np.floor(span[0])), int(end or np.ceil(span[1])) + 1))
+    frames = list(range(int(start or np.ceil(span[0] - .001)), int(end or np.floor(span[1] + .001)) + 1))  # a 30 fps file has keys between frames
     if not 2 <= len(frames) <= 600:
         skipped.append('%s has %d frame%s, choose 2 to 600 with --range' % (clip or 'the scene', len(frames), 's' * (len(frames) != 1)))
         continue
@@ -2378,35 +2383,47 @@ def contacts(clip, foot):
     return runs
 
 
-def nearest(patch, x, y):
-    """The point of a convex outline, listed counterclockwise, that is closest to (x, y); inside it the point itself."""
-    found, inside = [], True
-    for (ax, ay), (bx, by) in zip(patch, patch[1:] + patch[:1]):
-        ux, uy = bx - ax, by - ay
-        inside = inside and ux * (y - ay) - uy * (x - ax) >= 0
-        along = min(1, max(0, ((x - ax) * ux + (y - ay) * uy) / ((ux * ux + uy * uy) or 1)))
-        found.append((ax + along * ux, ay + along * uy))
-    return (x, y) if inside and len(set(map(tuple, patch))) > 2 else min(found, key=lambda p: math.dist(p, (x, y)))
+def nearest(outline, spot):
+    """The point of a convex outline, listed counterclockwise, that is closest to the spot; inside it the spot itself."""
+    found, inside = [], len(set(outline)) > 2
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        side = (b - a).conjugate() * (spot - a)    # real: along the edge, imaginary: to its left
+        inside = inside and side.imag >= 0
+        found.append(a + (b - a) * min(1, max(0, side.real / (abs(b - a) ** 2 or 1))))
+    return spot if inside else min(found, key=lambda p: abs(p - spot))
 
 
-def slip(step, speed):
-    """How far the calmest spot of the touching patch moves. A foot that turns on its heel or ball stands there."""
-    x, y = step['move'][0] - speed[0], step['move'][1] - speed[1]
-    c, s = math.cos(step['turn']) - 1, math.sin(step['turn'])
-    if abs(step['turn']) < 1e-4:
-        return x, y
-    size = c * c + s * s    # the spot p that stays solves move + (turn - 1) p = 0
-    px, py = nearest(step['patch'], -(c * x + s * y) / size, (s * x - c * y) / size)
-    return x + c * px - s * py, y + s * px + c * py
+def spot_drift(moves, patches):
+    """How far the calmest spot of a sole gets from its place. Each move of the plane is z -> a * z + b in complex numbers."""
+    turn, shift, path, seen = 1, 0, [], []
+    for (a, b), patch in zip(moves, patches):
+        seen += [(z - shift) / turn for z in patch]    # where this part of the sole was in the beginning
+        turn, shift = a * turn, a * shift + b
+        path.append((turn - 1, shift))
+    weight = sum(abs(a) ** 2 for a, _ in path)
+    if weight < 1e-9:
+        return max(abs(b) for _, b in path)
+    ways = [cmath.rect(1, -i * math.pi / 8) for i in range(16)]
+    outline = [max(seen, key=lambda z: (z * way).real) for way in ways]
+    spot = nearest(outline, -sum(a.conjugate() * b for a, b in path) / weight)    # least squares, held on the sole
+    return max(abs(a * spot + b) for a, b in path)
 
 
-def drift(clip, foot, run, speed=(0, 0)):
-    """The farthest a foot gets from where it came down, if the figure itself moves by `speed` per frame."""
-    x = y = far = 0
-    for row in clip['steps'][run[0]:run[1]]:
-        dx, dy = slip(row[foot], speed)
-        x, y = x + dx, y + dy
-        far = max(far, math.hypot(x, y))
+def drift(clip, foot, run, speed=(0, 0), limit=0):
+    """The farthest a foot gets from where it came down, if the figure itself moves by `speed` per frame.
+
+    Rolling moves nothing on the floor. A turning foot has to keep one spot, or two in turn such as heel and ball.
+    """
+    steps, speed = [row[foot] for row in clip['steps'][run[0]:run[1]]], complex(*speed)
+    moves, patches = [], []
+    for at, step in enumerate(steps):
+        middle, turn, gone = complex(*step['middle']), cmath.rect(1, step['turn']), speed * at
+        moves.append((turn, middle + complex(*step['move']) - turn * middle + (turn - 1) * gone - speed))
+        patches.append([complex(*p) + middle - gone for p in step['patch']])
+    far = spot_drift(moves, patches)
+    if far > limit and abs(sum(step['turn'] for step in steps)) > .1:
+        for cut in range(1, len(steps), max(1, len(steps) // 24)):
+            far = min(far, spot_drift(moves[:cut], patches[:cut]) + spot_drift(moves[cut:], patches[cut:]))
     return far
 
 
@@ -2417,15 +2434,16 @@ def feet_verdict(clip, height):
     speed = [sorted(step['move'][axis] for step in steps)[len(steps) // 2] if steps else 0 for axis in (0, 1)]
 
     def worst(speed):
-        return max(((drift(clip, foot, run, speed), foot, run) for foot, run in runs), default=(0, 0, [0, 0]))
+        return max(((drift(clip, foot, run, speed, limit), foot, run) for foot, run in runs), default=(0, 0, [0, 0]))
 
-    as_is, moved = worst((0, 0)), worst(speed)
     limit = height * SLIP
-    state = 'none' if not runs else 'still' if as_is[0] <= limit else 'moving' if moved[0] <= as_is[0] / 2 else 'slides'
+    as_is, moved = worst((0, 0)), worst(speed)
+    lifts = all(run != [0, len(clip['steps'])] for _, run in runs)    # without a step it is no walk
+    state = 'none' if not runs else 'still' if as_is[0] <= limit else 'moving' if lifts and moved[0] <= as_is[0] / 2 else 'slides'
     need = [body - foot for body, foot in zip(clip['travel'], speed)]
     treadmill = math.hypot(*clip['travel']) < math.hypot(*speed) / 10
     air = sum(all(row[foot] is None for foot in range(len(row))) for row in clip['steps'])
-    return dict(state=state, need=need, treadmill=treadmill, as_is=as_is, moved=moved, limit=limit, contacts=runs, in_the_air=air)
+    return dict(state=state, lifts=lifts, need=need, treadmill=treadmill, as_is=as_is, moved=moved, limit=limit, contacts=runs, in_the_air=air)
 
 
 def feet_report(args):
@@ -2476,7 +2494,8 @@ def feet_report(args):
                          f"it travels {way(clip['travel']) if travel * rate > report['height'] / 100 else 'not at all'}. Slide as it is {long(found['as_is'][0])}, "
                          f"at that speed {long(left)} ({place(found['moved'])})")
         elif found['state'] == 'slides':
-            notes.append(f"CHECK slide: {long(found['as_is'][0])} ({place(found['as_is'])}); no steady speed of the figure explains it")
+            why = 'no steady speed of the figure explains it' if found['lifts'] else 'a foot stays down in all these frames, so it is no walk in place; measure a whole cycle'
+            notes.append(f"CHECK slide: {long(found['as_is'][0])} ({place(found['as_is'])}); {why}")
         failed = failed or any(note.startswith('CHECK') for note in notes)
         title = 'Scene' if clip['clip'] is None else clip['clip']
         air = f"; no foot down in {found['in_the_air']} of {len(clip['steps'])} steps" if found['in_the_air'] and found['contacts'] else ''
