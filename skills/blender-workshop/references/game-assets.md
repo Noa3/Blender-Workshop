@@ -78,7 +78,7 @@ The **mesh data** name counts too for `col`, `convcol` and `occ`: an object call
 | `layered` | 4,000 | one, with `NAME_InnerCage` and `NAME_OuterCage` | 2048 px |
 | `body` | head 4,000, torso 1,750, each arm and leg 1,248 | 15, each with an outer cage | 2048 px |
 
-2048 is the limit for the Marketplace. For all of them: one material per mesh, at most 4 bones per vertex, no weight on the root bone, bones at scale 1, one clip per file. The torso limit counts upper and lower torso together, a limb its three parts.
+2048 is the limit for the Marketplace; sizes are read from PNG, JPEG and WebP. For all of them: one material per mesh, at most 4 bones per vertex, no weight on the root bone, bones at scale 1, one clip per file. The torso limit counts upper and lower torso together, a limb its three parts.
 
 The 15 parts end in `_Geo`: `Head`, `UpperTorso`, `LowerTorso`, and for `Left` and `Right` each `UpperArm`, `LowerArm`, `Hand`, `UpperLeg`, `LowerLeg`, `Foot`. The outer cage of `LeftHand_Geo` is `LeftHand_OuterCage`.
 
@@ -89,20 +89,19 @@ FBX from Blender as Roblox describes it: *Path Mode* Copy with *Embed Textures*,
 **If it fails:** Too many triangles → `mesh-rebuild` or `lod`. More than 4 bones → *Limit Total* with 4, then *Normalize All*. Several materials → bake them into one image (`material-textures`). Holes, inner faces and flipped faces, which Roblox also refuses → `intake`. Limits change; compare the page named in the sources when an upload is refused.
 
 <a name="curves-to-cards"></a>
-## Turn hair curves into cards before they leave Blender
+## Turn hair curves into cards for an engine
 
-**Action:** glTF knows no hair. A *Hair Curves* object arrives in the GLB as an empty, and the exporter does not warn. Run this with the groomed hair and the head it grows on, then export the new object instead:
+**Action:** glTF knows no hair: *Hair Curves* arrive in the GLB as an empty, without a warning. Run this, then export the new object instead:
 
 ```python
 import bpy
 from mathutils.bvhtree import BVHTree
 
 def hair_cards(hair, head, width=.008, every=1, strips=4):
-    if hair.type != 'CURVES' or head.type != 'MESH': raise ValueError('expected hair curves and the head mesh')
     graph = bpy.context.evaluated_depsgraph_get()
     skin, world = BVHTree.FromObject(head, graph), hair.matrix_world
-    into, back = head.matrix_world.inverted(), head.matrix_world.to_3x3().inverted().transposed()
-    points, faces, uvs = [], [], []
+    into, points, faces, uvs = head.matrix_world.inverted(), [], [], []
+    back = into.to_3x3().transposed()
     for number, curve in enumerate(list(hair.evaluated_get(graph).data.curves)[::every]):
         line, side, start, u, way = [world @ p.position for p in curve.points], None, len(points), number % strips / strips, [0]
         for a, b in zip(line, line[1:]): way.append(way[-1] + (b - a).length)
@@ -110,27 +109,28 @@ def hair_cards(hair, head, width=.008, every=1, strips=4):
         for i, p in enumerate(line):
             along = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
             flat = along.cross((back @ skin.find_nearest(into @ p)[1]).normalized())
-            if side is None or flat.length > .2: side = flat.normalized() * width / 2
+            if side is None or flat.length > .2: side = (flat if flat.length > .001 else along.orthogonal()).normalized() * width / 2
             points += [p - side, p + side]
             if i:
                 k, low, high = start + 2 * i, way[i - 1] / way[-1], way[i] / way[-1]
                 faces.append((k - 2, k - 1, k + 1, k))
                 uvs += [(u, low), (u + 1 / strips, low), (u + 1 / strips, high), (u, high)]
+    if not faces: raise ValueError('no strands, or modifiers made a mesh of them')
     mesh = bpy.data.meshes.new('HairCards')
     mesh.from_pydata(points, [], faces)
     for corner, uv in zip(mesh.uv_layers.new(name='UVMap').data, uvs): corner.uv = uv
     mesh.shade_smooth()
-    hair.users_collection[0].objects.link(bpy.data.objects.new('HairCards', mesh))
+    bpy.context.collection.objects.link(bpy.data.objects.new('HairCards', mesh))
     print(len(faces) * 2, 'triangles')
 
 hair_cards(bpy.data.objects['Hair'], bpy.data.objects['Head'], every=8)
 ```
 
-`every=8` keeps each eighth strand: a card is wider than a hair. The picture holds `strips` locks side by side, roots at the bottom, transparent between the hairs. For a clean cut-out put a *Math* node set to *Round* between its Alpha and the shader; the GLB then says `MASK`. Leave *Backface Culling* off and bind the cards to the head bone.
+`every=8` keeps each eighth strand. The picture holds `strips` locks side by side, roots at the bottom. For a clean cut-out put a *Math* node, *Round*, between its Alpha and the shader. Leave *Backface Culling* off; bind the cards to the head bone.
 
-**Pass:** The GLB lists a mesh for the hair. No scalp shows from the front, the side and above at the distance of the game; `hair-cards` says how to refine it.
+**Pass:** The GLB lists a mesh for the hair. No scalp shows from front, side and above at game distance.
 
-**If it fails:** Hair thins out with distance → draw the hairs thicker toward the tips or lower the threshold; Godot 4.8 shows it as *Alpha Scissor Threshold*, 0.5 after *Round*. Cards stand on edge → wrong head object. Bald spots → lower `every`, or paint the scalp in hair color. Particle hair → convert it to curves first.
+**If it fails:** Hair thins out with distance → draw it thicker toward the tips or lower *Alpha Scissor Threshold* (Godot, 0.5 after *Round*). Bald spots → lower `every` or paint the scalp. Particle hair → convert it to curves first.
 
 <a name="unity-export"></a>
 

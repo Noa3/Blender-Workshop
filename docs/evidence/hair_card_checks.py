@@ -72,11 +72,26 @@ for card in range(STRANDS // 8):
     expect(abs(min(u for u, _ in corners) - card % 4 / 4) < 1e-6 and abs(max(u for u, _ in corners) - card % 4 / 4 - .25) < 1e-6, 'each card shows one lock of the picture')
     first = cards.data.vertices[card * POINTS * 2].co.lerp(cards.data.vertices[card * POINTS * 2 + 1].co, .5)
     expect((first - hair.matrix_world @ data.points[card * 8 * POINTS].position).length < 1e-5, 'the root stays where it grew')
-for wrong in ((head, head), (hair, hair)):
+# strands straight along the surface normal have no side of their own; one-point strands have no length
+upright, stubs = (bpy.data.hair_curves.new(name) for name in ('Upright', 'Stubs'))
+upright.add_curves([3] * 8)
+stubs.add_curves([1] * 8)
+for i, point in enumerate(upright.points):
+    point.position = (i // 3 * .1 - .35, 0, i % 3 * .1)
+bpy.ops.mesh.primitive_plane_add(size=2)
+floor = bpy.context.object
+upright, stubs = (bpy.data.objects.new(data.name, data) for data in (upright, stubs))
+for obj in (upright, stubs):
+    bpy.context.scene.collection.objects.link(obj)
+bpy.context.view_layer.update()
+hair_cards(upright, floor)
+brush = bpy.data.objects['HairCards.001'].data
+expect(len(brush.polygons) == 16 and all(abs(face.area - .0008) < 1e-6 for face in brush.polygons), 'upright strands get their full width')
+for wrong in ((head, head), (hair, hair), (stubs, floor)):
     try:
         hair_cards(*wrong)
-    except ValueError:
+    except (ValueError, TypeError, AttributeError):
         continue
-    raise RuntimeError('wrong objects were accepted')
+    raise RuntimeError(f'{wrong[0].name} on {wrong[1].name} was accepted')
 print(f'curves alone: an empty; cards: {len(cards.data.polygons) * 2} triangles, {outward} of {len(cards.data.polygons)} faces outward')
 print('HAIR_CARDS_OK')

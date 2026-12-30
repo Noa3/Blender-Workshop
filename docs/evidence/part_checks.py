@@ -25,6 +25,15 @@ WOOD = {'wood': {'color': '#8a5a33'}}
 folder = Path(tempfile.mkdtemp())
 
 
+def png(kind, row):
+    """A picture of 2 x 1 pixels: kind 2 is RGB, 6 has transparency."""
+    parts = (b'IHDR', struct.pack('>IIBBBBB', 2, 1, 8, kind, 0, 0, 0)), (b'IDAT', zlib.compress(b'\0' + row)), (b'IEND', b'')
+    return b'\x89PNG\r\n\x1a\n' + b''.join(struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d)) for k, d in parts)
+
+
+LEAF = png(6, b'\xc0\x20\x20\xff\x20\x20\xc0\x00')
+
+
 def expect(condition, message):
     if not condition:
         raise SystemExit(f'PART_CHECK failed: {message}')
@@ -91,11 +100,13 @@ def shapes():
            dict(name='frame', shape='plate', material='wood', outline=[[0, 0], [.3, 0], [.3, .2], [0, .2]], holes=[[[.1, .05], [.2, .05], [.2, .15], [.1, .15]]], height=.03),
            dict(name='rod', shape='pipe', material='wood', points=[[0, 0, 0], [0, 0, .5]], radius=.02, sides=12, smooth=False),
            dict(name='spike', shape='pipe', material='wood', points=[[0, 0, 0], [0, 0, .5]], radius=.02, end=.01, sides=12, smooth=False),
-           dict(name='loop', shape='pipe', material='wood', closed=True, radius=.01, points=[[.1 * cos(2 * pi * i / 16), .1 * sin(2 * pi * i / 16), .01] for i in range(16)])]
+           dict(name='loop', shape='pipe', material='wood', closed=True, radius=.01, points=[[.1 * cos(2 * pi * i / 16), .1 * sin(2 * pi * i / 16), .01] for i in range(16)]),
+           dict(name='elbow', shape='pipe', material='wood', smooth=False, radius=.02, points=[[0, 0, .02], [.3, 0, .02], [.3, 0, .02], [.3, .2, .02]]),
+           dict(name='square', shape='pipe', material='wood', smooth=False, closed=True, radius=.02, sides=4, points=[[0, 0, 0], [.4, 0, 0], [.4, 0, .3], [0, 0, .3], [0, 0, 0]])]
     for i, part in enumerate(row):
         part['at'] = [i, 0, 0]
     out, text = make(row, code=1)
-    expect('open' not in text, f'a closed shape counts as open: {text}')
+    expect('open' not in text and 'tight' not in text, f'a closed shape counts as open or too tight: {text}')
     got = read(out)
     twelve = 6 * sin(pi / 6)
     for name, volume, size in (('can', ring * .01 * .3, (.2, .2, .3)), ('cone', ring * .01 * .1, (.2, .2, .3)), ('bowl', ring * (.01 * .1 - .0064 * .08), (.2, .2, .1)),
@@ -108,13 +119,15 @@ def shapes():
         near(got[name]['low'][2], 0, f'{name} stands on the floor')
     expect(.0076 < got['box']['volume'] < .008, 'the bevel takes a little off the box, not nothing and not much')
     near(got['ball']['volume'], pi / 6 * .024, 'volume of ball', .0005)
+    near(got['elbow']['volume'], twelve * .0004 * .5, 'volume of a pipe with a sharp corner', 1e-7)
+    near(got['square']['volume'], 2 * .0004 * 1.4, 'volume of a square frame', 1e-7)
     near(got['loop']['volume'], 2 * pi * .1 * twelve * .0001, 'volume of loop', 1e-6)
     for name, wanted in (('box', 1), ('can', 1), ('frame', 1), ('rod', 1), ('ball', None), ('bowl', None)):   # curved in two directions, so stretched a little
         ratio = sum(map(area, got[name]['uv'])) / sum(map(area, got[name]['solid']))
         expect(abs(ratio / wanted - 1) < .06 if wanted else .8 < ratio < 1.6, f'UVs of {name} are not in metres: {ratio:.2f}')
     long_side = max(((u[1] - v[1]) ** 2, abs(p[0] - q[0])) for t, s in zip(got['box']['uv'], got['box']['solid']) for u, p in zip(t, s) for v, q in zip(t, s))
     near(long_side[0] ** .5, long_side[1], 'V follows the longest side of a box', .001)
-    print(f"shapes: 10 closed, faces outward, volume within 0.1% of the formula; can {got['can']['volume'] * 1e6:.0f} cm3")
+    print(f"shapes: 12 closed, faces outward, volume within 0.1% of the formula; can {got['can']['volume'] * 1e6:.0f} cm3")
 
 
 def copies():
@@ -144,14 +157,21 @@ def problems():
     _, text = make(pair, materials=red, code=1)
     expect('CHECK flicker: a and b show 2e+03 cm2 in one plane' in text, text)
     expect('NOTE 1 pairs share a plane' in make([pair[0], dict(pair[1], material='wood')])[1], 'one plain color is only a note')
-    (folder / 'dot.png').write_bytes(b'\x89PNG\r\n\x1a\n' + b''.join(struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d)) for k, d in (
-        (b'IHDR', struct.pack('>IIBBBBB', 2, 1, 8, 2, 0, 0, 0)), (b'IDAT', zlib.compress(b'\0' + b'\xc0\x20\x20\x20\x20\xc0')), (b'IEND', b''))))
+    (folder / 'dot.png').write_bytes(png(2, b'\xc0\x20\x20\x20\x20\xc0'))
     picture = {'wood': {'image': 'dot.png', 'size': .5}}
     out, text = make([pair[0], dict(pair[1], material='wood')], materials=picture, code=1)
     expect('CHECK flicker' in text, 'one picture flickers too')
     for axis, wanted, message in ((0, 2, 'a picture 0.5 m wide repeats twice on 1 m'), (1, 4, 'and is 0.25 m high')):
         for t in read(out)['a']['uv']:
             near(max(p[axis] for p in t) - min(p[axis] for p in t), wanted, message)
+    wide = read(make([box(size=(.5, .02, .5))], materials=picture)[0])['a']    # a sign as wide as its picture
+    for t, s in zip(wide['uv'], wide['solid']):
+        faces = [axis for axis in range(3) if max(p[axis] for p in s) - min(p[axis] for p in s) < 1e-6]
+        if faces == [1]:
+            near(min(u for u, _ in t), 0, 'the picture starts at the corner of the sign')
+            near(max(u for u, _ in t), 1, 'and ends at the other corner')
+            left = 1 if s[0][1] < 0 else -1    # from behind left and right change places
+            expect(all((u - .5) * p[0] * left > 0 for (u, _), p in zip(t, s)), 'the picture is not mirrored')
     expect('CHECK' not in make([box(), dict(box('b', at=(0, 0, 1)), material='red')], materials=red)[1], 'faces against each other do not flicker')
     sunk = [box(), dict(box('b', (.5, .5, .5)), material='red')]
     expect('CHECK' not in make(sunk, materials=red)[1], 'two undersides on the floor are never seen')
@@ -166,6 +186,14 @@ def problems():
     _, text = make([dict(name='cup', shape='lathe', material='wood', profile=[[0, 0], [.1, 0], [.1, .2]])], code=1)
     expect('CHECK open: cup has 32 open edges' in text, text)
     expect('NOTE the lowest point is at 0.2 m' in make([box(at=(0, 0, .2))])[1], 'above the floor')
+    wide = [dict(box('slab', (20, 20, 1)), material='red'), box('tile', (1, 1, 1.003))]
+    expect('CHECK' not in make(wide, materials=red)[1], '3 mm apart do not flicker on 20 m either')
+    expect('CHECK loose: tile touches nothing' in make([wide[0], box('tile', (1, 1, 1), (0, 0, 1.03))], materials=red, code=1)[1], '3 cm of air under a part of a 20 m prop')
+    expect('CHECK' not in make([box('x', (1, .1, .1), bevel=.005), box('y', (.1, 1, .1), (0, 0, .1), bevel=.005)])[1], 'beveled bars that rest on each other touch')
+    _, text = make([box()] + [box(f'seed{i}', (.1, .1, .1), (0, 0, 2 + i)) for i in range(9)], code=1)
+    expect(text.count('touches nothing') == 6 and 'CHECK loose: 3 more' in text, text)
+    _, text = make([dict(name='hook', shape='pipe', material='wood', radius=.05, smooth=False, points=[[0, 0, 0], [0, 0, .3], [.04, 0, .3], [.04, 0, 0]])], code=1)
+    expect('CHECK tight: hook' in text, text)
     print('problems: flicker 2,000 of 2,000 cm2, loose, open, above the floor; neighbors without a fault stay quiet')
 
 
@@ -181,13 +209,23 @@ def results():
     near(look['pbrMetallicRoughness']['roughnessFactor'], .2, 'roughness')
     near(look['emissiveFactor'][0] * look['extensions']['KHR_materials_emissive_strength']['emissiveStrength'], 3 * .402, 'glow', .005)
     expect(look['alphaMode'] == 'BLEND' and not look.get('doubleSided'), 'alpha, and one-sided faces')
+    (folder / 'leaf.png').write_bytes(LEAF)
+    look = Gltf(make([box()], materials={'wood': {'image': 'leaf.png', 'glow': 3}})[0]).rows('materials')[0]
+    expect(look['alphaMode'] == 'MASK', 'transparent pixels are cut out')
+    expect('emissiveTexture' in look and 'baseColorTexture' in look['pbrMetallicRoughness'], 'with glow the picture glows')
+    for ending in ('.GLB', '.Fbx', '.BLEND'):
+        for old in [f for f in folder.glob('prop.*') if f.suffix != '.json']:
+            old.unlink()
+        make([box()], ending=ending)
+        expect(sorted(f.name for f in folder.glob('prop.*')) == sorted(['prop' + ending, 'prop.json']), f'{ending} is written under exactly this name')
     for ending, head in (('.fbx', b'Kaydara'), ('.blend', None)):
         data = make(parts, materials=red, ending=ending)[0].read_bytes()
         expect(len(data) > 10000 and (head is None or data.startswith(head)), f'{ending} is empty')
     sheet = folder / 'look.png'
     # red on the left under a blue lid, blue on the right: from above everything is blue, from the left nearly everything is red
-    make([box('left', at=(-.5, 0, 0)), dict(box('right', at=(.5, 0, 0)), material='blue'), dict(box('lid', (1, 1.1, .05), (-.5, 0, 1)), material='blue')],
+    _, text = make([box('left', at=(-.5, 0, 0)), dict(box('right', at=(.5, 0, 0)), material='blue'), dict(box('lid', (1, 1.1, .05), (-.5, 0, 1)), material='blue')],
          '--sheet', str(sheet), materials={'wood': {'color': '#ff0000', 'rough': 1}, 'blue': {'color': '#0000ff', 'rough': 1}})
+    expect('3 parts, 36 triangles, 2 materials' in text, text)
     data = sheet.read_bytes()
     wide, high = struct.unpack_from('>II', data, 16)
     expect((wide, high, data[24]) == (960, 720, 8), f'sheet is {wide} x {high}')
@@ -226,19 +264,39 @@ def results():
 
 def refusals():
     good = box()
+    (folder / 'text.png').write_text('no picture')
+    (folder / 'leaf.png').write_bytes(LEAF)
+    out, _ = make([good])
+    before = out.read_bytes()
+
+    def plate(*holes):
+        return dict(name='p', shape='plate', material='wood', outline=[[0, 0], [1, 0], [1, 1], [0, 1]], height=.05, holes=list(holes))
+    make([plate([[.2, .2], [.4, .2], [.4, .4]], [[.6, .6], [.8, .6], [.8, .8], [.6, .6]])])
+    out.write_bytes(before)
     for text, parts, extra in (
             ('unknown key "colour"', [dict(good, colour=1)], {}), ('"size" is missing', [{k: v for k, v in good.items() if k != 'size'}], {}),
             ('"size" has to be three numbers above 0', [dict(good, size=[1, 0, 1])], {}), ('"shape" has to be one of', [dict(good, shape='cube')], {}),
             ('no material "gold"', [dict(good, material='gold')], {}), ('the name is used twice', [good, good], {}),
             ('this is 800', [dict(good, ring=200, mirror='xy')], {}), ('"ring" has to be a whole number', [dict(good, ring=1)], {}),
             ('"image" has to be a file beside', [good], dict(materials={'wood': {'image': 'gone.png'}})), ('"color" has to be "#rrggbb"', [good], dict(materials={'wood': {'color': 'red'}})),
-            ('lies on the axis', [dict(name='l', shape='lathe', material='wood', profile=[[0, 0], [0, 1]])], {}), ('Expected 1 to 500 parts', [], {})):
-        expect(text in make(parts, code=2, **extra)[1], f'no clear refusal: {text}')
-    out, _ = make([good])
-    before = out.read_bytes()
+            ('lies on the axis', [dict(name='l', shape='lathe', material='wood', profile=[[0, 0], [0, 1]])], {}), ('Expected 1 to 500 parts', [], {}),
+            ('"sides" has to be a whole number from 3', [dict(good, shape='ball', sides=2)], {}), ('the name is used twice (a1', [dict(good, ring=2), dict(good, name='a1')], {}),
+            ('hole 1 touches the outline', [plate([[0, .4], [.3, .4], [.3, .6], [0, .6]])], {}), ('hole 1 touches the outline', [plate([[-.3, .4], [.3, .4], [.3, .6], [-.3, .6]])], {}),
+            ('hole 1 lies outside', [plate([[2, 0], [3, 0], [3, 1], [2, 1]])], {}), ('hole 2 and hole 1 lie in each other', [plate([[.2, .2], [.8, .2], [.8, .8], [.2, .8]], [[.4, .4], [.6, .4], [.6, .6]])], {}),
+            ('the outline crosses', [dict(plate(), outline=[[0, 0], [1, 1], [1, 0], [0, 1]])], {}), ('the outline folds back', [dict(plate(), outline=[[0, 0], [1, 0], [2, 0]])], {}),
+            ('the profile crosses', [dict(name='l', shape='lathe', material='wood', profile=[[0, 0], [.2, .5], [.2, 0], [0, .5]])], {}),
+            ('needs 2 different points', [dict(name='p', shape='pipe', material='wood', radius=.1, points=[[0, 0, 0], [0, 0, 0]])], {}),
+            ('p: the pipe turns back', [dict(name='p', shape='pipe', material='wood', radius=.1, smooth=False, points=[[0, 0, 0], [0, 0, 1], [0, 0, 0]])], {}),
+            ('cannot read the picture text.png', [good], dict(materials={'wood': {'image': 'text.png'}})), ('leave out "alpha"', [good], dict(materials={'wood': {'image': 'leaf.png', 'alpha': .5}}))):
+        said = make(parts, code=2, **extra)[1]
+        expect(text in said, f'no clear refusal: {text} in {said}')
+        expect(out.read_bytes() == before, 'a refused description keeps the old result, even with --replace')
     run = subprocess.run([sys.executable, '-B', str(options.script), 'make', str(folder / 'prop.json'), '--out', str(out)], capture_output=True, text=True)
     expect(run.returncode == 2 and 'Add --replace' in run.stderr and out.read_bytes() == before, 'an existing file is kept')
-    print('refusals: 12 wrong descriptions named before Blender starts; existing files are kept')
+    picture = folder / 'leaf.png'
+    said = make([good], '--sheet', str(picture), materials={'wood': {'image': 'leaf.png'}}, code=2)[1]
+    expect('leaf.png belongs to the description' in said and picture.read_bytes() == LEAF, 'the picture of a material is never overwritten')
+    print('refusals: 25 wrong descriptions named, old results and pictures are kept')
 
 
 CHECKS = dict(shapes=shapes, copies=copies, problems=problems, results=results, refusals=refusals)

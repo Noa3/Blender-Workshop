@@ -20,6 +20,7 @@ import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import unicodedata
 from urllib.parse import unquote
 
@@ -2540,6 +2541,12 @@ def rounded(points, size, closed=False):
     return out
 
 
+def distinct(points, closed):
+    points = [Vector(p) for p in points]
+    points = [p for i, p in enumerate(points) if not i or (p - points[i - 1]).length > 1e-7]
+    return points[:-1] if closed and (points[0] - points[-1]).length < 1e-7 else points
+
+
 def flowing(points, closed=False, steps=6):
     # A curve through all points (Catmull-Rom).
     points, out = [Vector(p) for p in points], []
@@ -2588,26 +2595,33 @@ def turned(profile, sides):
 
 
 def swept(path, radii, sides, closed):
-    # A round pipe. The frame is carried along without twist; a closed path spreads the remaining twist.
+    # A round pipe with mitred corners. The frame is carried along without twist; a closed path spreads the remaining twist.
     shape, count = Shape(), len(path)
-    ways = [((path[(i + 1) % count] if closed or i < count - 1 else path[i]) - (path[i - 1] if closed or i else path[i])).normalized() for i in range(count)]
-    side = ways[0].orthogonal().normalized()
-    frames = []
-    for i, way in enumerate(ways):
-        if i:
-            side = ways[i - 1].rotation_difference(way) @ side
-        frames.append(side.copy())
+    runs = [path[(i + 1) % count] - path[i] for i in range(count if closed else count - 1)]
+    long, runs = [run.length for run in runs], [run.normalized() for run in runs]
+    frames = [runs[0].orthogonal().normalized()]
+    for a, b in zip(runs, runs[1:]):
+        frames.append(a.rotation_difference(b) @ frames[-1])
     left = 0
     if closed:
-        back = ways[-1].rotation_difference(ways[0]) @ side
-        left = atan2(back.cross(frames[0]).dot(ways[0]), back.dot(frames[0]))
-    rings, length = [], [0]
-    for i, (p, way, side) in enumerate(zip(path, ways, frames)):
-        side = Matrix.Rotation(left * i / count, 3, way) @ side
+        back = runs[-1].rotation_difference(runs[0]) @ frames[-1]
+        left = atan2(back.cross(frames[0]).dot(runs[0]), back.dot(frames[0]))
+    rings, length, inner = [], [0], []
+    for i, p in enumerate(path):
+        way = runs[min(i, len(runs) - 1)]
+        before = runs[i - 1] if closed or i else way
+        if before.dot(way) < -.9:
+            raise ValueError('the pipe turns back on itself')
+        miter = (before + way).normalized()
+        inner.append(radii[i] * tan(before.angle(way, 0) / 2))
+        side = Matrix.Rotation(left * i / count, 3, way) @ frames[min(i, len(runs) - 1)]
         other = way.cross(side)
         rings.append([len(shape.points) + k for k in range(sides)])
-        shape.points += [p + radii[i] * (cos(2 * pi * k / sides) * side + sin(2 * pi * k / sides) * other) for k in range(sides)]
-        length.append(length[-1] + ((path[(i + 1) % count]) - p).length)
+        for k in range(sides):
+            out = radii[i] * (cos(2 * pi * k / sides) * side + sin(2 * pi * k / sides) * other)
+            shape.points.append(p + out - way * (out.dot(miter) / way.dot(miter)))
+        length.append(length[-1] + long[i % len(long)])
+    shape.tight = any(inner[i] + inner[(i + 1) % count] > run for i, run in enumerate(long))
     around = 2 * pi * max(radii)
     for i in range(count if closed else count - 1):
         for k in range(sides):
@@ -2654,17 +2668,19 @@ def soft(bm, bevel):
 
 
 def project(mesh):
-    # From six sides, in metres. V follows the longest side of the part, as grain follows a board.
-    size = np.ptp([v.co[:] for v in mesh.vertices], axis=0)
+    # From six sides, in metres from a corner, never mirrored. V follows the longest side of the part, as grain follows a board.
+    points = np.array([v.co[:] for v in mesh.vertices])
+    low, high = points.min(0), points.max(0)
     while mesh.uv_layers:    # a filled curve brings its own
         mesh.uv_layers.remove(mesh.uv_layers[0])
     layer = mesh.uv_layers.new(name='UVMap')
     for face in mesh.polygons:
         axis = max(range(3), key=lambda i: abs(face.normal[i]))
-        u, v = sorted((i for i in range(3) if i != axis), key=lambda i: size[i])
+        u, v = sorted((i for i in range(3) if i != axis), key=lambda i: high[i] - low[i])
+        back = ((v - u) % 3 == 1) != (face.normal[axis] > 0)
         for corner in face.loop_indices:
             co = mesh.vertices[mesh.loops[corner].vertex_index].co
-            layer.data[corner].uv = co[u], co[v]
+            layer.data[corner].uv = high[u] - co[u] if back else co[u] - low[u], co[v] - low[v]
 
 
 def build(part):
@@ -2692,10 +2708,12 @@ def build(part):
             shape = turned([(max(0, p[0]), p[1]) for p in line], sides)
         else:
             closed = part.get('closed', False)
-            path = flowing(part['points'], closed) if part.get('smooth', True) else rounded(part['points'], bevel, closed)
-            path = [p for i, p in enumerate(path) if not i or (p - path[i - 1]).length > 1e-7]
+            path = distinct(part['points'], closed)
+            path = distinct(flowing(path, closed) if part.get('smooth', True) else rounded(path, bevel, closed), closed)
             end = part.get('end', part['radius'])
             shape = swept(path, [part['radius'] + (end - part['radius']) * i / max(1, len(path) - 1) for i in range(len(path))], part.get('sides', 12), closed)
+            if shape.tight:
+                tight.append(part['name'])
         mesh = bpy.data.meshes.new('part')
         mesh.from_pydata(shape.points, [], shape.faces)
         layer = mesh.uv_layers.new(name='UVMap')
@@ -2750,14 +2768,31 @@ for name, look in spec['materials'].items():
         shader.inputs['Alpha'].default_value, mat.surface_render_method = look['alpha'], 'BLENDED'
     if 'image' in look:
         node = mat.node_tree.nodes.new('ShaderNodeTexImage')
-        node.image = bpy.data.images.load(os.path.join(os.path.dirname(spec_file), look['image']))
+        image = node.image = bpy.data.images.load(os.path.join(os.path.dirname(spec_file), look['image']))
+        if not image.size[0]:
+            raise ValueError('Blender cannot read the picture ' + look['image'])
         mat.node_tree.links.new(node.outputs['Color'], shader.inputs['Base Color'])
+        if look.get('glow'):
+            mat.node_tree.links.new(node.outputs['Color'], shader.inputs['Emission Color'])
+        if image.channels == 4:
+            dots = np.empty(len(image.pixels), np.float32)
+            image.pixels.foreach_get(dots)
+            if dots[3::4].min() < .99:
+                if look.get('alpha', 1) < 1:
+                    raise ValueError(look['image'] + ' has transparent pixels of its own; leave out "alpha"')
+                cut = mat.node_tree.nodes.new('ShaderNodeMath')    # glTF reads this as a clean cut-out
+                cut.operation = 'ROUND'
+                mat.node_tree.links.new(node.outputs['Alpha'], cut.inputs[0])
+                mat.node_tree.links.new((node.outputs['Alpha'] if model.endswith('.fbx') else cut.outputs[0]), shader.inputs['Alpha'])
 
 root = bpy.data.objects.new(spec['name'], None)
 scene.collection.objects.link(root)
-objects, facts, shells = [], [], []
+objects, facts, looks, tight = [], [], [], []
 for part in spec['parts']:
-    mesh, look = build(part), spec['materials'][part['material']]
+    try:
+        mesh, look = build(part), spec['materials'][part['material']]
+    except ValueError as exc:
+        raise ValueError(part['name'] + ': ' + str(exc)) from None
     if 'image' in look:
         width, height = next(n.image for n in materials[part['material']].node_tree.nodes if n.type == 'TEX_IMAGE').size
         scale = 1 / look.get('size', 1)
@@ -2780,6 +2815,7 @@ for part in spec['parts']:
         obj.parent, obj.matrix_world = root, matrix
         scene.collection.objects.link(obj)
         objects.append(obj)
+        looks.append(part['material'])
 bpy.context.view_layer.update()
 
 
@@ -2792,7 +2828,7 @@ def triangles(obj):
 solids = [triangles(o) for o in objects]
 low, high = np.min([c.min(0) for c, _ in solids], axis=0), np.max([c.max(0) for c, _ in solids], axis=0)
 size = float((high - low).max())
-gap = max(size * 2e-4, 1e-5)
+gap = min(max(size * 2e-4, 1e-5), .001)
 for obj in objects:
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -2853,10 +2889,13 @@ for key, first in planes.items():
                 pair = tuple(sorted((one[0], two[0])))
                 old = flicker.get(pair, (0, None))
                 flicker[pair] = (old[0] + area, ((one[1].mean(0) + two[1].mean(0)) / 2).tolist())
-flicker = [dict(parts=[objects[i].name for i in pair], area=area, near=near, plain=len({objects[i].data.materials[0].name for i in pair}) == 1 and 'image' not in spec['materials'][objects[pair[0]].data.materials[0].name]) for pair, (area, near) in sorted(flicker.items(), key=lambda item: -item[1][0])]
+flicker = [dict(parts=[objects[i].name for i in pair], area=area, near=near, plain=looks[pair[0]] == looks[pair[1]] and 'image' not in spec['materials'][looks[pair[0]]]) for pair, (area, near) in sorted(flicker.items(), key=lambda item: -item[1][0])]
 
 # Parts that touch or cross belong together. Anything else hangs in the air.
+# Flat faces that rest on each other do not cross, so slightly swollen copies are compared too.
+reach = min(max(size * .002, 2e-5), .002)
 trees = [BVHTree.FromPolygons([Vector(p) for p in co], tri.tolist()) for co, tri in solids]
+swollen = [BVHTree.FromPolygons([Vector(p) + obj.matrix_world.to_3x3() @ v.normal * reach for p, v in zip(co, obj.data.vertices)], tri.tolist()) for obj, (co, tri) in zip(objects, solids)]
 group = list(range(len(objects)))
 
 
@@ -2866,13 +2905,12 @@ def leader(i):
     return i
 
 
-reach = max(size * .002, 2e-4)
 for i, (a, _) in enumerate(solids):
     for j in range(i + 1, len(solids)):
         b = solids[j][0]
-        if leader(i) == leader(j) or (a.min(0) > b.max(0) + reach).any() or (b.min(0) > a.max(0) + reach).any():
+        if leader(i) == leader(j) or (a.min(0) > b.max(0) + 2 * reach).any() or (b.min(0) > a.max(0) + 2 * reach).any():
             continue
-        if trees[i].overlap(trees[j]) or any(trees[j].find_nearest(Vector(p), reach)[0] for p in a) or any(trees[i].find_nearest(Vector(p), reach)[0] for p in b):
+        if trees[i].overlap(trees[j]) or swollen[i].overlap(swollen[j]) or any(trees[j].find_nearest(Vector(p), reach)[0] for p in a) or any(trees[i].find_nearest(Vector(p), reach)[0] for p in b):
             group[leader(j)] = leader(i)
 teams = {}
 for i, obj in enumerate(objects):
@@ -2919,8 +2957,8 @@ if sheet:
         scene.collection.objects.link(sun)
     scene.render.engine = 'CYCLES'
     scene.cycles.device, scene.cycles.samples, scene.cycles.use_denoising = 'CPU', 48, False
-    looks = [item.identifier for item in scene.view_settings.bl_rna.properties['view_transform'].enum_items]
-    scene.view_settings.view_transform = next((v for v in ('Khronos PBR Neutral', 'Standard') if v in looks), scene.view_settings.view_transform)
+    offered = [item.identifier for item in scene.view_settings.bl_rna.properties['view_transform'].enum_items]
+    scene.view_settings.view_transform = next((v for v in ('Khronos PBR Neutral', 'Standard') if v in offered), scene.view_settings.view_transform)
     scene.render.image_settings.file_format = 'PNG'
     eye = scene.camera = bpy.data.objects.new('eye', bpy.data.cameras.new('eye'))
     scene.collection.objects.link(eye)
@@ -2951,19 +2989,90 @@ if sheet:
     out.filepath_raw, out.file_format = sheet, 'PNG'
     out.save()
 print('WORKSHOP_MAKE ' + json.dumps(dict(size=(high - low).tolist(), lowest=float(low[2]), parts=facts, triangles=sum(len(t) for _, t in solids),
-      flicker=flicker, teams=teams, materials=len(materials))))
+      flicker=flicker, gap=gap, teams=teams, tight=tight, materials=len(set(looks)))))
 '''
 NUMBER, POINT2, POINT3, POSITIVE, FLAG, WHOLE = 'a number', '[x, y]', '[x, y, z]', 'a number above 0', 'true or false', 'a whole number from 2 to 200'
+SIDES, BEVEL = 'a whole number from 3 to 200', 'a number, 0 for none'
 MAKE_COMMON = dict(name='text', shape='text', material='text', at=POINT3, turn=POINT3, ring=WHOLE, row='{"count": 5, "step": [x, y, z]}', mirror='"x", "y" or "xy"')
 MAKE_SHAPES = {  # needed, then optional
-    'box': (dict(size='three numbers above 0'), dict(bevel=POSITIVE)),
-    'cylinder': (dict(radius=POSITIVE, height=POSITIVE), dict(top='a number, 0 for a cone', bevel=POSITIVE, sides=WHOLE)),
-    'ball': (dict(size='three numbers above 0'), dict(sides=WHOLE)),
-    'lathe': (dict(profile='at least 2 points [radius, height]'), dict(smooth=FLAG, bevel=POSITIVE, sides=WHOLE)),
-    'plate': (dict(outline='at least 3 points [x, y]', height=POSITIVE), dict(holes='a list of outlines', bevel=POSITIVE)),
-    'pipe': (dict(points='at least 2 points [x, y, z]', radius=POSITIVE), dict(end=POSITIVE, closed=FLAG, smooth=FLAG, bevel=POSITIVE, sides=WHOLE)),
+    'box': (dict(size='three numbers above 0'), dict(bevel=BEVEL)),
+    'cylinder': (dict(radius=POSITIVE, height=POSITIVE), dict(top='a number, 0 for a cone', bevel=BEVEL, sides=SIDES)),
+    'ball': (dict(size='three numbers above 0'), dict(sides=SIDES)),
+    'lathe': (dict(profile='at least 2 points [radius, height]'), dict(smooth=FLAG, bevel=BEVEL, sides=SIDES)),
+    'plate': (dict(outline='at least 3 points [x, y]', height=POSITIVE), dict(holes='a list of outlines', bevel=BEVEL)),
+    'pipe': (dict(points='at least 2 points [x, y, z]', radius=POSITIVE), dict(end=POSITIVE, closed=FLAG, smooth=FLAG, bevel=BEVEL, sides=SIDES)),
 }
 MAKE_LOOK = dict(color='"#rrggbb"', metal='0 to 1', rough='0 to 1', alpha='0 to 1', glow='0 or more', image='a file beside the description', size=POSITIVE)
+
+
+def _line_problem(line, closed):
+    """Why a drawn line in a plane encloses no clear area, or None."""
+    line = [p for i, p in enumerate(line) if not i or p != line[i - 1]]
+    if closed and line[0] == line[-1]:
+        line.pop()
+    sides = list(zip(line, line[1:] + line[:1] if closed else line[1:]))
+    if len(line) < 3 and closed:
+        return 'has no area'
+    for i, (a, b) in enumerate(sides):
+        for j in range(i + 1, len(sides)):
+            c, d = sides[j]
+            if j == i + 1 or closed and not i and j == len(sides) - 1:    # neighbors share a point, they may only not fold back
+                corner, a1, d1 = (b, a, d) if j == i + 1 else (a, b, c)
+                u, v = [a1[k] - corner[k] for k in (0, 1)], [d1[k] - corner[k] for k in (0, 1)]
+                if abs(u[0] * v[1] - u[1] * v[0]) <= 1e-9 * math.hypot(*u) * math.hypot(*v) and u[0] * v[0] + u[1] * v[1] > 0:
+                    return f'folds back on itself at [{corner[0]:g}, {corner[1]:g}]'
+            elif _sides_meet(a, b, c, d):
+                return f'crosses or touches itself near [{c[0]:g}, {c[1]:g}]'
+    return None
+
+
+def _sides_meet(a, b, c, d, reach=2e-6):
+    if max(a[0], b[0]) + reach < min(c[0], d[0]) or max(c[0], d[0]) + reach < min(a[0], b[0]) or max(a[1], b[1]) + reach < min(c[1], d[1]) or max(c[1], d[1]) + reach < min(a[1], b[1]):
+        return False
+
+    def turn(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    def away(p, q, r):    # distance of p from the side q r
+        x, y = r[0] - q[0], r[1] - q[1]
+        t = min(1, max(0, ((p[0] - q[0]) * x + (p[1] - q[1]) * y) / (x * x + y * y)))
+        return math.hypot(p[0] - q[0] - t * x, p[1] - q[1] - t * y)
+    if turn(a, b, c) * turn(a, b, d) < 0 and turn(c, d, a) * turn(c, d, b) < 0:
+        return True
+    return min(away(a, c, d), away(b, c, d), away(c, a, b), away(d, a, b)) <= reach
+
+
+def _shape_problem(part):
+    """What makes a drawn part ambiguous, or None. Blender would fill it in some way without a word."""
+    if part['shape'] == 'lathe':
+        line = part['profile']
+        wrong = _line_problem(line, line[0] == line[-1])
+        return wrong and f'the profile {wrong}'
+    if part['shape'] == 'pipe':
+        points = [p for i, p in enumerate(part['points']) if not i or p != part['points'][i - 1]]
+        closed = part.get('closed', False)
+        least = 3 if closed else 2
+        return f'a pipe needs {least} different points{" to close" if closed else ""}' if len(points) - (closed and points[0] == points[-1]) < least else None
+    if part['shape'] != 'plate':
+        return None
+    lines = [('the outline', part['outline']), *((f'hole {i}', hole) for i, hole in enumerate(part.get('holes', []), 1))]
+    for name, line in lines:
+        wrong = _line_problem(line, True)
+        if wrong:
+            return f'{name} {wrong}'
+    sides = [[(a, b) for a, b in zip(line, line[1:] + line[:1]) if a != b] for _, line in lines]
+
+    def inside(p, outline):
+        return sum((a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) for a, b in outline) % 2 == 1
+    for i in range(1, len(lines)):
+        for j in range(i):
+            if any(_sides_meet(*one, *two) for one in sides[i] for two in sides[j]):
+                return f'{lines[i][0]} touches {lines[j][0]}; draw the opening as part of the outline'
+            if j and (inside(lines[i][1][0], sides[j]) or inside(lines[j][1][0], sides[i])):
+                return f'{lines[i][0]} and {lines[j][0]} lie in each other'
+        if not inside(lines[i][1][0], sides[0]):
+            return f'{lines[i][0]} lies outside the outline'
+    return None
 
 
 def make_spec(file):
@@ -2977,7 +3086,7 @@ def make_spec(file):
         return isinstance(value, list) and least <= len(value) <= 2000 and all(isinstance(p, list) and len(p) == size and all(map(number, p)) for p in value)
 
     tests = {NUMBER: number, POSITIVE: lambda v: number(v, 1e-6), FLAG: lambda v: isinstance(v, bool), POINT3: lambda v: points([v], 3, 1),
-             WHOLE: lambda v: isinstance(v, int) and number(v, 2, 200), 'text': lambda v: isinstance(v, str) and 0 < len(v.strip()) <= 60 and v.isprintable(),
+             WHOLE: lambda v: isinstance(v, int) and number(v, 2, 200), SIDES: lambda v: isinstance(v, int) and number(v, 3, 200), BEVEL: lambda v: number(v, 0), 'text': lambda v: isinstance(v, str) and 0 < len(v.strip()) <= 60 and v.isprintable(),
              'three numbers above 0': lambda v: points([v], 3, 1) and min(v) > 1e-6, 'a number, 0 for a cone': lambda v: number(v, 0),
              'at least 2 points [radius, height]': lambda v: points(v, 2, 2) and all(p[0] >= 0 for p in v),
              'at least 3 points [x, y]': lambda v: points(v, 2, 3), 'at least 2 points [x, y, z]': lambda v: points(v, 3, 2),
@@ -3004,6 +3113,8 @@ def make_spec(file):
     if not tests['text'](spec['name']) or not isinstance(spec.get('join', False), bool) or not isinstance(spec['materials'], dict) or not isinstance(spec['parts'], list):
         raise ValueError('"name" is text, "materials" an object, "parts" a list, "join" true or false')
     for name, look in spec['materials'].items():
+        if not tests['text'](name):
+            raise ValueError(f'material {name[:60]!r}: a name has 1 to 60 printable characters')
         check(f'material {name}', look, {}, MAKE_LOOK)
     total, names = 0, set()
     for at, part in enumerate(spec['parts'], 1):
@@ -3016,12 +3127,17 @@ def make_spec(file):
         check(where, part, dict({key: common.pop(key) for key in ('name', 'shape', 'material')}, **needed), dict(allowed, **common))
         if part['material'] not in spec['materials']:
             raise ValueError(f"{where}: no material \"{part['material']}\". Described: {', '.join(spec['materials']) or 'none'}")
-        if part['name'] in names:
-            raise ValueError(f'{where}: the name is used twice')
         if shape == 'lathe' and max(p[0] for p in part['profile']) <= 1e-6:
             raise ValueError(f'{where}: the whole profile lies on the axis')
-        names.add(part['name'])
-        total += part.get('ring', 1) * part.get('row', {}).get('count', 1) * 2 ** len(part.get('mirror', ''))
+        wrong = _shape_problem(part)
+        if wrong:
+            raise ValueError(f'{where}: {wrong}')
+        copies = part.get('ring', 1) * part.get('row', {}).get('count', 1) * 2 ** len(part.get('mirror', ''))
+        total += copies
+        for name in [part['name']] if copies == 1 else [f"{part['name']}{i + 1}" for i in range(min(copies, 501))]:
+            if name in names:
+                raise ValueError(f'{where}: the name is used twice ({name}; copies are numbered)')
+            names.add(name)
     if not 0 < total <= 500:
         raise ValueError(f'Expected 1 to 500 parts, copies included; this is {total}')
     return spec
@@ -3031,27 +3147,33 @@ def make_report(args):
     exe, file = find_blender(args.exe), args.file.resolve(strict=True)
     if not args.sheet and not args.out:
         raise ValueError('Name at least one result: --sheet look.png or --out model.glb')
-    make_spec(file)
-    wanted = {}
+    spec, wanted = make_spec(file), {}
+    inputs = [file, *(file.parent / look['image'] for look in spec['materials'].values() if 'image' in look)]
     for key, endings in (('sheet', ('.png',)), ('out', ('.glb', '.fbx', '.blend'))):
         path = getattr(args, key)
         wanted[key] = path and path.parent.resolve(strict=True) / path.name
         if path and path.suffix.lower() not in endings:
             raise ValueError(f"--{key} has to end in {' or '.join(endings)}")
-        if path and wanted[key].exists() and not args.replace:
-            raise ValueError(f'{path.name} exists. Add --replace to overwrite it.')
-    for path in filter(None, wanted.values()):
-        path.unlink(missing_ok=True)    # an old file must not pass for the new result
-    report = _probe(exe, 'WORKSHOP_MAKE ', ['--python-expr', MAKE_PROBE, '--', str(file), *(str(wanted[key] or '') for key in ('sheet', 'out'))])
-    for path in filter(None, wanted.values()):
-        if not path.is_file():
-            raise ValueError(f'Blender did not write {path.name}')
+        if path and wanted[key].exists():
+            if any(wanted[key].samefile(source) for source in inputs):
+                raise ValueError(f'{path.name} belongs to the description. Choose another name for the result.')
+            if not args.replace:
+                raise ValueError(f'{path.name} exists. Add --replace to overwrite it.')
+    with tempfile.TemporaryDirectory() as folder:    # an old result stays until the new one is complete
+        drafts = {key: path and Path(folder).resolve() / f'draft{path.suffix.lower()}' for key, path in wanted.items()}
+        report = _probe(exe, 'WORKSHOP_MAKE ', ['--python-expr', MAKE_PROBE, '--', str(file), *(str(drafts[key] or '') for key in ('sheet', 'out'))])
+        for path in filter(None, drafts.values()):
+            if not path.is_file():
+                raise ValueError(f'Blender wrote no {path.suffix} file')
+        for key, path in wanted.items():
+            if path:
+                shutil.copyfile(drafts[key], path)
     size, notes = report['size'], []
     seen = [row for row in report['flicker'] if not row['plain']]
     same = len(report['flicker']) - len(seen)
     for row in seen[:6]:
         a, b = row['parts']
-        notes.append(f"CHECK flicker: {a} and {b} show {row['area'] * 1e4:.3g} cm2 in one plane near ({', '.join(f'{v + 0.:.3g}' for v in row['near'])}); move one by 1 mm or more")
+        notes.append(f"CHECK flicker: {a} and {b} show {row['area'] * 1e4:.3g} cm2 in one plane near ({', '.join(f'{v + 0.:.3g}' for v in row['near'])}); move one by {max(.1, report['gap'] * 2000):.2g} mm or more")
     if len(seen) > 6:
         notes.append(f'CHECK flicker: {len(seen) - 6} more pairs')
     if same:
@@ -3059,9 +3181,13 @@ def make_report(args):
         notes.append(f'NOTE {same} pairs share a plane and one plain color, such as {a} and {b}: invisible until the material gets an image')
     for team in report['teams'][1:7]:
         notes.append(f"CHECK loose: {', '.join(team[:4])}{' ...' if len(team) > 4 else ''} touches nothing")
+    if len(report['teams']) > 7:
+        notes.append(f"CHECK loose: {len(report['teams']) - 7} more")
+    for name in report['tight']:
+        notes.append(f'CHECK tight: {name} is thicker than its bend and folds into itself; widen the bend or make the pipe thinner')
     for row in report['parts']:
         if row['open']:
-            notes.append(f"CHECK open: {row['part']} has {row['open']} open edges; end the profile at radius 0 or lead it back inside to its first point")
+            notes.append(f"CHECK open: {row['part']} has {row['open']} open edges; end its profile at radius 0 or lead it back inside to its first point")
     if abs(report['lowest']) > max(size) * .002:
         notes.append(f"NOTE the lowest point is at {report['lowest']:.3g} m, not on the floor")
     lines = [f"{len(report['parts'])} parts, {report['triangles']} triangles, {report['materials']} materials, {' x '.join(f'{v:.3g}' for v in size)} m", *notes,
@@ -3145,6 +3271,14 @@ class Gltf:
         data = self.view(row['bufferView'])[0] if 'bufferView' in row else self.file(row['uri'])
         if data[:8] == b'\x89PNG\r\n\x1a\n':
             return struct.unpack_from('>II', data, 16)
+        if data[:4] == b'RIFF' and data[8:12] == b'WEBP' and len(data) >= 30:
+            kind = data[12:16]
+            if kind == b'VP8X':
+                return tuple(1 + int.from_bytes(data[at:at + 3], 'little') for at in (24, 27))
+            if kind == b'VP8L':
+                bits = int.from_bytes(data[21:25], 'little')
+                return 1 + (bits & 0x3FFF), 1 + (bits >> 14 & 0x3FFF)
+            return tuple(v & 0x3FFF for v in struct.unpack_from('<HH', data, 26))
         at = 2
         while data[:2] == b'\xff\xd8' and at + 9 < len(data) and data[at] == 255:
             if 0xC0 <= data[at + 1] <= 0xCF and data[at + 1] not in (0xC4, 0xC8, 0xCC):
@@ -3179,21 +3313,20 @@ def godot_notes(gltf):
 
 
 def roblox_notes(gltf, kind):
-    notes, meshes, nodes = [], {}, gltf.rows('nodes')
-    for node in nodes:
-        if 'mesh' in node:
-            meshes[node.get('name', f"mesh {node['mesh']}")] = node
-    cages = {name for name in meshes if name.endswith(('_InnerCage', '_OuterCage'))}
-    counts = {}
-    for name, node in meshes.items():
+    notes, nodes = [], gltf.rows('nodes')
+    meshes = [(node.get('name', f"mesh {node['mesh']}"), node) for node in nodes if 'mesh' in node]    # names may repeat
+    cages = {name for name, _ in meshes if name.endswith(('_InnerCage', '_OuterCage'))}
+    solid, counts = [name for name, _ in meshes if name not in cages], Counter()
+    for name, node in meshes:
         parts = gltf.rows('meshes')[node['mesh']]['primitives']
         if any(part.get('mode', 4) != 4 for part in parts):
             notes.append(f'CHECK {name}: lines, points or strips instead of triangles')
-        counts[name] = sum(gltf.rows('accessors')[part.get('indices', part['attributes']['POSITION'])]['count'] // 3 for part in parts)
+        count = sum(gltf.rows('accessors')[part.get('indices', part['attributes']['POSITION'])]['count'] // 3 for part in parts)
+        counts[name] += count
         if name in cages:
             continue
-        if counts[name] > 20000:
-            notes.append(f'CHECK {name}: {counts[name]} triangles, a mesh may have 20000')
+        if count > 20000:
+            notes.append(f'CHECK {name}: {count} triangles, a mesh may have 20000')
         if len({part.get('material') for part in parts}) > 1:
             notes.append(f'CHECK {name}: {len(parts)} materials, a mesh may have one')
         if 'skin' in node:
@@ -3220,13 +3353,14 @@ def roblox_notes(gltf, kind):
     biggest = 4096 if kind == 'mesh' else 2048
     for at, image in enumerate(gltf.rows('images')):
         size = gltf.image_size(image)
-        if size and max(size) > biggest:
+        if not size:
+            notes.append(f"NOTE image {image.get('name', at)}: size not checked, only PNG, JPEG and WebP are read")
+        elif max(size) > biggest:
             notes.append(f"CHECK image {image.get('name', at)}: {size[0]} x {size[1]}, at most {biggest}{' in the Marketplace' if biggest == 2048 else ''}")
-    solid = [name for name in meshes if name not in cages]
     if kind in ('rigid', 'layered'):
         if len(solid) != 1:
             notes.append(f'CHECK an accessory is one mesh, this file has {len(solid)}')
-        for name in solid:
+        for name in dict.fromkeys(solid):
             if counts[name] > 4000:
                 notes.append(f'CHECK {name}: {counts[name]} triangles, an accessory may have 4000')
             lack = [name + cage for cage in ('_InnerCage', '_OuterCage') if name + cage not in cages]
@@ -3234,7 +3368,10 @@ def roblox_notes(gltf, kind):
                 notes.append(f"CHECK missing: {', '.join(lack)}")
     if kind == 'body':
         wanted = [part for _, parts in ROBLOX_BODY.values() for part in parts]
-        lack = [part + '_Geo' for part in wanted if part + '_Geo' not in meshes]
+        lack = [part + '_Geo' for part in wanted if part + '_Geo' not in solid]
+        more = Counter(solid) - Counter(part + '_Geo' for part in wanted)
+        if more:
+            notes.append(f"CHECK a body is 15 meshes, too many here: {', '.join(more)}")
         if lack:
             notes.append(f"CHECK missing meshes: {', '.join(lack)}")
         lack = [part + '_OuterCage' for part in wanted if not {part + '_OuterCage', part + '_Geo_OuterCage'} & cages]

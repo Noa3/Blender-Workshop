@@ -277,7 +277,7 @@ When evaluating a failed test, name the **cheapest correction that changes that 
   {"name": "hoop", "shape": "pipe", "material": "iron", "radius": 0.005, "closed": true, "points": [[0.127, 0, 0.16], [0.09, 0.09, 0.16], [0, 0.127, 0.16], [-0.09, 0.09, 0.16], [-0.127, 0, 0.16], [-0.09, -0.09, 0.16], [0, -0.127, 0.16], [0.09, -0.09, 0.16]]}]}
 ```
 
-Metres, Z up, front to −Y. Every shape stands on its own z = 0.
+Metres, Z up, front to −Y. Every shape stands on its own z = 0; a pipe lies where its points are. Lines may not cross themselves, holes lie inside the outline and touch nothing.
 
 | Shape | Needs | May have |
 |---|---|---|
@@ -288,9 +288,9 @@ Metres, Z up, front to −Y. Every shape stands on its own z = 0.
 | `plate` | `outline` of [x, y], `height` | `holes`, `bevel` |
 | `pipe` | `points`, `radius` | `end` radius, `closed`, `smooth`: false for corners, `bevel` rounds them |
 
-Every part: `at`, `turn` (degrees about X, Y, Z), then copies: `row` {"count": 5, "step": [x, y, z]}, `ring` (number around the Z axis of the world), `mirror` "x", "y" or "xy". Materials: `color`, `metal`, `rough`, `alpha`, `glow`, `image` (a file beside the JSON) with `size`, its width in metres. V runs along the longest side of boxes and plates, and along a pipe. `"join": true` writes one mesh.
+Every part: `turn` [x, y, z] in degrees about its own origin, then `at`. `[90, 0, 0]` stands a plate up: its y becomes the height, its thickness points to the front. Then copies: `row` {"count": 5, "step": [x, y, z]}, `ring` (number around the Z axis of the world), `mirror` "x", "y" or "xy" to the other side of world x = 0 or y = 0. They are called `leg1`, `leg2` and so on. Materials: `color`, `metal`, `rough`, `alpha`, `glow`, `image` (a file beside the JSON) with `size`, its width in metres; transparent pixels are cut out, with `glow` the picture glows. It starts at a corner; V runs along the longest side of boxes and plates and along a pipe, so turn the file for a picture wider than high. `"join": true` writes one mesh.
 
-**Pass:** No CHECK, and the picture shows the thing you meant from all four sides. The checks find surfaces of different parts in one plane (they flicker), parts that touch nothing and open edges. They do not judge the look.
+**Pass:** No CHECK, and the picture shows the thing you meant from all four sides. The checks find surfaces of different parts in one plane (they flicker), parts that touch nothing (a gap up to 0.2% of the prop, at most 2 mm, still counts as contact), pipes thicker than their bend and open edges. They do not judge the look.
 
 **If it fails:** A vessel is open → lead its profile back down inside to the axis or to its first point. A smooth profile bulges → add points before and after the bend. Looks like a toy → bevel each edge that catches light, vary the materials, add the joints, screws and straps a maker needs. Cloth, plants, animals and people → another way; this kit only stacks solid shapes.
 

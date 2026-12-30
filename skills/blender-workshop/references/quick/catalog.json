@@ -1673,13 +1673,13 @@
     "route": "model", "anchor": "part-kit",
     "terms": ["part kit", "prop from parts", "prop from a description", "model from a description", "model from json", "modell aus beschreibung", "requisite aus beschreibung", "baukasten", "bausatz", "simple prop", "simple props", "einfache requisite", "einfaches modell", "low poly prop", "quick prop"],
     "symptoms": ["build simple prop", "make simple prop", "einfaches modell bauen", "requisite schnell bauen", "build barrel few tokens", "model with few tokens", "modell wenig tokens", "surfaces flicker parts", "flächen flackern teile", "z-fighting parts", "parts float air", "teile schweben luft", "part touches nothing"],
-    "hints": ["z-fighting", "z fighting", "flickering faces", "flackernde flächen", "floating parts", "schwebende teile", "low token", "wenig tokens", "crate", "kiste", "barrel", "fass", "stool", "hocker", "lantern", "laterne", "market stall", "marktstand", "furniture", "möbel", "tool shape", "werkzeug modell"],
+    "hints": ["z-fighting", "z fighting", "flickering faces", "flackernde flächen", "floating parts", "schwebende teile", "low token", "wenig tokens", "crate", "kiste", "barrel", "fass", "stool", "hocker", "lantern", "laterne", "market stall", "marktstand", "furniture", "möbel", "tool shape", "werkzeug modell", "desk lamp", "schreibtischlampe", "without writing script", "ohne python", "ohne skript"],
     "related": ["build-spec", "chapter-made-objects", "mesh-intake"]
   },
   "godot-names": {
     "route": "game", "anchor": "godot-names", "diagnostic": true,
     "terms": ["godot name suffix", "godot suffix", "godot import hint", "godot import hints", "godot names", "godot namen", "colonly", "convcolonly", "noimp", "navmesh suffix", "godot col suffix"],
-    "symptoms": ["object invisible godot import", "object missing godot import", "objekt fehlt godot import", "objekt fehlt import godot", "objekt unsichtbar godot import", "disappears after godot import", "verschwindet godot import", "object falls godot import", "wheel wrong godot import", "unwanted collision godot", "kollision ungewollt godot", "loops by itself in godot", "does not loop godot", "wiederholt nicht godot"],
+    "symptoms": ["object invisible godot import", "object missing godot import", "objekt fehlt godot import", "objekt fehlt import godot", "objekt unsichtbar godot import", "disappears after godot import", "verschwindet godot import", "object falls godot import", "wheel wrong godot import", "unwanted collision godot", "kollision ungewollt godot", "loops by itself in godot", "does not loop godot", "wiederholt nicht godot", "disappears godot", "verschwindet godot", "missing godot object", "objekt fehlt godot", "collision godot", "kollision godot", "animation loops godot", "animation endlosschleife godot", "animation wiederholt godot", "falls through floor godot", "fällt boden godot"],
     "hints": ["godot collision from blender", "godot kollision aus blender", "godot loop", "godot import settings", "naming for godot"],
     "related": ["godot-export", "engine-matrix", "roblox-limits"]
   },

@@ -27,7 +27,8 @@ class LookupTest(unittest.TestCase):
     def test_german_and_english_questions_open_the_topic(self):
         expected = {
             'part-kit': ('make a simple prop quickly', 'schnell ein einfaches Modell bauen', 'Requisite aus Beschreibung bauen', 'z-fighting between two parts', 'Teile schweben in der Luft'),
-            'godot-names': ('object disappears after Godot import', 'Objekt fehlt nach dem Import in Godot'),
+            'godot-names': ('object disappears after Godot import', 'Objekt fehlt nach dem Import in Godot', 'Why does my door get a collision box in Godot although I never made one?',
+                            'Meine Fahrrad-Animation läuft in Godot in Endlosschleife', 'Wenn ich mein Modell in Godot importiere, verschwindet ein Objekt einfach, warum?'),
             'roblox-limits': ('Roblox triangle limit', 'GLB für Roblox prüfen', 'R15 body parts names', 'layered clothing roblox cage missing'),
             'curves-to-cards': ('hair curves missing in glb export', 'Haare fehlen nach GLB Export'),
         }
@@ -37,7 +38,7 @@ class LookupTest(unittest.TestCase):
                     self.assertEqual(opened, topic, near)
 
     def test_neighboring_questions_keep_their_topic(self):
-        questions = {'export to Godot': 'godot-export', 'hair cards for Godot': 'hair-cards', 'Haarkarten': 'hair-cards', 'check my glb before importing into Godot': 'godot-export', 'build spec': 'build-spec', 'layered clothing': None,
+        questions = {'export to Godot': 'godot-export', 'Wie bringe ich mein Modell nach Godot?': 'godot-export', 'Godot zeigt meine Texturen nicht an': 'godot-export', 'hair cards for Godot': 'hair-cards', 'Haarkarten': 'hair-cards', 'check my glb before importing into Godot': 'godot-export', 'build spec': 'build-spec', 'layered clothing': None,
                      'bake to a cage mesh': None, 'my animation has a loop': None, 'the shadow flickers': None, 'hair floats above the head': None, 'the lantern is too dark': None}
         for (question, topic), (opened, _) in zip(questions.items(), answers(SKILL, list(questions))):
             with self.subTest(question=question):
@@ -138,6 +139,12 @@ class EngineTest(unittest.TestCase):
         self.assertIn('this file has 2', self.check('roblox', self.model(['Hat', 'Band']), '--kind', 'rigid', code=1))
         self.assertIn('2 clips', self.check('roblox', self.model(['Hat'], animations=[{}, {}]), code=1))
 
+    def test_meshes_with_the_same_name_count_each(self):
+        self.assertIn('this file has 2', self.check('roblox', self.model(['Hat', 'Hat']), '--kind', 'rigid', code=1))
+        unnamed = self.model(['Hat', 'Hat'])
+        unnamed['nodes'] = [dict(mesh=0), dict(mesh=0)]
+        self.assertIn('this file has 2', self.check('roblox', unnamed, '--kind', 'rigid', code=1))
+
     def test_roblox_cages(self):
         self.assertIn('missing: Coat_OuterCage', self.check('roblox', self.model(['Coat', 'Coat_InnerCage']), '--kind', 'layered', code=1))
         self.check('roblox', self.model(['Coat', 'Coat_InnerCage', 'Coat_OuterCage']), '--kind', 'layered', code=0)
@@ -149,6 +156,8 @@ class EngineTest(unittest.TestCase):
         self.check('roblox', self.model(names, 416), '--kind', 'body', code=0)
         text = self.check('roblox', self.model(names, 417), '--kind', 'body', code=1)
         self.assertEqual(text.count('together 1248 are allowed'), 4)
+        self.assertIn('too many here: Sword', self.check('roblox', self.model([*names, 'Sword'], 100), '--kind', 'body', code=1))
+        self.assertIn('too many here: Head_Geo', self.check('roblox', self.model([*names, 'Head_Geo'], 100), '--kind', 'body', code=1))
         text = self.check('roblox', self.model([n for n in names if n not in ('LeftHand_Geo', 'Head_OuterCage')]), '--kind', 'body', code=1)
         self.assertIn('missing meshes: LeftHand_Geo\n', text)
         self.assertIn('missing outer cages: Head_OuterCage\n', text)
@@ -165,7 +174,12 @@ class EngineTest(unittest.TestCase):
     def test_roblox_images(self):
         png = b'\x89PNG\r\n\x1a\n' + struct.pack('>I4sII', 13, b'IHDR', 4096, 16)
         jpg = b'\xff\xd8\xff\xe0' + struct.pack('>H', 16) + bytes(14) + b'\xff\xc0' + struct.pack('>HBHH', 17, 8, 16, 4096) + bytes(10)
-        for data in (png, jpg):
+        riff = b'RIFF' + bytes(4) + b'WEBP'
+        wide, high = 4096 - 1, 16 - 1
+        webp = (riff + b'VP8X' + bytes(8) + wide.to_bytes(3, 'little') + high.to_bytes(3, 'little'), riff + b'VP8L' + bytes(4) + b'\x2f' + (wide | high << 14).to_bytes(4, 'little') + bytes(8),
+                riff + b'VP8 ' + bytes(4) + bytes(3) + b'\x9d\x01\x2a' + struct.pack('<HH', 4096, 16))
+        self.assertIn('NOTE image 0: size not checked', self.check('roblox', self.model(['Hat'], images=[dict(uri='data:image/ktx2;base64,' + base64.b64encode(b'\xabKTX 20\xbb' + bytes(40)).decode())]), code=0))
+        for data in (png, jpg, *webp):
             model = self.model(['Hat'], images=[dict(name='skin', uri='data:image/x;base64,' + base64.b64encode(data).decode())])
             self.check('roblox', model, code=0)
             for kind in ('rigid', 'body'):

@@ -2,7 +2,7 @@
 
 ## Current checkpoint: 3.9.0 — props from parts, checks for Godot and Roblox
 
-Two commands and four topics. `make` builds a prop from a JSON list of parts, draws four views and names flicker, loose parts and open edges (`part-kit`). `engine` checks a GLB without Blender against the name rules of Godot and the published limits of Roblox (`godot-names`, `roblox-limits`). `curves-to-cards` brings hair curves into a GLB. The useful ideas of pull request 2 were written anew; its ready-made models, people and installer were left out. `docs/evidence/part_checks.py` and `hair_card_checks.py` run on Blender 4.5.18, 5.2.6 and 5.3.1, `part_faults.py` breaks the code in 52 places. The bundle stays at 50 files. Not run: an upload to Roblox. See [measurements and selection](props-and-engines.md).
+Two commands and four topics. `make` builds a prop from a JSON list of parts, draws four views and names flicker, loose parts and open edges (`part-kit`). `engine` checks a GLB without Blender against the name rules of Godot and the published limits of Roblox (`godot-names`, `roblox-limits`). `curves-to-cards` brings hair curves into a GLB. The useful ideas of pull request 2 were written anew; its ready-made models, people and installer were left out. `docs/evidence/part_checks.py` and `hair_card_checks.py` run on Blender 4.5.18, 5.2.6 and 5.3.1, `part_faults.py` breaks the code in 76 places. The bundle stays at 50 files. Not run: an upload to Roblox. See [measurements and selection](props-and-engines.md).
 
 ## 3.8.0 — outdoor scenes and streets
 
