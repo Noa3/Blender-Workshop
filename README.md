@@ -191,6 +191,17 @@ python3 scripts/workshop.py section avatar-receivers    # which file and which f
 
 All four contain short scripts and need the free [VRM add-on](https://extensions.blender.org/add-ons/vrm/). See [what was measured and which programs were not run](docs/vrm-workflow.md).
 
+### Make a street or landscape look real
+
+```sh
+python3 scripts/workshop.py section outdoor-air         # haze that does not swallow the sun, shadows, size of giants
+python3 scripts/workshop.py section wet-ground          # puddles in the low spots, streaks between them
+python3 scripts/workshop.py section window-rooms        # rooms behind windows without building them
+python3 scripts/workshop.py section tile-repeat         # the same stain no longer comes back in a row
+```
+
+`water-depth` colors water by its real depth, `ground-tracks` keeps footprints in snow. All but the last contain short scripts to paste into Blender. See [what was measured and which ideas were left out](docs/scene-look.md).
+
 ### What's included
 
 - A [workshop library](skills/blender-workshop/references/workshop-index.md) with workflows for modeling, texturing and UVs, Geometry Nodes, animation, rigging, rendering, and delivery.

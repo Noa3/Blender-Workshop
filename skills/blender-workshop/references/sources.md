@@ -561,3 +561,8 @@ Numbered references resolve to the documents, public recordings or course indice
 [609] https://x.com/fe_yukichi/status/2132050622853820553 — Yukichi — a figure from a sheet of layers: whole, without hair, outfit, hair, ears, parts of the face (post and pictures, idea only); for `avatar-sources`
 [610] https://x.com/kiaran_ritchie/status/2132892169233158294 — Kiaran Ritchie — a language model keys a climb on a control rig (post and narrated video); for `planted-foot`
 [611] https://www.animationmentor.com/blog/tutorial-animating-human-walk-cycle/ — Animation Mentor, Jason Martinsen — walk cycle: linear foot travel against sliding (facts only); for `planted-foot`
+[612] https://x.com/cryptowluha/status/2138267182588911958 — cryptowluha — twenty picture cards on realistic 3D games (ideas only); for `outdoor-air`, `wet-ground`, `water-depth`, `tile-repeat`, `window-rooms`, `ground-tracks`
+[613] https://iquilezles.org/articles/texturerepetition/ — Inigo Quilez — texture repetition: slow noise picks shifted copies, seams of turned tiles (method only, own nodes); for `tile-repeat`
+[614] https://www.proun-game.com/Oogst3D/CODING/InteriorMapping/InteriorMapping.pdf — Joost van Dongen — Interior Mapping, CGI 2008 (method only, own nodes); for `window-rooms`
+[615] https://docs.blender.org/manual/en/5.3/render/lights/world.html — Blender 5.3 Manual — World volume: sun and sky have no effect (CC-BY-SA-4.0, facts only); for `outdoor-air`
+[616] https://docs.blender.org/manual/en/5.3/physics/dynamic_paint/canvas.html — Blender 5.3 Manual — Dynamic Paint canvas: displace, negative factor, dissolve (CC-BY-SA-4.0, facts only); for `ground-tracks`

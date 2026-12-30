@@ -1,6 +1,10 @@
 # Workshop retrieval and production handoff
 
-## Current checkpoint: 3.7.0 — planted feet, IK and FK, flipped rotations
+## Current checkpoint: 3.8.0 — outdoor scenes and streets
+
+Six topics, `outdoor-air`, `wet-ground`, `water-depth`, `tile-repeat`, `window-rooms` and `ground-tracks`, and the entry `light-shafts` for a chapter that was hard to find. They come from twenty picture cards on realistic 3D games; eight of the cards were here already, four were left out. `docs/evidence/look_checks.py` runs the printed code on Blender 4.5.18, 5.2.6 and 5.3.1, `docs/evidence/look_faults.py` breaks it in 40 places. The bundle stays at 50 files. Not run: a game engine, a real foot in the snow, all six in one finished scene. See [measurements and selection](scene-look.md).
+
+## 3.7.0 — planted feet, IK and FK, flipped rotations
 
 Three topics, `planted-foot`, `ik-fk-switch` and `rotation-flip`. The new command `feet` follows the soles of a .blend, .glb or .fbx, tells sliding from rolling and prints the speed at which a walk in place has to travel. `intake` now finds flipped faces. Shorter additions went to `avatar-sources`, `avatar-hair`, `human-retarget`, `mesh-intake` and `pose-strain`. The bundle stays at 50 files.
 

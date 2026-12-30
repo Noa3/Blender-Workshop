@@ -4,6 +4,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 
 - [Living worlds: from a valley floor to an orbital dawn](#chapter-living-worlds)
 - [Creatures and scale: design from the bearing surface outward](#chapter-creatures-and-scale)
+- [Tracks that stay in snow, mud or sand](#ground-tracks)
 
 <a name="chapter-living-worlds"></a>
 
@@ -144,3 +145,20 @@ Block the chest, hips, weight-bearing joints and neck first. Use the walk contac
 [413] https://mediahub.unl.edu/media/24357 — University of Nebraska–Lincoln — Footfall sequnces of horse gaits
 [414] https://academy.allaboutbirds.org/feathers-article — Cornell Lab Bird Academy — Everything You Need To Know About Feathers
 [415] https://www.isu.edu/digitalatlas/biology/reptiles — Idaho State University — Digital Atlas of Idaho: Reptiles
+
+<a name="ground-tracks"></a>
+## Tracks that stay in snow, mud or sand
+
+**Action:** Use *Dynamic Paint*, which is built in. Give the ground cells of a tenth of the sole's width, because the wall of a track is one cell wide. Take a simple closed block per foot or wheel as the brush, not the character.
+
+1. Ground: *Physics ▸ Dynamic Paint ▸ Canvas ▸ Add Canvas*, surface type *Displace*. Block: the same with *Brush*. Put the blocks in a collection and choose it as *Brush Collection*.
+2. Parent the block to the foot. It has to sink in as deep as the track shall be; that depth is copied. A block 8 cm in the snow left 8 cm.
+3. Rim: a second surface of type *Displace* on the same canvas with *Displace Factor* −0.35, and a block 3 cm wider on every side in its own collection. The rim rose 2.8 cm. It also lifts the bottom of the track, here to 5.4 cm, so let the foot sink deeper.
+4. Fresh snow: *Dissolve* on both surfaces with the same time. With 60 frames an 8 cm track was 1 cm deep after 22 frames and gone after 64; it closes fast at first.
+5. Play from the first frame, then bake. Hide the blocks from the render.
+
+**Pass:** In low side light every step has a dark hole and a bright rim, and the foot stands *in* the hole, not above it. Behind the figure the track stays when you play on.
+
+**If it fails:** Smeared track → the block moves sideways while it is still in the ground; lift it first. Steps or teeth → finer ground, then a *Smooth* modifier after *Dynamic Paint*. Nothing happens → frame range of the surface, wrong collection, or the ground is a single face. Jumps after scrubbing → play from the start; the track is a history. Tracks look flat → they are only painted color; without depth they have no shadow.
+
+**In a game** draw the soles into a height texture around the player and let the ground shader sink and shade by it. The numbers above stay the target. Export of a *Dynamic Paint* history is a sequence of meshes and rarely worth it.

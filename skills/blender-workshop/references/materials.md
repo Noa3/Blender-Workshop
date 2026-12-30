@@ -21,6 +21,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [Game texture examples: three asset recipes](#game-texture-examples)
 - Outside textures: [painted light and dead channels](#generated-textures) · [stray color](#stray-color) · [real size of a tile](#texture-real-size)
 - [The shadow of removed clothes](#clothes-shadow)
+- For streets and landscapes: [wet ground](#wet-ground) · [water with a bottom](#water-depth) · [break the repeat](#tile-repeat) · [rooms behind windows](#window-rooms)
 
 <a name="chapter-materials-light"></a>
 
@@ -535,3 +536,216 @@ Both projections keep the picture upright on walls along the X and Y axes. On fl
 **If it fails:** Bricks like loaves → wrong factor. Stretched in one direction → use both axes. Different from object to object → a scale is not applied. The repeat becomes visible → `material-textures`.
 
 Poly Haven's textures, models and HDRIs are CC0 and free on its website. Its Blender add-on, which sets this size for you, is sold (code GPL-3.0). It measures the average area, so it also needs UVs in proportion.
+
+<a name="wet-ground"></a>
+## Wet ground: puddles in the low spots, streaks between them
+
+**Action:** Give the ground its real unevenness first. Then let one height decide everything: water stands below `level`, is flat there and ends in a level line. The code changes the *Principled BSDF* in the active material slot; its color and roughness textures stay in use.
+
+```python
+import bpy
+
+def wet(mat, level=0.0, uneven=.04, spots=.5, damp=.4):
+    """level: water level, world height in m; uneven: height of dips the mesh lacks, m; spots: dips per meter;
+    damp: share of the dry roughness left between the puddles."""
+    if not mat: raise ValueError('the active slot has no material')
+    tree = mat.node_tree
+    if any(n.label == 'Puddles' for n in tree.nodes): raise ValueError('this material is wet already')
+    skin = [n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED' and n.outputs[0].links]
+    if len(skin) != 1: raise ValueError('expected one connected Principled BSDF')
+    def add(kind, *values, **settings):
+        node = tree.nodes.new('ShaderNode' + kind)
+        for key, value in settings.items(): setattr(node, key, value)
+        for socket, value in zip(node.inputs, values):
+            if hasattr(value, 'links'): tree.links.new(value, socket)
+            else: socket.default_value = value
+        return node.outputs
+    def num(op, *values): return add('Math', *values, operation=op)[0]
+    def mix(kind, first, a, b, out):
+        node = tree.nodes.new('ShaderNodeMix'); node.data_type = kind
+        for socket, value in zip((node.inputs[0], node.inputs[first], node.inputs[first + 1]), (pool, a, b)):
+            if hasattr(value, 'links'): tree.links.new(value, socket)
+            else: socket.default_value = value
+        return node.outputs[out]
+    here = add('NewGeometry')
+    dips = add('TexNoise', here['Position'])[0]; dips.node.inputs['Scale'].default_value = spots
+    high = num('MULTIPLY_ADD', num('SUBTRACT', dips, .5), uneven, add('SeparateXYZ', here['Position'])[2])
+    shore = add('MapRange', high, level, level + max(uneven, .01) / 20, 1, 0); shore[0].node.label = 'Puddles'
+    pool = shore[0]
+    def old(name):
+        socket = skin[0].inputs[name]
+        if socket.links: return socket.links[0].from_socket
+        return here['Normal'] if name == 'Normal' else socket.default_value
+    dark = add('VectorMath', (.5, .5, .5), operation='MULTIPLY')
+    color = old('Base Color')
+    if hasattr(color, 'links'): tree.links.new(color, dark[0].node.inputs[1])
+    else: dark[0].node.inputs[1].default_value = color[:3]
+    new = {'Base Color': dark[0], 'Roughness': mix('FLOAT', 2, num('MULTIPLY', old('Roughness'), damp), .02, 0), 'Normal': mix('VECTOR', 4, old('Normal'), here['True Normal'], 1)}
+    for name, socket in new.items(): tree.links.new(socket, skin[0].inputs[name])
+
+wet(bpy.context.object.active_material)
+```
+
+The long streaks are no extra effect: they are the reflection on a surface that is not quite smooth. From eye height a square lamp was as tall as wide in the puddle, 2.8 times as tall at roughness 0.2 and 3.1 times at 0.35.
+
+**Pass:** Puddles lie in the dips and mirror undisturbed; on a slope they end in a level line. Between them lamps are stretched towards the camera.
+
+**If it fails:** Dry everywhere → `level` is a height in the world; a street at 3 m needs about 3. The puddle ripples like the asphalt → its *Normal* still comes from the ground. All of it is a mirror → lower `level`; on flat ground 1 cm decides between dry and flooded. Nothing is reflected → give the scene lamps or a sky. EEVEE loses the reflection at the edge of the picture → turn on *Raytracing*, add a *Light Probe ▸ Plane*, or use Cycles. For an engine bake color, roughness, normal and the mask *Puddles*.
+
+<a name="water-depth"></a>
+## Water with a bottom: color and foam from the real depth
+
+**Action:** In Cycles model the water as a closed body with *Volume Absorption* and a clear surface; the color then follows by itself. *Color* is what one meter leaves over at density 1, roughly: use a turquoise such as `(0.55, 0.9, 0.95)` and set the clarity with *Density*.
+
+A game engine and foam need the depth as a number. This writes it to every vertex of the water:
+
+```python
+import bpy
+from mathutils.bvhtree import BVHTree
+
+def water_depth(water, ground, open_sea=50):
+    """Vertical meters of water below each vertex, 0 on land, open_sea where there is no ground."""
+    if len(water.data.vertices) < 100: raise ValueError('subdivide the water: depth is stored per vertex')
+    if water.data.users > 1: raise ValueError('this water mesh is shared: make it single-user first')
+    graph = bpy.context.evaluated_depsgraph_get()
+    if water.mode == 'EDIT' or len(water.evaluated_get(graph).data.vertices) != len(water.data.vertices):
+        raise ValueError('leave Edit Mode and apply modifiers that add vertices to the water')
+    shape = ground.evaluated_get(graph); mesh = shape.to_mesh()
+    tree = BVHTree.FromPolygons([shape.matrix_world @ v.co for v in mesh.vertices], [p.vertices for p in mesh.polygons])
+    shape.to_mesh_clear()
+    depth = []
+    for vertex in water.data.vertices:
+        top = water.matrix_world @ vertex.co
+        above, up = tree.ray_cast(top, (0, 0, 1))[:2]
+        below = tree.ray_cast(top, (0, 0, -1))[0]
+        buried = above is not None and up.z > 0
+        depth.append(0 if buried else top.z - below.z if below is not None else open_sea)
+    old = water.data.attributes.get('depth')
+    if old: water.data.attributes.remove(old)
+    water.data.attributes.new('depth', 'FLOAT', 'POINT').data.foreach_set('value', depth)
+    return depth
+
+water_depth(bpy.data.objects['Water'], bpy.data.objects['Ground'])
+```
+
+- **Color without a volume:** `ground color × exp(-(1 - tint) × density × way)` per channel. The light goes down *and* back up: with sun and camera overhead the way is twice the depth. 2 m of water with the tint above and density 0.5 left 41 % of red, 82 % of green and 90 % of blue. At a flat angle the way is longer.
+- **Foam:** *Attribute* `depth` → *Map Range* from 0.15 to 0 m, multiplied by a moving noise. On a beach that falls 1 m in 10 m this gives a band 1.5 m wide, on a steep rock only a line, as it should.
+- **Far away** the surface shows more sky than ground. That is the Fresnel effect of the surface, not another water color.
+
+**Pass:** At the shore the sand is visible, stones fade with depth and red fades first. Foam follows every rock without being painted.
+
+**If it fails:** One flat blue → the volume is not closed, or the bottom lies right under the surface. Black → too dense, or too few *Transmission* and *Volume* bounces. Foam in steps → the water mesh is coarser than the band. Land counts as deep → the normals of the ground point down. Dry under a pier → it is a single sheet facing up; give it thickness. Boats and piles need foam as well → join copies of them to the ground for this step. An engine can compare the depth buffer with the surface instead; that measures along the view.
+
+<a name="tile-repeat"></a>
+## Break the visible repeat of a ground texture
+
+**Action:** First check `texture-real-size`; a bigger picture repeats just the same. Then slow noise fades between shifted copies. All images of the active material get the same shifts, so color, roughness and normals stay together.
+
+```python
+import bpy
+
+def shuffle(mat, spots=.6, kinds=8, grid=None):
+    """spots: changes per repeat; grid=(4, 8): whole bricks, 4 across and 8 courses."""
+    if not mat: raise ValueError('the active slot has no material')
+    tree = mat.node_tree
+    def hidden(tree): return any(n.type == 'GROUP' and n.node_tree and (hidden(n.node_tree) or any(
+        m.type == 'TEX_IMAGE' for m in n.node_tree.nodes)) for n in tree.nodes)
+    if hidden(tree): raise ValueError('ungroup the images first, or the maps drift apart')
+    pictures = [n for n in tree.nodes if n.type == 'TEX_IMAGE' and n.outputs['Color'].links]
+    if any(n.label == 'Shuffled' for n in tree.nodes): raise ValueError('this material is shuffled already')
+    if not pictures: raise ValueError('no connected image in this material')
+    if any(n.outputs['Alpha'].links for n in pictures): raise ValueError('cutouts would no longer fit their color')
+    def add(kind, *values, **settings):
+        node = tree.nodes.new('ShaderNode' + kind)
+        for key, value in settings.items(): setattr(node, key, value)
+        for socket, value in zip(node.inputs, values):
+            if hasattr(value, 'links'): tree.links.new(value, socket)
+            else: socket.default_value = value
+        return node.outputs
+    def num(op, *values): return add('Math', *values, operation=op)[0]
+    for picture in pictures:
+        source = picture.inputs['Vector']
+        place = source.links[0].from_socket if source.links else add('TexCoord')['UV']
+        noise = add('TexNoise', place)[0].node
+        noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = spots, 0
+        step = num('MULTIPLY', noise.outputs[0], kinds)
+        first, colors = num('FLOOR', step), []
+        for index in (first, num('ADD', first, 1)):
+            shift = add('TexWhiteNoise', noise_dimensions='1D')
+            tree.links.new(index, shift[0].node.inputs['W']); shift = shift['Color']
+            if grid:
+                size = (*grid, 1)
+                shift = add('VectorMath', shift, size, operation='MULTIPLY')[0]
+                shift = add('VectorMath', add('VectorMath', shift, operation='FLOOR')[0], size, operation='DIVIDE')[0]
+            copy = add('TexImage', add('VectorMath', place, shift, operation='ADD')[0])[0].node
+            for name in ('image', 'interpolation', 'projection', 'projection_blend', 'extension'): setattr(copy, name, getattr(picture, name))
+            copy.label = 'Shuffled'; colors.append(copy.outputs['Color'])
+        fade = add('MapRange', num('FRACT', step), .3, .7, 0, 1, interpolation_type='SMOOTHSTEP')[0]
+        mix = tree.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'
+        for socket, value in zip((mix.inputs[0], mix.inputs[6], mix.inputs[7]), (fade, *colors)): tree.links.new(value, socket)
+        for link in list(picture.outputs['Color'].links): tree.links.new(mix.outputs[2], link.to_socket)
+
+shuffle(bpy.context.object.active_material)
+```
+
+Turning tiles at random made the jump at their edges 2.7 times as large and lights normal maps from the wrong side. Turn only slabs whose edge *is* a joint.
+
+**Pass:** From above no stain comes back in a row. In a test the similarity one repeat further fell from 1.00 to 0.25, contrast by 6 %.
+
+**If it fails:** Joints cross → set `grid`. Blurred patches → a picture with less contrast. One stone still stands out → remove it from the picture. Too even from afar → vary the brightness with large soft noise.
+
+<a name="window-rooms"></a>
+## Rooms behind windows without building them
+
+**Action:** Make the panes one flat object whose outside faces local −Y. The shader follows each view ray into an imagined box behind the glass (*interior mapping*, Joost van Dongen, 2008). No geometry is added; the rooms shift with the camera.
+
+```python
+import bpy
+
+def rooms(pane, width=3, height=3, depth=4, lit=.6):
+    """Size of one room in local units, counted from the object's origin; lit: share of rooms with light."""
+    if pane.type != 'MESH' or pane.mode == 'EDIT' or len(pane.material_slots) > 1:
+        raise ValueError('leave Edit Mode; the panes need a mesh of their own with one material slot')
+    shape = pane.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    if any(p.normal.y > -.999 for p in shape.polygons): raise ValueError('every pane has to be flat and face local -Y')
+    mat = bpy.data.materials.new('Rooms')
+    if not mat.node_tree: mat.use_nodes = True
+    tree = mat.node_tree; tree.nodes.clear()
+    def add(kind, *values, **settings):
+        node = tree.nodes.new('ShaderNode' + kind)
+        for key, value in settings.items(): setattr(node, key, value)
+        for socket, value in zip(node.inputs, values):
+            if hasattr(value, 'links'): tree.links.new(value, socket)
+            else: socket.default_value = value
+        return node.outputs
+    def vec(op, *values): return add('VectorMath', *values, operation=op)[0]
+    def num(op, *values): return add('Math', *values, operation=op)[0]
+    size, half = (width, depth, height), (.5, .5, .5)
+    place = vec('MULTIPLY', add('TexCoord')['Object'], (1, 0, 1))
+    view = add('VectorTransform', add('NewGeometry')['Incoming'], vector_type='VECTOR', convert_from='WORLD', convert_to='OBJECT')[0]
+    ray = vec('MULTIPLY_ADD', view, (-1, -1, -1), (1e-6, 1e-6, 1e-6))
+    cell = vec('FLOOR', vec('DIVIDE', place, size))
+    start = vec('SUBTRACT', place, vec('MULTIPLY', cell, size))
+    wall = vec('MULTIPLY', vec('MULTIPLY_ADD', vec('SIGN', ray), half, half), size)
+    way = add('SeparateXYZ', vec('DIVIDE', vec('SUBTRACT', wall, start), ray))
+    near = num('MINIMUM', num('MINIMUM', way[0], way[1]), way[2])
+    hit = vec('DIVIDE', vec('MULTIPLY_ADD', ray, add('CombineXYZ', near, near, near)[0], start), size)
+    hit.node.label = 'Room 0-1'
+    dice = add('SeparateColor', add('TexWhiteNoise', cell)['Color'])
+    side, floor = num('COMPARE', way[0], near, 1e-4), num('LESS_THAN', add('SeparateXYZ', hit)[2], .001)
+    bright = num('SUBTRACT', num('MULTIPLY_ADD', add('SeparateXYZ', hit)[2], .5, .4), num('MULTIPLY_ADD', side, .3, num('MULTIPLY', floor, .3)))
+    power = num('MULTIPLY', bright, num('MAXIMUM', num('LESS_THAN', dice[0], lit), .03))
+    tone = add('CombineColor', 1, num('MULTIPLY_ADD', dice[1], .35, .6), num('MULTIPLY_ADD', dice[2], .6, .3))[0]
+    glass = add('MixShader', add('Fresnel', 1.45)[0], add('Emission', tone, power)[0], add('BsdfAnisotropic', (1, 1, 1, 1), .02)[0])
+    add('OutputMaterial', glass[0])
+    return mat
+
+pane = bpy.context.object
+pane.active_material = rooms(pane)
+```
+
+*Room 0-1* is the place that was hit: x to the right, y into the depth (1 = back wall), z up. Use it for wallpaper or, where y is 1, for a picture of furniture.
+
+**Pass:** Side walls, floor and back wall differ in brightness; walking past, the side walls open and close. Some are dark. Against built rooms 99 % of the pixels differed by less than 0.002, also on turned and scaled walls.
+
+**If it fails:** Rooms cut by the window frame → move the object's origin to a room corner or fit `width` and `height`. Colored cards instead of rooms → keep `side` and `floor`. glTF drops it: rebuild the same lines in the engine's shader. Furniture stays flat: use it for windows nobody can walk up to.

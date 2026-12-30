@@ -169,6 +169,12 @@ Suggestions use BM25 over names, listed phrases and section text. A score floor 
 
 A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.
 
+## 3.8.0 — outdoor scenes and streets
+
+40 questions, two per card of the source, typed by the author into the lookup of 3.6 before the topics were written (`before_3_8`). 30 have an answer here. 3.6 put a fitting topic first for 6; 3.8 does so for 24, with the phrases written afterwards, so this is a regression guard and not a hit rate. "boden mit gras fuellen" still opens `floor-layouts`. Of 2,397 phrases listed on `main` before, 2,394 open the same topic. Three were moved on purpose: "interior mapping" from `parallax-game-delivery` to `window-rooms`, "texture tiles visibly" and "textur kachelt sichtbar" from `material-textures` to `tile-repeat`.
+
+A reviewer who had not read the topics then wrote 24 questions in whole sentences and 6 everyday ones (`review_3_8`). First score: 13 opened the right section, 9 named it first among the suggestions, 2 found nothing fitting, both about making a tower look gigantic. No wrong section opened. Four of the everyday questions have no section here and get suggestions only, now led by a new topic, for example `outdoor-air` for a camera's *Clip End*. Wording for "gigantic" was added afterwards, so these questions only guard against regressions from now on. The questions of 3.7 caught one phrase that took floorboards away from `floor-layouts`; it only suggests now.
+
 ## 3.7.0 — planted feet, IK and FK, flipped rotations
 
 19 questions typed into the lookup of 3.6 while the topics were selected (`before_3_7`): the right topic comes first for all 19 now, no wrong section opens. Three phrases about sliding feet moved from `human-retarget` to `planted-foot` on purpose; all other phrases listed on `main` before still open the same topic.

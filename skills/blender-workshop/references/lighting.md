@@ -6,6 +6,7 @@ Original workshop writing by Noa3. Earlier lab measurements describe the stated 
 - [A light on a surface, a beam in air, or a reflection?](#chapter-light-field-study)
 - [Two bench tests: relight a quay and keep glass in its frame](#chapter-tram-light-lab)
 - [Focus on what the mirror shows](#mirror-focus)
+- [Make a landscape look deep: air, low sun and size](#outdoor-air)
 
 <a name="chapter-render-choices"></a>
 
@@ -127,3 +128,48 @@ For a rack focus from the glass to the face, let `1 / distance` run evenly inste
 **Pass:** The eyes in the mirror are sharp while frame and dust on the glass are soft. Neither camera nor lamp shows up in the mirror.
 
 **If it fails:** EEVEE leaves the mirror empty → its screen tracing only knows what is in the picture. A *Light Probe ▸ Plane* brought the subject back in 4.5.18, 5.2.6 and 5.3.1, but it stayed blurred at every focus distance; use Cycles for this shot. Everything is soft → the aperture is wider than the subject is deep; raise the f-stop.
+
+<a name="outdoor-air"></a>
+## Make a landscape look deep: air, low sun and size
+
+**Action:** Put the haze into a box around the scene, never into the World. With a volume in the World, sun and sky no longer reach anything: the same lit ground went from 0.33 to 0.0 in Cycles and EEVEE.
+
+```python
+import bpy, math
+
+def haze(half=800, top=60, reach=3000, ground=0):
+    """half: meters after which half the contrast is gone; top: height at which the air is 2.7 times thinner."""
+    if 'Haze' in bpy.context.scene.objects: raise ValueError('delete the old Haze box first, two boxes add up')
+    mat = bpy.data.materials.new('Haze')
+    if not mat.node_tree: mat.use_nodes = True
+    tree = mat.node_tree; tree.nodes.clear()
+    def add(kind, *values, **settings):
+        node = tree.nodes.new('ShaderNode' + kind)
+        for key, value in settings.items(): setattr(node, key, value)
+        for socket, value in zip(node.inputs, values):
+            if hasattr(value, 'links'): tree.links.new(value, socket)
+            else: socket.default_value = value
+        return node.outputs
+    high = add('SeparateXYZ', add('NewGeometry')['Position'])[2]
+    thin = add('Math', add('Math', high, -ground, operation='ADD')[0], -top, operation='DIVIDE')[0]
+    air = add('Math', add('Math', thin, operation='EXPONENT')[0], math.log(2) / half, operation='MULTIPLY')[0]
+    end = tree.nodes.new('ShaderNodeOutputMaterial')
+    tree.links.new(add('VolumeScatter', (1, 1, 1, 1), air)[0], end.inputs['Volume'])
+    mesh = bpy.data.meshes.new('Haze'); mesh.materials.append(mat)
+    side, floor = (-reach, reach), (ground - 5, ground + 6 * top)
+    mesh.from_pydata([(x, y, z) for x in side for y in side for z in floor], [],
+                     [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    box = bpy.data.objects.new('Haze', mesh); bpy.context.collection.objects.link(box)
+    bpy.context.scene.eevee.use_volume_custom_range = False  # on in 4.5: EEVEE then ends the haze after 100 m
+    return box
+
+haze()
+```
+
+- **Distance:** contrast left after `d` meters is `0.5 ^ (d / half)`. For a small map choose `half` near the distance of the last ridge. Keep the scatter color white: the default gray of 0.8 scatters only 0.8 of the density, a tint fades the colors at different rates.
+- **Sun:** a shadow is `height / tan(sun angle)` long: 5.7 times the height at 10°, 3.7 at 15°, 1 at 45°. Put the sun beside the view. A low sun crosses more haze: with the values above the ground kept 0.96 of its light at 40° and 0.86 at 10°, with `half=200` 0.82 and 0.55. Raise the *Strength* of the sun or lower `top`. Its *Angle* softens the shadow only far from the object: at 12° the tip of a 1 m post blurred over 0.15 m with the real 0.53°, over 0.84 m with 3°.
+- **Size:** put something of known size at the foot of the giant, lower the camera to a person's eyes and let the haze reach its head. Something `k` times bigger falls and swings `√k` times slower: stretch the animation of a figure enlarged ten times by 3.2.
+
+**Pass:** In grayscale every ridge is lighter than the one before it, and the farthest nearly has the value of the sky behind it. With the box hidden the ground gets somewhat brighter, more so under a low sun; it does not jump from black to lit.
+
+**If it fails:** All black → a volume sits in the World. Gray veil over the foreground → `half` is too small. Haze has another color than the sky → light it with that sky instead of tinting it. The camera leaves the box → raise `reach`. No beams in it → they need something that blocks the sun, see `chapter-light-field-study`.

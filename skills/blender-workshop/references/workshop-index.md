@@ -32,6 +32,8 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **Rooms, places and backdrops:** [Furnish and walk](spaces.md#room-walk) · [Gaussian splats](spaces.md#splat-scene) · [Real terrain](spaces.md#real-terrain) · [Limits of a panorama](spaces.md#panorama-world) · [Stable random placement](spaces.md#stable-seeds)
 
+**Outdoor scenes and streets:** [Haze, low sun and size](lighting.md#outdoor-air) · [Wet ground](materials.md#wet-ground) · [Water with a bottom](materials.md#water-depth) · [Break a repeating texture](materials.md#tile-repeat) · [Rooms behind windows](materials.md#window-rooms) · [Tracks in snow](living-worlds.md#ground-tracks)
+
 **Camera, web and live work:** [Solved camera](production.md#solved-camera) · [Focus in a mirror](lighting.md#mirror-focus) · [Match a web viewer](game-assets.md#web-viewer) · [The open Blender through MCP](production.md#live-blender)
 
 **Avatar from drawings:** [Fit the skull](figure-workflows.md#avatar-build) · [Check the mouth in profile](figure-workflows.md#avatar-turn) · [Build a lock of hair](figure-workflows.md#avatar-hair) · [Stage a reaction](figure-workflows.md#avatar-acting)

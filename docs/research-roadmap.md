@@ -87,3 +87,7 @@ Exporting a figure as VRM, MToon settings and the needs of live programs are sea
 ### 3.7.0 — Planted feet, IK and FK, flipped rotations (partial)
 
 Sliding feet, walking speed, the switch between IK and FK and rotations that flip are searchable; `feet` measures them. Next: play a clip in Godot at the printed speed, hands and seats as contacts, and stairs. See `docs/motion-workflow.md`.
+
+### 3.8.0 — Outdoor scenes and streets (partial)
+
+Haze and sun height, wet ground, water depth, repeating ground textures, rooms behind windows and tracks in snow are searchable. Next: rebuild `window-rooms` and `water-depth` as shaders in Godot from the same formulas and compare the pictures, and walk a rigged figure through `ground-tracks`. See `docs/scene-look.md`.

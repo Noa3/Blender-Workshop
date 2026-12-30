@@ -1267,7 +1267,7 @@
   "material-textures": {
     "route": "material", "anchor": "material-textures",
     "terms": ["procedural texture", "procedural material", "procedural material textures", "prozedurale textur", "prozedurales material", "texture nodes", "shader nodes", "material texture", "material textur", "material textures", "texture generation", "textur generieren", "texture bake", "texture baking", "texturen backen", "textur backen", "bake texture", "bake material", "blender texture", "blender textur", "generate texture", "wood texture node", "fabric texture node"],
-    "symptoms": ["procedural texture does not export", "prozedurale textur exportiert nicht", "texture tiles visibly", "textur kachelt sichtbar"],
+    "symptoms": ["procedural texture does not export", "prozedurale textur exportiert nicht"],
     "related": ["wood-species", "felt-fleece", "chapter-texturing-workflow"]
   },
 
@@ -1291,7 +1291,7 @@
   },
   "parallax-game-delivery": {
     "route": "material", "anchor": "parallax-game-delivery",
-    "terms": ["parallax", "parallax map", "parallax mapping", "parallax occlusion", "pom", "steep parallax", "interior mapping", "height map parallax", "displacement map", "parallax shader"],
+    "terms": ["parallax", "parallax map", "parallax mapping", "parallax occlusion", "pom", "steep parallax", "height map parallax", "displacement map", "parallax shader"],
     "symptoms": ["parallax looks flat", "parallax stretches edges", "parallax depth reverses"],
     "related": ["game-texture-maps", "normal-and-specular-maps"]
   },
@@ -1618,5 +1618,54 @@
     "symptoms": ["bone spins between keys", "arm spins between keys", "limb spins between keyframes", "rotates wrong way keyframes", "rotates long way round", "arm dreht sich falsch herum", "dreht sich zwischen keyframes", "dreht sich komplett zwischen", "knochen dreht falsche richtung", "rotation takes long way", "flips 360 degrees keyframes", "rotation springt 360"],
     "hints": ["full spin between two keys", "rotation jumps", "rotation springt", "spins around", "euler rotation", "quaternion rotation"],
     "related": ["pose-strain", "ik-fk-switch", "planted-foot"]
+  },
+  "outdoor-air": {
+    "route": "render", "anchor": "outdoor-air", "diagnostic": true,
+    "terms": ["aerial perspective", "atmospheric perspective", "luftperspektive", "height fog", "höhennebel", "distance fog", "distance haze", "fog in the world", "volume in the world", "world volume", "welt volumen", "nebel in der ferne", "ground fog", "bodennebel"],
+    "symptoms": ["fog scene black", "nebel szene schwarz", "fog render black", "nebel bild schwarz", "sun gone fog", "sonne weg nebel", "fog stops eevee", "nebel endet eevee", "distant mountains fade", "ferne berge blasser", "landscape looks small", "landschaft wirkt klein"],
+    "hints": ["fog", "nebel", "haze", "dunst", "mist", "low sun", "tiefe sonne", "tiefstehende sonne", "long shadows", "lange schatten", "sunset light", "shadow length", "schattenlänge", "sense of scale", "giant looks small", "riese wirkt klein", "look gigantic", "looks gigantic", "gigantisch wirken", "riesig wirken", "map feels small", "mountains look close"],
+    "related": ["chapter-light-field-study", "chapter-render-choices", "real-terrain", "tile-repeat"]
+  },
+  "light-shafts": {
+    "route": "render", "anchor": "chapter-light-field-study", "diagnostic": true,
+    "terms": ["god rays", "godrays", "light shafts", "light shaft", "sunbeams", "sun beams", "volumetric light", "volumetric lighting", "lichtstrahlen", "sonnenstrahlen", "volumetrisches licht"],
+    "symptoms": ["beam invisible air", "strahl unsichtbar luft", "spotlight beam visible", "lichtkegel sichtbar luft"],
+    "hints": ["dust in the light", "staub im licht", "lichtkegel", "rays through trees", "strahlen durch bäume"],
+    "related": ["outdoor-air", "chapter-tram-light-lab"]
+  },
+  "wet-ground": {
+    "route": "material", "anchor": "wet-ground", "diagnostic": true,
+    "terms": ["wet ground", "wet street", "wet road", "wet asphalt", "wet pavement", "nasser boden", "nasse straße", "nasse strasse", "nasser asphalt", "puddle", "puddles", "pfütze", "pfützen", "pfuetze", "pfuetzen", "rain soaked street"],
+    "symptoms": ["street after rain", "straße nach regen", "ground after rain", "boden nach regen", "light streaks road", "lichtstreifen straße", "whole street mirror", "ganze straße spiegelt"],
+    "hints": ["regennass", "reflections on the road", "spiegelung auf der straße", "neon reflections", "damp floor", "feuchter boden"],
+    "related": ["chapter-light-field-study", "chapter-wear-and-finishing", "mirror-focus"]
+  },
+  "water-depth": {
+    "route": "material", "anchor": "water-depth", "diagnostic": true,
+    "terms": ["water depth", "wassertiefe", "shoreline foam", "shore foam", "uferschaum", "shallow water color", "depth based water", "depth fade water", "water absorption color"],
+    "symptoms": ["water color depth", "wasser farbe tiefe", "foam water touches", "schaum ufer wasser", "water looks like paint", "wasser wie farbe", "water flat blue", "wasser einfarbig blau", "bottom visible water", "grund sichtbar wasser"],
+    "hints": ["clear water", "klares wasser", "beach water", "ocean water", "meerwasser", "lake water", "turquoise water", "türkises wasser", "foam around rocks", "schaum an felsen"],
+    "related": ["wet-ground", "chapter-optical-surfaces", "outdoor-air"]
+  },
+  "tile-repeat": {
+    "route": "material", "anchor": "tile-repeat", "diagnostic": true,
+    "terms": ["texture repetition", "repeating texture", "texture repeats", "textur wiederholt sich", "texturwiederholung", "stochastic tiling", "hex tiling", "visible tiling", "tiling visible"],
+    "symptoms": ["texture tiles visibly", "textur kachelt sichtbar", "texture repeat visible", "textur wiederholung sichtbar", "textur muster sichtbar", "pattern repeats ground", "ground looks tiled", "hide tiling texture", "same stain everywhere"],
+    "hints": ["repeating pattern", "muster wiederholt sich", "wiederholendes muster", "break up tiling", "seamless texture pattern", "ground texture", "bodentextur", "kachelmuster"],
+    "related": ["texture-real-size", "material-textures", "wet-ground"]
+  },
+  "window-rooms": {
+    "route": "material", "anchor": "window-rooms", "diagnostic": true,
+    "terms": ["interior mapping", "fake rooms", "fake room", "fake interior", "fake interiors", "rooms behind windows", "rooms behind the windows", "room behind the window", "räume hinter fenstern", "räume hinter den fenstern", "zimmer hinter fenstern", "raum hinter dem fenster", "parallax interior", "parallax windows"],
+    "symptoms": ["windows look flat facade", "fenster wirken flach fassade", "interior visible windows modeling", "city windows look empty", "fenster hochhaus räume"],
+    "hints": ["windows at night", "beleuchtete fenster", "skyscraper windows", "facade windows", "fenster fassade", "city at night", "stadt bei nacht"],
+    "related": ["parallax-game-delivery", "chapter-scene-and-architecture", "wet-ground"]
+  },
+  "ground-tracks": {
+    "route": "animation", "anchor": "ground-tracks", "diagnostic": true,
+    "terms": ["footprints", "fußspuren", "fussspuren", "fußabdrücke", "tire tracks", "tyre tracks", "reifenspuren", "tracks in snow", "tracks in the snow", "tracks in sand", "spuren im schnee", "spuren im sand", "snow trail", "dynamic paint"],
+    "symptoms": ["feet sink snow", "füße sinken schnee", "snow deform feet", "schnee verformt füße", "snow remembers steps", "wheels leave tracks", "räder hinterlassen spuren"],
+    "hints": ["snow", "schnee", "mud", "schlamm", "sinking into the ground", "einsinken im boden"],
+    "related": ["human-hands-feet", "tile-repeat"]
   }
 }
