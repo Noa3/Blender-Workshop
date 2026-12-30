@@ -848,5 +848,27 @@
     {"q": "mein Objekt ist in der Ferne abgeschnitten, Clip End der Kamera einstellen", "accept": []},
     {"q": "wie bake ich eine Normal Map für eine Bodentextur", "accept": ["normal-and-specular-maps"]},
     {"q": "die Schatten der Sonne flackern und haben Streifen auf meinem Modell", "accept": []}
+  ],
+  "before_3_9": [
+    {"q": "GLB für Roblox prüfen", "accept": ["roblox-limits"]},
+    {"q": "Roblox triangle limit", "accept": ["roblox-limits"]},
+    {"q": "make a simple prop quickly", "accept": ["part-kit"]},
+    {"q": "schnell ein einfaches Modell bauen", "accept": ["part-kit"]},
+    {"q": "Requisite aus Beschreibung bauen", "accept": ["part-kit"]},
+    {"q": "z-fighting between two parts", "accept": ["part-kit"]},
+    {"q": "Teile schweben in der Luft", "accept": ["part-kit"]},
+    {"q": "object disappears after Godot import", "accept": ["godot-names"]},
+    {"q": "Objekt fehlt nach dem Import in Godot", "accept": ["godot-names"]},
+    {"q": "low token way to build a barrel", "accept": ["part-kit"]},
+    {"q": "layered clothing roblox cage missing", "accept": ["roblox-limits"]},
+    {"q": "R15 body parts names", "accept": ["roblox-limits"]},
+    {"q": "check my glb before importing into Godot", "accept": ["godot-export", "godot-names"]},
+    {"q": "hair cards for Godot", "accept": ["hair-cards", "curves-to-cards"]},
+    {"q": "hair curves missing in glb export", "accept": ["curves-to-cards"]},
+    {"q": "Haare fehlen nach GLB Export", "accept": ["curves-to-cards"]},
+    {"q": "contact sheet render of my model", "accept": ["part-kit"]},
+    {"q": "Unity humanoid bones missing", "accept": ["unity-export", "engine-matrix"]},
+    {"q": "fabric weave material real size", "accept": ["texture-real-size", "woven-cloth"]},
+    {"q": "Stoff sieht nicht nach Stoff aus", "accept": ["woven-cloth"]}
   ]
 }

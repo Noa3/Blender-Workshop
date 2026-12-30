@@ -91,3 +91,7 @@ Sliding feet, walking speed, the switch between IK and FK and rotations that fli
 ### 3.8.0 — Outdoor scenes and streets (partial)
 
 Haze and sun height, wet ground, water depth, repeating ground textures, rooms behind windows and tracks in snow are searchable. Next: rebuild `window-rooms` and `water-depth` as shaders in Godot from the same formulas and compare the pictures, and walk a rigged figure through `ground-tracks`. See `docs/scene-look.md`.
+
+### 3.9.0 — Props from parts, checks for Godot and Roblox (partial)
+
+Props from a list of parts, names in Godot, limits of Roblox and hair curves for engines are searchable; `make` and `engine` do the work. Next: import a checked model into Roblox Studio, and place a set of props in a Godot level. See `docs/props-and-engines.md`.

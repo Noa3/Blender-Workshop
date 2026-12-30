@@ -3,6 +3,7 @@
 `fit` compares image landmarks; `orbit`, `keys`, `strain`, `cuts`, `grid` and `caps` run Blender in disposable
 processes and never save a scene."""
 import argparse
+import base64
 import cmath
 from collections import Counter
 import csv
@@ -16,9 +17,11 @@ import re
 import shlex
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import unicodedata
+from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -2505,6 +2508,762 @@ def feet_report(args):
     return report, failed, lines
 
 
+# A prop from a short description. The outer process has checked every key and number; this part only builds, measures and looks.
+MAKE_PROBE = r'''
+import bpy, bmesh, json, os, sys
+import numpy as np
+from math import atan2, cos, pi, radians, sin, tan
+from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+spec_file, sheet, model = sys.argv[sys.argv.index('--') + 1:]
+with open(spec_file, encoding='utf-8') as source:
+    spec = json.load(source)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+
+def rounded(points, size, closed=False):
+    # Replace each corner of a line by an arc that touches both sides `size` away from the corner.
+    points, out = [Vector(p) for p in points], []
+    for i, p in enumerate(points):
+        if size <= 0 or not closed and i in (0, len(points) - 1):
+            out.append(p)
+            continue
+        a, b = points[i - 1] - p, points[(i + 1) % len(points)] - p
+        if not a.length or not b.length or a.angle(b) > pi - .35:
+            out.append(p)
+            continue
+        cut = min(size, a.length * .45, b.length * .45)
+        start, end = p + a.normalized() * cut, p + b.normalized() * cut
+        out += [start.lerp(p, t).lerp(p.lerp(end, t), t) for t in (0, 1 / 3, 2 / 3, 1)]
+    return out
+
+
+def flowing(points, closed=False, steps=6):
+    # A curve through all points (Catmull-Rom).
+    points, out = [Vector(p) for p in points], []
+    count = len(points)
+    for i in range(count if closed else count - 1):
+        a, b, c, d = (points[j % count] if closed else points[min(max(j, 0), count - 1)] for j in range(i - 1, i + 3))
+        out += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in (s / steps for s in range(steps))]
+    return out if closed else out + [points[-1]]
+
+
+class Shape:
+    # Vertices, faces and one UV pair in metres per face corner.
+    def __init__(self):
+        self.points, self.faces, self.uvs = [], [], []
+
+    def face(self, corners, uv):
+        keep = [i for i, c in enumerate(corners) if self.points[c] != self.points[corners[i - 1]]]
+        if len(keep) > 2:
+            self.faces.append([corners[i] for i in keep])
+            self.uvs.append([uv[i] for i in keep])
+
+
+def flat(shape, corners):
+    a, b, c = (Vector(shape.points[corners[i]]) for i in (0, len(corners) // 3, 2 * len(corners) // 3))
+    side = max(((b - a), (c - a)), key=lambda v: v.length).normalized()
+    normal = (b - a).cross(c - a).normalized()
+    shape.face(corners, [((shape.points[i] - a).dot(side), (shape.points[i] - a).dot(normal.cross(side))) for i in corners])
+
+
+def turned(profile, sides):
+    # Radius and height around the Z axis. Points on the axis close the shape.
+    shape, rings, length = Shape(), [], [0]
+    for i, (r, z) in enumerate(profile):
+        ring = [len(shape.points)] * sides if r < 1e-7 else [len(shape.points) + k for k in range(sides)]
+        shape.points += [Vector((0, 0, z))] if r < 1e-7 else [Vector((r * cos(2 * pi * k / sides), r * sin(2 * pi * k / sides), z)) for k in range(sides)]
+        rings.append(ring)
+        if i:
+            length.append(length[-1] + (Vector(profile[i]) - Vector(profile[i - 1])).length)
+    around = 2 * pi * max(r for r, _ in profile)
+    for i in range(len(rings) - 1):
+        for k in range(sides):
+            n = (k + 1) % sides
+            u, w = around * k / sides, around * (k + 1) / sides
+            shape.face([rings[i][k], rings[i][n], rings[i + 1][n], rings[i + 1][k]], [(u, length[i]), (w, length[i]), (w, length[i + 1]), (u, length[i + 1])])
+    return shape
+
+
+def swept(path, radii, sides, closed):
+    # A round pipe. The frame is carried along without twist; a closed path spreads the remaining twist.
+    shape, count = Shape(), len(path)
+    ways = [((path[(i + 1) % count] if closed or i < count - 1 else path[i]) - (path[i - 1] if closed or i else path[i])).normalized() for i in range(count)]
+    side = ways[0].orthogonal().normalized()
+    frames = []
+    for i, way in enumerate(ways):
+        if i:
+            side = ways[i - 1].rotation_difference(way) @ side
+        frames.append(side.copy())
+    left = 0
+    if closed:
+        back = ways[-1].rotation_difference(ways[0]) @ side
+        left = atan2(back.cross(frames[0]).dot(ways[0]), back.dot(frames[0]))
+    rings, length = [], [0]
+    for i, (p, way, side) in enumerate(zip(path, ways, frames)):
+        side = Matrix.Rotation(left * i / count, 3, way) @ side
+        other = way.cross(side)
+        rings.append([len(shape.points) + k for k in range(sides)])
+        shape.points += [p + radii[i] * (cos(2 * pi * k / sides) * side + sin(2 * pi * k / sides) * other) for k in range(sides)]
+        length.append(length[-1] + ((path[(i + 1) % count]) - p).length)
+    around = 2 * pi * max(radii)
+    for i in range(count if closed else count - 1):
+        for k in range(sides):
+            n, j = (k + 1) % sides, (i + 1) % count
+            u, w = around * k / sides, around * (k + 1) / sides
+            shape.face([rings[i][k], rings[i][n], rings[j][n], rings[j][k]], [(u, length[i]), (w, length[i]), (w, length[i + 1]), (u, length[i + 1])])
+    if not closed:
+        flat(shape, rings[0][::-1])
+        flat(shape, rings[-1])
+    return shape
+
+
+def plate(outline, holes, height, bevel):
+    # Curves fill outlines with holes; the bevel is added afterwards like on a box.
+    curve = bpy.data.curves.new('plate', 'CURVE')
+    curve.dimensions, curve.fill_mode = '2D', 'BOTH'
+    curve.extrude = height / 2
+    for line in (outline, *holes):
+        spline = curve.splines.new('POLY')
+        spline.points.add(len(line) - 1)
+        for point, (x, y) in zip(spline.points, line):
+            point.co = (x, y, 0, 1)
+        spline.use_cyclic_u = True
+    obj = bpy.data.objects.new('plate', curve)
+    scene.collection.objects.link(obj)
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(obj)
+    mesh.transform(Matrix.Translation((0, 0, height / 2)))
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.dissolve_limit(bm, angle_limit=.001, verts=bm.verts, edges=bm.edges)
+    return soft(bm, bevel)
+
+
+def soft(bm, bevel):
+    if bevel > 0:
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle() > radians(30)]
+        bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=2, profile=.6, affect='EDGES', clamp_overlap=True)
+    mesh = bpy.data.meshes.new('part')
+    bm.to_mesh(mesh)
+    bm.free()
+    return mesh
+
+
+def project(mesh):
+    # From six sides, in metres. V follows the longest side of the part, as grain follows a board.
+    size = np.ptp([v.co[:] for v in mesh.vertices], axis=0)
+    while mesh.uv_layers:    # a filled curve brings its own
+        mesh.uv_layers.remove(mesh.uv_layers[0])
+    layer = mesh.uv_layers.new(name='UVMap')
+    for face in mesh.polygons:
+        axis = max(range(3), key=lambda i: abs(face.normal[i]))
+        u, v = sorted((i for i in range(3) if i != axis), key=lambda i: size[i])
+        for corner in face.loop_indices:
+            co = mesh.vertices[mesh.loops[corner].vertex_index].co
+            layer.data[corner].uv = co[u], co[v]
+
+
+def build(part):
+    kind, bevel = part['shape'], part.get('bevel', 0)
+    sides = part.get('sides', 32)
+    if kind in ('box', 'plate'):
+        if kind == 'box':
+            bm = bmesh.new()
+            bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((0, 0, part['size'][2] / 2)) @ Matrix.Diagonal((*part['size'], 1)))
+            mesh = soft(bm, bevel)
+        else:
+            mesh = plate(part['outline'], part.get('holes', []), part['height'], bevel)
+        project(mesh)
+    else:
+        if kind == 'cylinder':
+            r, top, h = part['radius'], part.get('top', part['radius']), part['height']
+            shape = turned([p[:] for p in rounded([(0, 0), (r, 0), (top, h), (0, h)], bevel)], sides)
+        elif kind == 'ball':
+            x, y, z = part['size']
+            shape = turned([(sin(pi * i / 16) if 0 < i < 16 else 0, -cos(pi * i / 16)) for i in range(17)], sides)
+            shape.points = [Vector((p.x * x / 2, p.y * y / 2, (p.z + 1) * z / 2)) for p in shape.points]
+            shape.uvs = [[(u * (x + y) / 4, v * (x + y + 2 * z) / 8) for u, v in face] for face in shape.uvs]
+        elif kind == 'lathe':
+            line = flowing(part['profile']) if part.get('smooth') else rounded(part['profile'], bevel, part['profile'][0] == part['profile'][-1])
+            shape = turned([(max(0, p[0]), p[1]) for p in line], sides)
+        else:
+            closed = part.get('closed', False)
+            path = flowing(part['points'], closed) if part.get('smooth', True) else rounded(part['points'], bevel, closed)
+            path = [p for i, p in enumerate(path) if not i or (p - path[i - 1]).length > 1e-7]
+            end = part.get('end', part['radius'])
+            shape = swept(path, [part['radius'] + (end - part['radius']) * i / max(1, len(path) - 1) for i in range(len(path))], part.get('sides', 12), closed)
+        mesh = bpy.data.meshes.new('part')
+        mesh.from_pydata(shape.points, [], shape.faces)
+        layer = mesh.uv_layers.new(name='UVMap')
+        layer.data.foreach_set('uv', [value for face in shape.uvs for pair in face for value in pair])
+    mesh.update()
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    if kind == 'lathe' and part['profile'][0] == part['profile'][-1]:
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    if bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    for face in mesh.polygons:
+        face.use_smooth = True
+    mesh.set_sharp_from_angle(angle=radians(40))
+    return mesh
+
+
+def places(part):
+    # All copies of a part as matrices.
+    base = Matrix.Translation(part.get('at', (0, 0, 0))) @ Euler([radians(v) for v in part.get('turn', (0, 0, 0))]).to_matrix().to_4x4()
+    found = [base]
+    if 'row' in part:
+        found = [Matrix.Translation(Vector(part['row']['step']) * i) @ m for m in found for i in range(part['row']['count'])]
+    if 'ring' in part:
+        count = part['ring']
+        found = [Matrix.Rotation(2 * pi * i / count, 4, 'Z') @ m for m in found for i in range(count)]
+    for axis in part.get('mirror', ''):
+        flip = Matrix.Diagonal([-1 if name == axis else 1 for name in 'xyz'] + [1])
+        found += [flip @ m for m in found]
+    return found
+
+
+def linear(text):
+    parts = [int(text[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in parts] + [1]
+
+
+materials = {}
+for name, look in spec['materials'].items():
+    mat = materials[name] = bpy.data.materials.new(name)
+    mat.use_nodes = mat.use_backface_culling = True    # solid parts: engines need not draw the inside
+    shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    shader.inputs['Base Color'].default_value = mat.diffuse_color = linear(look.get('color', '#b0b0b0'))
+    shader.inputs['Metallic'].default_value = look.get('metal', 0)
+    shader.inputs['Roughness'].default_value = look.get('rough', .5)
+    if look.get('glow'):
+        shader.inputs['Emission Color'].default_value = linear(look.get('color', '#b0b0b0'))
+        shader.inputs['Emission Strength'].default_value = look['glow']
+    if look.get('alpha', 1) < 1:
+        shader.inputs['Alpha'].default_value, mat.surface_render_method = look['alpha'], 'BLENDED'
+    if 'image' in look:
+        node = mat.node_tree.nodes.new('ShaderNodeTexImage')
+        node.image = bpy.data.images.load(os.path.join(os.path.dirname(spec_file), look['image']))
+        mat.node_tree.links.new(node.outputs['Color'], shader.inputs['Base Color'])
+
+root = bpy.data.objects.new(spec['name'], None)
+scene.collection.objects.link(root)
+objects, facts, shells = [], [], []
+for part in spec['parts']:
+    mesh, look = build(part), spec['materials'][part['material']]
+    if 'image' in look:
+        width, height = next(n.image for n in materials[part['material']].node_tree.nodes if n.type == 'TEX_IMAGE').size
+        scale = 1 / look.get('size', 1)
+        for corner in mesh.uv_layers[0].data:
+            corner.uv = corner.uv[0] * scale, corner.uv[1] * scale * width / max(1, height)
+    mesh.materials.append(materials[part['material']])
+    mesh.name = part['name']
+    mirrored = None
+    spots = places(part)
+    for i, matrix in enumerate(spots):
+        data = mesh
+        if matrix.determinant() < 0:    # a mirrored object would arrive with a negative scale
+            if mirrored is None:
+                mirrored = mesh.copy()
+                mirrored.transform(Matrix.Diagonal((-1, 1, 1, 1)))
+                mirrored.flip_normals()
+                mirrored.update()
+            data, matrix = mirrored, matrix @ Matrix.Diagonal((-1, 1, 1, 1))
+        obj = bpy.data.objects.new(part['name'] + (str(i + 1) if len(spots) > 1 else ''), data)
+        obj.parent, obj.matrix_world = root, matrix
+        scene.collection.objects.link(obj)
+        objects.append(obj)
+bpy.context.view_layer.update()
+
+
+def triangles(obj):
+    obj.data.calc_loop_triangles()
+    co = np.array([(obj.matrix_world @ v.co)[:] for v in obj.data.vertices])
+    return co, np.array([t.vertices[:] for t in obj.data.loop_triangles])
+
+
+solids = [triangles(o) for o in objects]
+low, high = np.min([c.min(0) for c, _ in solids], axis=0), np.max([c.max(0) for c, _ in solids], axis=0)
+size = float((high - low).max())
+gap = max(size * 2e-4, 1e-5)
+for obj in objects:
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    open_edges = sum(len(e.link_faces) != 2 for e in bm.edges)
+    bm.free()
+    facts.append(dict(part=obj.name, open=open_edges))
+
+# Two surfaces in one plane that look the same way flicker. Compare triangles of different parts plane by plane.
+planes = {}
+for i, (co, tri) in enumerate(solids):
+    a, b, c = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]
+    normal = np.cross(b - a, c - a)
+    area = np.linalg.norm(normal, axis=1)
+    good = area > 1e-12
+    normal = normal[good] / area[good, None]
+    for corners, n in zip(np.stack([a, b, c], 1)[good], normal):
+        d = float(corners.mean(0) @ n)
+        if n[2] < -.9999 and abs(low[2]) < gap and abs(d) < gap:
+            continue    # the underside that stands on the floor
+        planes.setdefault((*np.round(n * 200).astype(int), round(d / gap)), []).append((i, corners, n, d))
+
+
+def shared(p, q, n):
+    # Area of the overlap of two triangles in one plane, by clipping.
+    u = Vector(n).orthogonal().normalized()
+    v = Vector(n).cross(u)
+    axes = np.array([u[:], v[:]])
+    poly, clip = [tuple(x) for x in p @ axes.T], q @ axes.T
+    for k in range(3):
+        (ax, ay), (bx, by) = clip[k], clip[(k + 1) % 3]
+        def inside(z):
+            return (bx - ax) * (z[1] - ay) - (by - ay) * (z[0] - ax)
+        kept = []
+        for s, e in zip(poly, poly[1:] + poly[:1]):
+            fs, fe = inside(s), inside(e)
+            if fs >= 0:
+                kept.append(s)
+            if fs * fe < 0:
+                t = fs / (fs - fe)
+                kept.append((s[0] + t * (e[0] - s[0]), s[1] + t * (e[1] - s[1])))
+        poly = kept
+        if len(poly) < 3:
+            return 0
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))) / 2
+
+
+flicker = {}
+for key, first in planes.items():
+    near = [row for step in (0, 1) for row in planes.get((*key[:3], key[3] + step), ())] if len(planes) < 200000 else first
+    for x, one in enumerate(first):
+        for two in near[x + 1:]:
+            if one[0] == two[0] or abs(one[3] - two[3]) > gap or one[2] @ two[2] < .9999:
+                continue
+            if (one[1].min(0) > two[1].max(0) + gap).any() or (two[1].min(0) > one[1].max(0) + gap).any():
+                continue
+            area = shared(one[1], two[1], one[2])
+            if area > (size * 1e-3) ** 2:
+                pair = tuple(sorted((one[0], two[0])))
+                old = flicker.get(pair, (0, None))
+                flicker[pair] = (old[0] + area, ((one[1].mean(0) + two[1].mean(0)) / 2).tolist())
+flicker = [dict(parts=[objects[i].name for i in pair], area=area, near=near, plain=len({objects[i].data.materials[0].name for i in pair}) == 1 and 'image' not in spec['materials'][objects[pair[0]].data.materials[0].name]) for pair, (area, near) in sorted(flicker.items(), key=lambda item: -item[1][0])]
+
+# Parts that touch or cross belong together. Anything else hangs in the air.
+trees = [BVHTree.FromPolygons([Vector(p) for p in co], tri.tolist()) for co, tri in solids]
+group = list(range(len(objects)))
+
+
+def leader(i):
+    while group[i] != i:
+        i = group[i]
+    return i
+
+
+reach = max(size * .002, 2e-4)
+for i, (a, _) in enumerate(solids):
+    for j in range(i + 1, len(solids)):
+        b = solids[j][0]
+        if leader(i) == leader(j) or (a.min(0) > b.max(0) + reach).any() or (b.min(0) > a.max(0) + reach).any():
+            continue
+        if trees[i].overlap(trees[j]) or any(trees[j].find_nearest(Vector(p), reach)[0] for p in a) or any(trees[i].find_nearest(Vector(p), reach)[0] for p in b):
+            group[leader(j)] = leader(i)
+teams = {}
+for i, obj in enumerate(objects):
+    teams.setdefault(leader(i), []).append(obj.name)
+teams = sorted(teams.values(), key=len, reverse=True)
+
+if model:
+    if spec.get('join'):
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in objects:
+            obj.data = obj.data.copy()
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = objects[0]
+        bpy.ops.object.join()
+        objects = [bpy.context.view_layer.objects.active]
+        objects[0].name = objects[0].data.name = spec['name'] + 'Mesh'
+    if model.endswith('.blend'):
+        for image in bpy.data.images:
+            if image.source == 'FILE':
+                image.pack()
+        bpy.ops.wm.save_as_mainfile(filepath=model, copy=True)
+    elif model.endswith('.fbx'):
+        bpy.ops.export_scene.fbx(filepath=model, apply_scale_options='FBX_SCALE_UNITS', add_leaf_bones=False, bake_anim=False, path_mode='COPY', embed_textures=True)
+    else:
+        bpy.ops.export_scene.gltf(filepath=model, export_format='GLB')
+
+if sheet:
+    middle, reach = Vector((low + high) / 2), float(np.linalg.norm(high - low)) / 2
+    ground = bpy.data.objects.new('ground', bpy.data.meshes.new('ground'))
+    far = reach * 40
+    ground.data.from_pydata([(x * far, y * far, float(low[2]) - reach * .001) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
+    grey = bpy.data.materials.new('ground')
+    grey.use_nodes = True
+    next(n for n in grey.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.32, .32, .33, 1)
+    ground.data.materials.append(grey)
+    scene.collection.objects.link(ground)
+    scene.world = bpy.data.worlds.new('sky')
+    scene.world.use_nodes = True
+    next(n for n in scene.world.node_tree.nodes if n.type == 'BACKGROUND').inputs['Color'].default_value = (.5, .55, .62, 1)
+    for energy, angle, way in ((3, .15, (-.55, -.65, .9)), (.8, 1, (.9, -.3, .5))):
+        sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
+        sun.data.energy, sun.data.angle = energy, angle
+        sun.rotation_euler = Vector(way).to_track_quat('Z', 'Y').to_euler()
+        scene.collection.objects.link(sun)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device, scene.cycles.samples, scene.cycles.use_denoising = 'CPU', 48, False
+    looks = [item.identifier for item in scene.view_settings.bl_rna.properties['view_transform'].enum_items]
+    scene.view_settings.view_transform = next((v for v in ('Khronos PBR Neutral', 'Standard') if v in looks), scene.view_settings.view_transform)
+    scene.render.image_settings.file_format = 'PNG'
+    eye = scene.camera = bpy.data.objects.new('eye', bpy.data.cameras.new('eye'))
+    scene.collection.objects.link(eye)
+    eye.data.clip_end = far * 4
+    pages = []
+    for way, pixels in (((-.62, -1, .55), 720), ((0, -1, .06), 240), ((-1, 0, .06), 240), ((0, -.001, 1), 240)):
+        way = Vector(way).normalized()
+        turn = way.to_track_quat('Z', 'Y')
+        # Fit the corners of the box into the picture.
+        corners = [turn.inverted() @ (Vector((x, y, z)) - middle) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+        slope = tan(eye.data.angle / 2) * .88
+        eye.location = middle + way * max(c.z + max(abs(c.x), abs(c.y)) / slope for c in corners)
+        eye.rotation_euler = turn.to_euler()
+        eye.data.clip_start = reach * .01
+        scene.render.resolution_x = scene.render.resolution_y = pixels
+        scene.render.filepath = '%s.%d.png' % (sheet, len(pages))
+        bpy.ops.render.render(write_still=True)
+        shot = bpy.data.images.load(scene.render.filepath)
+        shot.colorspace_settings.name = 'Non-Color'
+        data = np.empty(pixels * pixels * 4, np.float32)
+        shot.pixels.foreach_get(data)
+        pages.append(data.reshape(pixels, pixels, 4))
+        os.remove(bpy.path.abspath(scene.render.filepath))
+    page = np.concatenate([pages[0], np.concatenate(pages[:0:-1])], axis=1)
+    out = bpy.data.images.new('sheet', page.shape[1], page.shape[0])
+    out.colorspace_settings.name = 'Non-Color'
+    out.pixels.foreach_set(page.ravel())
+    out.filepath_raw, out.file_format = sheet, 'PNG'
+    out.save()
+print('WORKSHOP_MAKE ' + json.dumps(dict(size=(high - low).tolist(), lowest=float(low[2]), parts=facts, triangles=sum(len(t) for _, t in solids),
+      flicker=flicker, teams=teams, materials=len(materials))))
+'''
+NUMBER, POINT2, POINT3, POSITIVE, FLAG, WHOLE = 'a number', '[x, y]', '[x, y, z]', 'a number above 0', 'true or false', 'a whole number from 2 to 200'
+MAKE_COMMON = dict(name='text', shape='text', material='text', at=POINT3, turn=POINT3, ring=WHOLE, row='{"count": 5, "step": [x, y, z]}', mirror='"x", "y" or "xy"')
+MAKE_SHAPES = {  # needed, then optional
+    'box': (dict(size='three numbers above 0'), dict(bevel=POSITIVE)),
+    'cylinder': (dict(radius=POSITIVE, height=POSITIVE), dict(top='a number, 0 for a cone', bevel=POSITIVE, sides=WHOLE)),
+    'ball': (dict(size='three numbers above 0'), dict(sides=WHOLE)),
+    'lathe': (dict(profile='at least 2 points [radius, height]'), dict(smooth=FLAG, bevel=POSITIVE, sides=WHOLE)),
+    'plate': (dict(outline='at least 3 points [x, y]', height=POSITIVE), dict(holes='a list of outlines', bevel=POSITIVE)),
+    'pipe': (dict(points='at least 2 points [x, y, z]', radius=POSITIVE), dict(end=POSITIVE, closed=FLAG, smooth=FLAG, bevel=POSITIVE, sides=WHOLE)),
+}
+MAKE_LOOK = dict(color='"#rrggbb"', metal='0 to 1', rough='0 to 1', alpha='0 to 1', glow='0 or more', image='a file beside the description', size=POSITIVE)
+
+
+def make_spec(file):
+    """The checked description of a prop. A wrong key is named here, before Blender starts."""
+    spec = _strict_json(file.read_text(encoding='utf-8-sig'))
+
+    def number(value, low=-1e4, high=1e4):
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high
+
+    def points(value, size, least):
+        return isinstance(value, list) and least <= len(value) <= 2000 and all(isinstance(p, list) and len(p) == size and all(map(number, p)) for p in value)
+
+    tests = {NUMBER: number, POSITIVE: lambda v: number(v, 1e-6), FLAG: lambda v: isinstance(v, bool), POINT3: lambda v: points([v], 3, 1),
+             WHOLE: lambda v: isinstance(v, int) and number(v, 2, 200), 'text': lambda v: isinstance(v, str) and 0 < len(v.strip()) <= 60 and v.isprintable(),
+             'three numbers above 0': lambda v: points([v], 3, 1) and min(v) > 1e-6, 'a number, 0 for a cone': lambda v: number(v, 0),
+             'at least 2 points [radius, height]': lambda v: points(v, 2, 2) and all(p[0] >= 0 for p in v),
+             'at least 3 points [x, y]': lambda v: points(v, 2, 3), 'at least 2 points [x, y, z]': lambda v: points(v, 3, 2),
+             'a list of outlines': lambda v: isinstance(v, list) and all(points(line, 2, 3) for line in v), '"x", "y" or "xy"': lambda v: v in ('x', 'y', 'xy'),
+             '{"count": 5, "step": [x, y, z]}': lambda v: isinstance(v, dict) and set(v) == {'count', 'step'} and tests[WHOLE](v['count']) and points([v['step']], 3, 1),
+             '"#rrggbb"': lambda v: isinstance(v, str) and re.fullmatch('#[0-9a-fA-F]{6}', v), '0 to 1': lambda v: number(v, 0, 1), '0 or more': lambda v: number(v, 0),
+             'a file beside the description': lambda v: isinstance(v, str) and (file.parent / v).is_file()}
+
+    def check(where, row, needed, allowed):
+        if not isinstance(row, dict):
+            raise ValueError(f'{where}: expected an object with {", ".join(needed or allowed)}')
+        for key in needed:
+            if key not in row:
+                raise ValueError(f'{where}: "{key}" is missing ({needed[key]})')
+        for key, value in row.items():
+            wanted = needed.get(key) or allowed.get(key)
+            if not wanted:
+                raise ValueError(f'{where}: unknown key "{key}". Possible: {", ".join((*needed, *allowed))}')
+            if not tests[wanted](value):
+                raise ValueError(f'{where}: "{key}" has to be {wanted}')
+
+    if not isinstance(spec, dict) or set(spec) - {'name', 'materials', 'parts', 'join'} or not {'name', 'materials', 'parts'} <= set(spec):
+        raise ValueError('Expected {"name": ..., "materials": {...}, "parts": [...]} and, if wanted, "join": true')
+    if not tests['text'](spec['name']) or not isinstance(spec.get('join', False), bool) or not isinstance(spec['materials'], dict) or not isinstance(spec['parts'], list):
+        raise ValueError('"name" is text, "materials" an object, "parts" a list, "join" true or false')
+    for name, look in spec['materials'].items():
+        check(f'material {name}', look, {}, MAKE_LOOK)
+    total, names = 0, set()
+    for at, part in enumerate(spec['parts'], 1):
+        where = f"part {at}" + (f" ({part['name']})" if isinstance(part, dict) and isinstance(part.get('name'), str) else '')
+        shape = part.get('shape') if isinstance(part, dict) else None
+        if not isinstance(shape, str) or shape not in MAKE_SHAPES:
+            raise ValueError(f'{where}: "shape" has to be one of {", ".join(MAKE_SHAPES)}')
+        needed, allowed = MAKE_SHAPES[shape]
+        common = dict(MAKE_COMMON)
+        check(where, part, dict({key: common.pop(key) for key in ('name', 'shape', 'material')}, **needed), dict(allowed, **common))
+        if part['material'] not in spec['materials']:
+            raise ValueError(f"{where}: no material \"{part['material']}\". Described: {', '.join(spec['materials']) or 'none'}")
+        if part['name'] in names:
+            raise ValueError(f'{where}: the name is used twice')
+        if shape == 'lathe' and max(p[0] for p in part['profile']) <= 1e-6:
+            raise ValueError(f'{where}: the whole profile lies on the axis')
+        names.add(part['name'])
+        total += part.get('ring', 1) * part.get('row', {}).get('count', 1) * 2 ** len(part.get('mirror', ''))
+    if not 0 < total <= 500:
+        raise ValueError(f'Expected 1 to 500 parts, copies included; this is {total}')
+    return spec
+
+
+def make_report(args):
+    exe, file = find_blender(args.exe), args.file.resolve(strict=True)
+    if not args.sheet and not args.out:
+        raise ValueError('Name at least one result: --sheet look.png or --out model.glb')
+    make_spec(file)
+    wanted = {}
+    for key, endings in (('sheet', ('.png',)), ('out', ('.glb', '.fbx', '.blend'))):
+        path = getattr(args, key)
+        wanted[key] = path and path.parent.resolve(strict=True) / path.name
+        if path and path.suffix.lower() not in endings:
+            raise ValueError(f"--{key} has to end in {' or '.join(endings)}")
+        if path and wanted[key].exists() and not args.replace:
+            raise ValueError(f'{path.name} exists. Add --replace to overwrite it.')
+    for path in filter(None, wanted.values()):
+        path.unlink(missing_ok=True)    # an old file must not pass for the new result
+    report = _probe(exe, 'WORKSHOP_MAKE ', ['--python-expr', MAKE_PROBE, '--', str(file), *(str(wanted[key] or '') for key in ('sheet', 'out'))])
+    for path in filter(None, wanted.values()):
+        if not path.is_file():
+            raise ValueError(f'Blender did not write {path.name}')
+    size, notes = report['size'], []
+    seen = [row for row in report['flicker'] if not row['plain']]
+    same = len(report['flicker']) - len(seen)
+    for row in seen[:6]:
+        a, b = row['parts']
+        notes.append(f"CHECK flicker: {a} and {b} show {row['area'] * 1e4:.3g} cm2 in one plane near ({', '.join(f'{v + 0.:.3g}' for v in row['near'])}); move one by 1 mm or more")
+    if len(seen) > 6:
+        notes.append(f'CHECK flicker: {len(seen) - 6} more pairs')
+    if same:
+        a, b = next(row['parts'] for row in report['flicker'] if row['plain'])
+        notes.append(f'NOTE {same} pairs share a plane and one plain color, such as {a} and {b}: invisible until the material gets an image')
+    for team in report['teams'][1:7]:
+        notes.append(f"CHECK loose: {', '.join(team[:4])}{' ...' if len(team) > 4 else ''} touches nothing")
+    for row in report['parts']:
+        if row['open']:
+            notes.append(f"CHECK open: {row['part']} has {row['open']} open edges; end the profile at radius 0 or lead it back inside to its first point")
+    if abs(report['lowest']) > max(size) * .002:
+        notes.append(f"NOTE the lowest point is at {report['lowest']:.3g} m, not on the floor")
+    lines = [f"{len(report['parts'])} parts, {report['triangles']} triangles, {report['materials']} materials, {' x '.join(f'{v:.3g}' for v in size)} m", *notes,
+             *(f'Wrote {path}' for path in wanted.values() if path)]
+    return report, any(note.startswith('CHECK') for note in notes), lines
+
+
+# What the importers do with names, from the Godot documentation and an import into Godot 4.8.
+GODOT_NODES = {'noimp': 'is left out', 'colonly': 'turns into an invisible collision body', 'convcolonly': 'turns into an invisible collision body',
+               'col': 'gets a collision body', 'convcol': 'gets a collision body', 'occ': 'gets an occluder', 'occonly': 'turns into an invisible occluder',
+               'navmesh': 'turns into an invisible navigation mesh', 'vehicle': 'becomes a VehicleBody3D', 'wheel': 'becomes a VehicleWheel3D', 'rigid': 'becomes a RigidBody3D and falls'}
+GODOT_LOOKS = {'alpha': 'is drawn with transparency', 'vcol': 'is colored by vertex colors'}
+ROBLOX_BODY = {'DynamicHead': (4000, ('Head',)), 'Torso': (1750, ('UpperTorso', 'LowerTorso')),
+               **{side + limb: (1248, tuple(side + part for part in parts)) for side in ('Left', 'Right')
+                  for limb, parts in (('Arm', ('UpperArm', 'LowerArm', 'Hand')), ('Leg', ('UpperLeg', 'LowerLeg', 'Foot')))}}
+
+
+def godot_ending(name, endings):
+    """The import hint Godot reads from a name: -col, _col or $col at the end, trailing digits ignored, or $col anywhere."""
+    text = re.sub(r'[\d.\s]+$', '', name.lower())
+    for ending in sorted(endings, key=len, reverse=True):
+        if text.endswith(('-' + ending, '_' + ending)) or '$' + ending in text:
+            return ending
+    return None
+
+
+class Gltf:
+    """A .glb or .gltf without Blender."""
+    def __init__(self, file):
+        data = file.read_bytes()
+        self.folder, self.binary = file.parent, None
+        if data[:4] == b'glTF':
+            if len(data) < 20 or struct.unpack_from('<I', data, 4)[0] != 2:
+                raise ValueError('Expected glTF 2.0')
+            at, text = 12, None
+            while at + 8 <= len(data):
+                length, kind = struct.unpack_from('<I4s', data, at)
+                chunk = data[at + 8:at + 8 + length]
+                if kind == b'JSON':
+                    text = chunk
+                elif kind == b'BIN\0' and self.binary is None:
+                    self.binary = chunk
+                at += 8 + length
+            data = text or b''
+        self.json = _strict_json(data.decode('utf-8-sig'))
+        if not isinstance(self.json, dict) or 'asset' not in self.json:
+            raise ValueError('This is no glTF file')
+        self.buffers = {}
+
+    def rows(self, name):
+        return self.json.get(name, [])
+
+    def view(self, index):
+        view = self.rows('bufferViews')[index]
+        if {'KHR_meshopt_compression', 'EXT_meshopt_compression'} & set(view.get('extensions', {})):
+            raise ValueError('The file is compressed (meshopt). Check the uncompressed export.')
+        number = view['buffer']
+        if number not in self.buffers:
+            uri = self.rows('buffers')[number].get('uri')
+            self.buffers[number] = self.binary or b'' if uri is None else self.file(uri)
+        start = view.get('byteOffset', 0)
+        return self.buffers[number][start:start + view['byteLength']], view.get('byteStride')
+
+    def file(self, uri):
+        if uri.startswith('data:'):
+            return base64.b64decode(uri.partition(',')[2])
+        return (self.folder / unquote(uri)).read_bytes()
+
+    def values(self, index):
+        row = self.rows('accessors')[index]
+        letter = {5120: 'b', 5121: 'B', 5122: 'h', 5123: 'H', 5125: 'I', 5126: 'f'}[row['componentType']]
+        shape = struct.Struct('<' + letter * {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[row['type']])
+        if 'bufferView' not in row or 'sparse' in row:
+            raise ValueError('The file is compressed (Draco) or has sparse data. Check the uncompressed export.')
+        data, stride = self.view(row['bufferView'])
+        start = row.get('byteOffset', 0)
+        scale = {'B': 255, 'H': 65535}.get(letter, 1) if row.get('normalized') else 1
+        return [tuple(v / scale for v in found) if scale != 1 else found for found in (shape.unpack_from(data, start + i * (stride or shape.size)) for i in range(row['count']))]
+
+    def image_size(self, row):
+        data = self.view(row['bufferView'])[0] if 'bufferView' in row else self.file(row['uri'])
+        if data[:8] == b'\x89PNG\r\n\x1a\n':
+            return struct.unpack_from('>II', data, 16)
+        at = 2
+        while data[:2] == b'\xff\xd8' and at + 9 < len(data) and data[at] == 255:
+            if 0xC0 <= data[at + 1] <= 0xCF and data[at + 1] not in (0xC4, 0xC8, 0xCC):
+                return struct.unpack_from('>HH', data, at + 5)[::-1]
+            at += 2 + struct.unpack_from('>H', data, at + 2)[0]
+        return None
+
+
+def godot_notes(gltf):
+    notes = []
+
+    def named(kind, rows, endings):
+        for row in rows:
+            name = row.get('name', '')
+            ending = godot_ending(name, endings)
+            if ending:
+                meant = re.search('-' + ending + r'[\d.\s]*$', name.lower())    # with a hyphen somebody wrote it for Godot
+                notes.append(f"{'NOTE' if meant else 'CHECK'} {kind} {name}: {endings[ending]} because of \"{ending}\"")
+    joints = {i for skin in gltf.rows('skins') for i in skin['joints']}
+    nodes = [node for i, node in enumerate(gltf.rows('nodes')) if i not in joints]
+    named('object', [node for node in nodes if 'mesh' in node], GODOT_NODES)
+    named('empty', [node for node in nodes if 'mesh' not in node], {key: GODOT_NODES[key] for key in ('noimp', 'vehicle', 'wheel')})
+    objects = {node['mesh'] for node in nodes if 'mesh' in node and not godot_ending(node.get('name', ''), GODOT_NODES)}
+    named('mesh data', [mesh for i, mesh in enumerate(gltf.rows('meshes')) if i in objects], {key: GODOT_NODES[key] for key in ('col', 'convcol', 'occ')})
+    named('material', gltf.rows('materials'), GODOT_LOOKS)
+    clips = [clip.get('name', '') for clip in gltf.rows('animations')]
+    loops = [name for name in clips if re.match('loop|cycle', name.lower()) or re.search(r'(loop|cycle)$', re.sub(r'[\d.\s]+$', '', name.lower()))]
+    if clips:
+        notes.append(f"NOTE clips that repeat: {', '.join(loops) or 'none'}; that play once: {', '.join(n for n in clips if n not in loops) or 'none'}. "
+                     'A name that begins or ends with loop or cycle repeats')
+    return notes
+
+
+def roblox_notes(gltf, kind):
+    notes, meshes, nodes = [], {}, gltf.rows('nodes')
+    for node in nodes:
+        if 'mesh' in node:
+            meshes[node.get('name', f"mesh {node['mesh']}")] = node
+    cages = {name for name in meshes if name.endswith(('_InnerCage', '_OuterCage'))}
+    counts = {}
+    for name, node in meshes.items():
+        parts = gltf.rows('meshes')[node['mesh']]['primitives']
+        if any(part.get('mode', 4) != 4 for part in parts):
+            notes.append(f'CHECK {name}: lines, points or strips instead of triangles')
+        counts[name] = sum(gltf.rows('accessors')[part.get('indices', part['attributes']['POSITION'])]['count'] // 3 for part in parts)
+        if name in cages:
+            continue
+        if counts[name] > 20000:
+            notes.append(f'CHECK {name}: {counts[name]} triangles, a mesh may have 20000')
+        if len({part.get('material') for part in parts}) > 1:
+            notes.append(f'CHECK {name}: {len(parts)} materials, a mesh may have one')
+        if 'skin' in node:
+            joints = gltf.rows('skins')[node['skin']]['joints']
+            children = {child for joint in joints for child in nodes[joint].get('children', [])}
+            roots = {at for at, joint in enumerate(joints) if joint not in children and nodes[joint].get('name', '').lower().startswith(('root', 'humanoidroot'))}
+            most = held = 0
+            for part in parts:
+                sets = [(gltf.values(part['attributes'][f'JOINTS_{i}']), gltf.values(part['attributes'][f'WEIGHTS_{i}']))
+                        for i in range(8) if f'JOINTS_{i}' in part['attributes']]
+                for row in zip(*(zip(a, b) for a, b in sets)):
+                    used = [joint for joint_row, weights in row for joint, weight in zip(joint_row, weights) if weight > 1e-4]
+                    most, held = max(most, len(used)), held + bool(roots & set(used))
+            if most > 4:
+                notes.append(f'CHECK {name}: up to {most} bones per vertex, 4 are allowed')
+            if held:
+                notes.append(f'CHECK {name}: {held} vertices follow the root bone, which must move none')
+    for skin in gltf.rows('skins'):
+        scaled = [nodes[j].get('name', str(j)) for j in skin['joints'] if any(abs(v - 1) > 1e-3 for v in nodes[j].get('scale', (1, 1, 1)))]
+        if scaled:
+            notes.append(f"CHECK bones with a scale other than 1: {', '.join(scaled[:5])}")
+    if len(gltf.rows('animations')) > 1:
+        notes.append(f"CHECK {len(gltf.rows('animations'))} clips: a file may carry one, export the others separately")
+    biggest = 4096 if kind == 'mesh' else 2048
+    for at, image in enumerate(gltf.rows('images')):
+        size = gltf.image_size(image)
+        if size and max(size) > biggest:
+            notes.append(f"CHECK image {image.get('name', at)}: {size[0]} x {size[1]}, at most {biggest}{' in the Marketplace' if biggest == 2048 else ''}")
+    solid = [name for name in meshes if name not in cages]
+    if kind in ('rigid', 'layered'):
+        if len(solid) != 1:
+            notes.append(f'CHECK an accessory is one mesh, this file has {len(solid)}')
+        for name in solid:
+            if counts[name] > 4000:
+                notes.append(f'CHECK {name}: {counts[name]} triangles, an accessory may have 4000')
+            lack = [name + cage for cage in ('_InnerCage', '_OuterCage') if name + cage not in cages]
+            if kind == 'layered' and lack:
+                notes.append(f"CHECK missing: {', '.join(lack)}")
+    if kind == 'body':
+        wanted = [part for _, parts in ROBLOX_BODY.values() for part in parts]
+        lack = [part + '_Geo' for part in wanted if part + '_Geo' not in meshes]
+        if lack:
+            notes.append(f"CHECK missing meshes: {', '.join(lack)}")
+        lack = [part + '_OuterCage' for part in wanted if not {part + '_OuterCage', part + '_Geo_OuterCage'} & cages]
+        if lack:
+            notes.append(f"CHECK missing outer cages: {', '.join(lack)}")
+        for asset, (limit, parts) in ROBLOX_BODY.items():
+            total = sum(counts.get(part + '_Geo', 0) for part in parts)
+            if total > limit:
+                notes.append(f"CHECK {asset}: {total} triangles in {' + '.join(parts)}, together {limit} are allowed")
+    return notes
+
+
+def engine_report(args):
+    file = args.file.resolve(strict=True)
+    if file.suffix.lower() not in ('.glb', '.gltf'):
+        raise ValueError('Expected a .glb or .gltf file. For Roblox export one beside the .fbx to check it.')
+    try:
+        gltf = Gltf(file)
+        notes = godot_notes(gltf) if args.target == 'godot' else roblox_notes(gltf, args.kind)
+    except (KeyError, IndexError, TypeError, struct.error, UnicodeDecodeError) as exc:
+        raise ValueError(f'Damaged glTF file: {type(exc).__name__} {exc}') from None
+    failed = any(note.startswith('CHECK') for note in notes)
+    count = len(gltf.rows('meshes'))
+    lines = [f"{file.name} for {args.target}: {count} mesh{'es' * (count != 1)}, {len(gltf.rows('materials'))} materials, {len(gltf.rows('animations'))} clips", *notes]
+    lines.append({'godot': 'Rename in Blender, or switch off nodes/use_name_suffixes in the import settings.' if failed else 'No name triggers an import rule by accident.',
+                  'roblox': 'From the published limits, not an import. Holes and inner faces: intake.'}[args.target])
+    return dict(target=args.target, notes=notes), failed, lines
+
+
 def keys_report(args):
     names = ARKIT_KEYS if args.arkit else args.key
     if len(names) != len(set(names)) or not all(n.strip() for n in names):
@@ -2676,7 +3435,17 @@ def main():
     feet.add_argument('--range', nargs=2, type=int, metavar=('START', 'END'), help='frames (default: the whole clip)')
     feet.add_argument('--floor', type=float, default=0, help='height of the floor in scene units (default: 0)')
     feet.add_argument('--rig', help='armature, if several fit')
-    for probe in (strain, cuts, grid, intake, layers, feet):
+    make = actions.add_parser('make', help='build a prop from a short JSON description, look at it and check it')
+    make.add_argument('file', type=Path, help='the description, see section part-kit')
+    make.add_argument('--sheet', type=Path, help='write a .png with four views')
+    make.add_argument('--out', type=Path, help='write the model: .glb, .fbx or .blend')
+    make.add_argument('--replace', action='store_true', help='overwrite these two files')
+    engine = actions.add_parser('engine', help='check a .glb against the import rules of Godot or the limits of Roblox, without Blender')
+    engine.add_argument('target', choices=('godot', 'roblox'))
+    engine.add_argument('file', type=Path, help='.glb or .gltf')
+    engine.add_argument('--kind', choices=('mesh', 'rigid', 'layered', 'body'), default='mesh', help='Roblox: plain mesh, rigid or layered accessory, or character body (default: mesh)')
+    engine.add_argument('--json', action='store_true', help='print every finding')
+    for probe in (strain, cuts, grid, intake, layers, feet, make):
         probe.add_argument('--exe', help='Blender executable')
         probe.add_argument('--json', action='store_true', help='print every measurement')
     caps = actions.add_parser("caps", help="probe what the installed Blender offers (engines, nodes, APIs); runs it read-only")
@@ -2749,10 +3518,10 @@ def main():
             print(readable([f"{report['object']}: {len(rows) - len(failures)}/{len(rows)} moving keys at {report['weights']}",
                             report['scope'], *failures]))
         raise SystemExit(int(bool(failures)))
-    elif args.command in ('strain', 'cuts', 'grid', 'intake', 'layers', 'feet'):
+    elif args.command in ('strain', 'cuts', 'grid', 'intake', 'layers', 'feet', 'make', 'engine'):
         try:
             report, failed, lines = dict(strain=strain_report, cuts=cuts_report, grid=grid_report,
-                                         intake=intake_report, layers=layers_report, feet=feet_report)[args.command](args)
+                                         intake=intake_report, layers=layers_report, feet=feet_report, make=make_report, engine=engine_report)[args.command](args)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
             parser.exit(2, f'{exc}\n')
         print(json.dumps(report, indent=2) if args.json else readable(lines))

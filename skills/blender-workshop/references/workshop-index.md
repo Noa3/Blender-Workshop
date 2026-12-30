@@ -30,6 +30,8 @@ Use the [offline commands and optional labs](portable-use.md) with your local to
 
 **Outside models and scans:** [Check before editing](modeling.md#mesh-intake) · [New topology, same look](modeling.md#mesh-rebuild) · [Jagged outline](modeling.md#jagged-outline) · [Part from two outlines](modeling.md#outline-loft) · [Image to 3D](modeling.md#ai-3d-models) · [Scan from photos](modeling.md#photo-scan) · [Painted light and dead channels](materials.md#generated-textures) · [Stray color](materials.md#stray-color) · [Shadow of removed clothes](materials.md#clothes-shadow) · [Real size of a tiling texture](materials.md#texture-real-size) · [Parts without weights](deformation.md#skipped-weights)
 
+**Props and engines:** [Prop from a list of parts](modeling.md#part-kit) · [Names in Godot](game-assets.md#godot-names) · [Limits of Roblox](game-assets.md#roblox-limits) · [Hair curves to cards](game-assets.md#curves-to-cards)
+
 **Rooms, places and backdrops:** [Furnish and walk](spaces.md#room-walk) · [Gaussian splats](spaces.md#splat-scene) · [Real terrain](spaces.md#real-terrain) · [Limits of a panorama](spaces.md#panorama-world) · [Stable random placement](spaces.md#stable-seeds)
 
 **Outdoor scenes and streets:** [Haze, low sun and size](lighting.md#outdoor-air) · [Wet ground](materials.md#wet-ground) · [Water with a bottom](materials.md#water-depth) · [Break a repeating texture](materials.md#tile-repeat) · [Rooms behind windows](materials.md#window-rooms) · [Tracks in snow](living-worlds.md#ground-tracks)

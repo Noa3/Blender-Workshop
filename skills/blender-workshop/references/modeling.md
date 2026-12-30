@@ -263,6 +263,37 @@ What remains unverified:
 
 When evaluating a failed test, name the **cheapest correction that changes that observation**. A doorway that disappears at thumbnail size calls for proportion, contrast or framing; higher samples only give a cleaner picture of the same problem.
 
+<a name="part-kit"></a>
+## Describe a prop in parts and let `make` build, show and check it
+
+**Action:** For hard things made of clear parts (furniture, tools, lamps, crates, stalls) write a short JSON file instead of a script. Run `python3 scripts/workshop.py make stool.json --sheet stool.png --out stool.glb`, open the picture (large: from the front left; small: front, left, top), change the file and repeat with `--replace`. `--out` also takes .fbx and .blend.
+
+```json
+{"name": "Stool",
+ "materials": {"wood": {"color": "#8a5a33", "rough": 0.6}, "iron": {"color": "#3a3b3d", "metal": 1, "rough": 0.5}},
+ "parts": [
+  {"name": "seat", "shape": "lathe", "material": "wood", "bevel": 0.006, "at": [0, 0, 0.43], "profile": [[0, 0], [0.16, 0], [0.17, 0.035], [0, 0.028]]},
+  {"name": "leg", "shape": "cylinder", "material": "wood", "radius": 0.014, "top": 0.019, "height": 0.445, "at": [0.15, 0, 0.002], "turn": [0, -8, 0], "ring": 3},
+  {"name": "hoop", "shape": "pipe", "material": "iron", "radius": 0.005, "closed": true, "points": [[0.127, 0, 0.16], [0.09, 0.09, 0.16], [0, 0.127, 0.16], [-0.09, 0.09, 0.16], [-0.127, 0, 0.16], [-0.09, -0.09, 0.16], [0, -0.127, 0.16], [0.09, -0.09, 0.16]]}]}
+```
+
+Metres, Z up, front to −Y. Every shape stands on its own z = 0.
+
+| Shape | Needs | May have |
+|---|---|---|
+| `box` | `size` [x, y, z] | `bevel` |
+| `cylinder` | `radius`, `height` | `top` (0 is a cone), `bevel`, `sides` |
+| `ball` | `size` [x, y, z] | `sides` |
+| `lathe` | `profile` of [radius, height] | `smooth`, `bevel`, `sides` |
+| `plate` | `outline` of [x, y], `height` | `holes`, `bevel` |
+| `pipe` | `points`, `radius` | `end` radius, `closed`, `smooth`: false for corners, `bevel` rounds them |
+
+Every part: `at`, `turn` (degrees about X, Y, Z), then copies: `row` {"count": 5, "step": [x, y, z]}, `ring` (number around the Z axis of the world), `mirror` "x", "y" or "xy". Materials: `color`, `metal`, `rough`, `alpha`, `glow`, `image` (a file beside the JSON) with `size`, its width in metres. V runs along the longest side of boxes and plates, and along a pipe. `"join": true` writes one mesh.
+
+**Pass:** No CHECK, and the picture shows the thing you meant from all four sides. The checks find surfaces of different parts in one plane (they flicker), parts that touch nothing and open edges. They do not judge the look.
+
+**If it fails:** A vessel is open → lead its profile back down inside to the axis or to its first point. A smooth profile bulges → add points before and after the bend. Looks like a toy → bevel each edge that catches light, vary the materials, add the joints, screws and straps a maker needs. Cloth, plants, animals and people → another way; this kit only stacks solid shapes.
+
 <a name="mesh-intake"></a>
 ## Check a scanned, generated or downloaded mesh before editing it
 

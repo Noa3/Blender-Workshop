@@ -169,6 +169,12 @@ Suggestions use BM25 over names, listed phrases and section text. A score floor 
 
 A list of suggestions costs 36–85 tokens (median 55, 100 replies). A lookup took 0.17 s with suggestions and 0.11 s with a listed phrase.
 
+## 3.9.0 — props from parts, checks for Godot and Roblox
+
+20 questions typed by the author into the lookup of 3.8 before the topics were written (`before_3_9`). 3.8 put a fitting topic first for 5, 3.9 does so for 19, with the phrases written afterwards: a regression guard, not a hit rate. "contact sheet render of my model" still finds reference sheets. No phrase listed on `main` before opens another topic.
+
+The new topics pushed two older answers from the first place, "metal looks grey environment map" and a German question about *Clip End*. Both topics got that wording and lead again.
+
 ## 3.8.0 — outdoor scenes and streets
 
 40 questions, two per card of the source, typed by the author into the lookup of 3.6 before the topics were written (`before_3_8`). 30 have an answer here. 3.6 put a fitting topic first for 6; 3.8 does so for 24, with the phrases written afterwards, so this is a regression guard and not a hit rate. "boden mit gras fuellen" still opens `floor-layouts`. Of 2,397 phrases listed on `main` before, 2,394 open the same topic. Three were moved on purpose: "interior mapping" from `parallax-game-delivery` to `window-rooms`, "texture tiles visibly" and "textur kachelt sichtbar" from `material-textures` to `tile-repeat`.

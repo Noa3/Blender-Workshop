@@ -928,6 +928,7 @@
     "route": "material", "style": ["realistic", "semi-real"], "diagnostic": true,
     "terms": ["metal looks like plastic", "metall sieht aus wie plastik", "metall wirkt wie plastik", "metall wirkt wie kunststoff", "plastic metal", "metall", "metallic"],
     "symptoms": ["metal plastic", "metall plastik", "metall kunststoff"],
+    "hints": ["metal looks grey", "metal looks gray", "metall wirkt grau", "metal looks black"],
     "related": ["metal-light-controls"]
   },
   "metal-light-controls": {
@@ -1623,7 +1624,7 @@
     "route": "render", "anchor": "outdoor-air", "diagnostic": true,
     "terms": ["aerial perspective", "atmospheric perspective", "luftperspektive", "height fog", "höhennebel", "distance fog", "distance haze", "fog in the world", "volume in the world", "world volume", "welt volumen", "nebel in der ferne", "ground fog", "bodennebel"],
     "symptoms": ["fog scene black", "nebel szene schwarz", "fog render black", "nebel bild schwarz", "sun gone fog", "sonne weg nebel", "fog stops eevee", "nebel endet eevee", "distant mountains fade", "ferne berge blasser", "landscape looks small", "landschaft wirkt klein"],
-    "hints": ["fog", "nebel", "haze", "dunst", "mist", "low sun", "tiefe sonne", "tiefstehende sonne", "long shadows", "lange schatten", "sunset light", "shadow length", "schattenlänge", "sense of scale", "giant looks small", "riese wirkt klein", "look gigantic", "looks gigantic", "gigantisch wirken", "riesig wirken", "map feels small", "mountains look close"],
+    "hints": ["fog", "nebel", "haze", "dunst", "mist", "low sun", "tiefe sonne", "tiefstehende sonne", "long shadows", "lange schatten", "sunset light", "shadow length", "schattenlänge", "sense of scale", "giant looks small", "riese wirkt klein", "look gigantic", "looks gigantic", "gigantisch wirken", "riesig wirken", "map feels small", "mountains look close", "clip end", "cut off in the distance", "ferne abgeschnitten"],
     "related": ["chapter-light-field-study", "chapter-render-choices", "real-terrain", "tile-repeat"]
   },
   "light-shafts": {
@@ -1667,5 +1668,33 @@
     "symptoms": ["feet sink snow", "füße sinken schnee", "snow deform feet", "schnee verformt füße", "snow remembers steps", "wheels leave tracks", "räder hinterlassen spuren"],
     "hints": ["snow", "schnee", "mud", "schlamm", "sinking into the ground", "einsinken im boden"],
     "related": ["human-hands-feet", "tile-repeat"]
+  },
+  "part-kit": {
+    "route": "model", "anchor": "part-kit",
+    "terms": ["part kit", "prop from parts", "prop from a description", "model from a description", "model from json", "modell aus beschreibung", "requisite aus beschreibung", "baukasten", "bausatz", "simple prop", "simple props", "einfache requisite", "einfaches modell", "low poly prop", "quick prop"],
+    "symptoms": ["build simple prop", "make simple prop", "einfaches modell bauen", "requisite schnell bauen", "build barrel few tokens", "model with few tokens", "modell wenig tokens", "surfaces flicker parts", "flächen flackern teile", "z-fighting parts", "parts float air", "teile schweben luft", "part touches nothing"],
+    "hints": ["z-fighting", "z fighting", "flickering faces", "flackernde flächen", "floating parts", "schwebende teile", "low token", "wenig tokens", "crate", "kiste", "barrel", "fass", "stool", "hocker", "lantern", "laterne", "market stall", "marktstand", "furniture", "möbel", "tool shape", "werkzeug modell"],
+    "related": ["build-spec", "chapter-made-objects", "mesh-intake"]
+  },
+  "godot-names": {
+    "route": "game", "anchor": "godot-names", "diagnostic": true,
+    "terms": ["godot name suffix", "godot suffix", "godot import hint", "godot import hints", "godot names", "godot namen", "colonly", "convcolonly", "noimp", "navmesh suffix", "godot col suffix"],
+    "symptoms": ["object invisible godot import", "object missing godot import", "objekt fehlt godot import", "objekt fehlt import godot", "objekt unsichtbar godot import", "disappears after godot import", "verschwindet godot import", "object falls godot import", "wheel wrong godot import", "unwanted collision godot", "kollision ungewollt godot", "loops by itself in godot", "does not loop godot", "wiederholt nicht godot"],
+    "hints": ["godot collision from blender", "godot kollision aus blender", "godot loop", "godot import settings", "naming for godot"],
+    "related": ["godot-export", "engine-matrix", "roblox-limits"]
+  },
+  "roblox-limits": {
+    "route": "game", "anchor": "roblox-limits", "diagnostic": true,
+    "terms": ["roblox", "roblox export", "roblox import", "roblox limits", "roblox limit", "roblox triangle limit", "roblox model", "roblox mesh", "roblox modell", "roblox prüfen", "roblox avatar", "roblox body", "roblox accessory", "roblox zubehör", "roblox fbx", "roblox studio", "r15 body", "r15 rig", "r15 parts", "r15 body parts", "layered clothing roblox", "roblox layered clothing", "roblox cage"],
+    "symptoms": ["roblox rejects mesh", "roblox lehnt ab", "roblox too many triangles", "roblox zu viele dreiecke", "roblox upload refused", "cage missing roblox"],
+    "hints": ["ugc", "marketplace item", "r15", "layered clothing", "layered accessory"],
+    "related": ["godot-names", "mesh-rebuild", "game-budget"]
+  },
+  "curves-to-cards": {
+    "route": "game", "anchor": "curves-to-cards", "diagnostic": true,
+    "terms": ["hair curves export", "hair curves to mesh", "hair curves to cards", "haarkurven exportieren", "haarkurven in mesh", "export hair curves", "haare exportieren"],
+    "symptoms": ["hair missing glb", "hair missing export", "hair curves missing", "haare fehlen glb", "haare fehlen export", "haare weg export", "hair empty node glb", "strands missing engine"],
+    "hints": ["export hair", "hair for games", "haare für spiele", "hair in godot", "haare in godot", "hair in unity", "particle hair export"],
+    "related": ["hair-cards", "avatar-hair", "character-game-export"]
   }
 }

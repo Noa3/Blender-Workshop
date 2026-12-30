@@ -69,10 +69,16 @@ jobs:
           cd skills/blender-workshop
           "$([ "$RUNNER_OS" = Windows ] && echo python || echo python3)" scripts/workshop.py find -- 'Umfang messen'
 
+      - name: Blender from the cache # the server answers 403 when it is asked too often
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/${{ matrix.file }}
+          key: ${{ matrix.sha256 }}
+
       - name: Download Blender
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/${{ matrix.file }}" "$RELEASE/${{ matrix.file }}"
           cd "$RUNNER_TEMP"
+          [ -f "${{ matrix.file }}" ] || curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "${{ matrix.file }}" "$RELEASE/${{ matrix.file }}"
           echo "${{ matrix.sha256 }}  ${{ matrix.file }}" > sum
           if command -v sha256sum; then sha256sum -c sum; else shasum -a 256 -c sum; fi
 

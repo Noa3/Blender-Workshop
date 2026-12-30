@@ -62,7 +62,7 @@ The skill works on Windows, macOS and Linux.
 | | Needed for | Notes |
 |---|---|---|
 | **Python 3.9 or newer** | the lookup and all commands below | No packages to install. |
-| **Blender** | `caps`, `keys`, `orbit`, `strain`, `cuts`, `grid`, `intake`, `layers`, `feet`, `fit --overlay` and the scripts to paste | Found on `PATH` or where the official installer puts it. Elsewhere, pass `--exe` with the path. |
+| **Blender** | `caps`, `keys`, `orbit`, `strain`, `cuts`, `grid`, `intake`, `layers`, `feet`, `make`, `fit --overlay` and the scripts to paste | Found on `PATH` or where the official installer puts it. Elsewhere, pass `--exe` with the path. |
 
 **Install Python if it is missing:**
 
@@ -146,6 +146,17 @@ python3 scripts/workshop.py section read-timing         # give the viewer one th
 `strain`, `cuts` and `feet` open a **trusted local scene** in a separate Blender process and never save it; `feet` also reads .glb, .gltf and .fbx. `grid` writes only the new PNG you name. All four need Blender with NumPy. They point at a frame to look at; they do not judge the look. New topics also cover the drawn turn angle, resizing a rig, expression switches, boiling lines, beats on markers, layered 2.5D, control passes for video models and interpolation. See [examples, measurements and sources](docs/shot-workflow.md). Scripts for switching between IK and FK without a jump and for limbs that spin between two keys are in `section ik-fk-switch` and `section rotation-flip`; [what was measured](docs/motion-workflow.md).
 
 If `find` has no exact match, it now lists up to three close topics instead of stopping. Open the fitting one with `section ID`.
+
+### Props from a short description
+
+```sh
+python3 scripts/workshop.py make stool.json --sheet stool.png --out stool.glb   # build it, look at it, check it
+python3 scripts/workshop.py engine godot stool.glb      # names that Godot would turn into something else
+python3 scripts/workshop.py engine roblox hat.glb --kind rigid   # published limits for triangles, bones, images and names
+python3 scripts/workshop.py section part-kit            # all shapes and keys, with a stool to copy
+```
+
+`make` builds furniture, tools, lamps or crates from a JSON list of parts, so the agent writes one or two kilobytes instead of a Blender script. It draws one picture with four views and names surfaces that will flicker, parts that hang in the air and open edges. It writes only the files you name. `engine` reads a .glb or .gltf without Blender. See [what was measured and what is left out](docs/props-and-engines.md).
 
 ### Generated, scanned and downloaded models
 

@@ -45,6 +45,93 @@ Start with a contract, not a triangle count. Record **purpose**, normal viewing 
 
 **Pass:** In the target runtime, capture both sides of the LOD change, then run an out-and-back sweep during a representative clip. Compare imported and overridden shaders at one fixed distance before testing the switch. Automatic simplification and swapping authored mesh variants are different controls; identify which is active before tuning thresholds. Measure primitives, draw calls and GPU frame time at the intended copy count. One camera capture proves readability, not a platform budget. For a missing mouth or lid start with the [line-width A/B](quick/outline-distance.md).
 
+<a name="godot-names"></a>
+## Check names before Godot turns an object into something else
+
+**Action:** Run `python3 scripts/workshop.py engine godot model.glb`. It needs no Blender. Godot reads hints from the end of a name, after `-` or `_`, in any case, and ignores digits behind it: `Front_Wheel`, `Window_Col.001`. With `$` the hint counts anywhere in the name. Rename in Blender (`WheelFront`), or switch off *nodes/use_name_suffixes* in the import settings.
+
+| Ending | An object with a mesh | An empty or a light |
+|---|---|---|
+| `col`, `convcol` | stays and gets a collision body | nothing |
+| `colonly`, `convcolonly` | turns into an invisible collision body | nothing |
+| `rigid` | becomes a rigid body and falls | nothing |
+| `vehicle`, `wheel` | goes under a vehicle body or wheel | the same |
+| `navmesh`, `occonly` | turns invisible: navigation, occluder | nothing |
+| `occ` | stays and gets an occluder | nothing |
+| `noimp` | is left out | is left out |
+
+The **mesh data** name counts too for `col`, `convcol` and `occ`: an object called `Wall` whose mesh is still called `Crate_col` gets a collision body. Materials: `alpha` makes them transparent, `vcol` uses vertex colors. An animation whose name begins or ends with `loop` or `cycle` repeats, so `Bicycle` does and `Walk_Loop_fast` does not.
+
+**Pass:** Every CHECK is gone. A NOTE is a hint written with a hyphen, as in the Godot manual, so probably on purpose. The animations listed as repeating are those that should.
+
+**If it fails:** An object is still missing → look at its material and scale in `godot-export`. Names are fine, but the collision is wrong → `-col` uses all triangles, `-convcol` one convex hull; build a simple shape with `-colonly` for anything that moves.
+
+<a name="roblox-limits"></a>
+## Check a model against the published limits of Roblox
+
+**Action:** Export a GLB beside the FBX and run `python3 scripts/workshop.py engine roblox model.glb --kind rigid`. It needs no Blender. Kinds: `mesh` (default), `rigid` and `layered` for accessories, `body` for a character.
+
+| | Triangles | Meshes | Images |
+|---|---|---|---|
+| `mesh` | 20,000 each | any | 4096 px |
+| `rigid` | 4,000 | one | 2048 px |
+| `layered` | 4,000 | one, with `NAME_InnerCage` and `NAME_OuterCage` | 2048 px |
+| `body` | head 4,000, torso 1,750, each arm and leg 1,248 | 15, each with an outer cage | 2048 px |
+
+2048 is the limit for the Marketplace. For all of them: one material per mesh, at most 4 bones per vertex, no weight on the root bone, bones at scale 1, one clip per file. The torso limit counts upper and lower torso together, a limb its three parts.
+
+The 15 parts end in `_Geo`: `Head`, `UpperTorso`, `LowerTorso`, and for `Left` and `Right` each `UpperArm`, `LowerArm`, `Hand`, `UpperLeg`, `LowerLeg`, `Foot`. The outer cage of `LeftHand_Geo` is `LeftHand_OuterCage`.
+
+FBX from Blender as Roblox describes it: *Path Mode* Copy with *Embed Textures*, *Apply Scalings* FBX Unit Scale, *Add Leaf Bones* off, *Bake Animation* only for a clip. `make --out model.fbx` writes with these settings; add `"join": true` and use one material.
+
+**Pass:** No CHECK. Then import into Studio: this compares numbers and names with the published pages, it is no upload test.
+
+**If it fails:** Too many triangles → `mesh-rebuild` or `lod`. More than 4 bones → *Limit Total* with 4, then *Normalize All*. Several materials → bake them into one image (`material-textures`). Holes, inner faces and flipped faces, which Roblox also refuses → `intake`. Limits change; compare the page named in the sources when an upload is refused.
+
+<a name="curves-to-cards"></a>
+## Turn hair curves into cards before they leave Blender
+
+**Action:** glTF knows no hair. A *Hair Curves* object arrives in the GLB as an empty, and the exporter does not warn. Run this with the groomed hair and the head it grows on, then export the new object instead:
+
+```python
+import bpy
+from mathutils.bvhtree import BVHTree
+
+def hair_cards(hair, head, width=.008, every=1, strips=4):
+    if hair.type != 'CURVES' or head.type != 'MESH': raise ValueError('expected hair curves and the head mesh')
+    graph = bpy.context.evaluated_depsgraph_get()
+    skin, world = BVHTree.FromObject(head, graph), hair.matrix_world
+    into, back = head.matrix_world.inverted(), head.matrix_world.to_3x3().inverted().transposed()
+    points, faces, uvs = [], [], []
+    for number, curve in enumerate(list(hair.evaluated_get(graph).data.curves)[::every]):
+        line, side, start, u, way = [world @ p.position for p in curve.points], None, len(points), number % strips / strips, [0]
+        for a, b in zip(line, line[1:]): way.append(way[-1] + (b - a).length)
+        if not way[-1]: continue
+        for i, p in enumerate(line):
+            along = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
+            flat = along.cross((back @ skin.find_nearest(into @ p)[1]).normalized())
+            if side is None or flat.length > .2: side = flat.normalized() * width / 2
+            points += [p - side, p + side]
+            if i:
+                k, low, high = start + 2 * i, way[i - 1] / way[-1], way[i] / way[-1]
+                faces.append((k - 2, k - 1, k + 1, k))
+                uvs += [(u, low), (u + 1 / strips, low), (u + 1 / strips, high), (u, high)]
+    mesh = bpy.data.meshes.new('HairCards')
+    mesh.from_pydata(points, [], faces)
+    for corner, uv in zip(mesh.uv_layers.new(name='UVMap').data, uvs): corner.uv = uv
+    mesh.shade_smooth()
+    hair.users_collection[0].objects.link(bpy.data.objects.new('HairCards', mesh))
+    print(len(faces) * 2, 'triangles')
+
+hair_cards(bpy.data.objects['Hair'], bpy.data.objects['Head'], every=8)
+```
+
+`every=8` keeps each eighth strand: a card is wider than a hair. The picture holds `strips` locks side by side, roots at the bottom, transparent between the hairs. For a clean cut-out put a *Math* node set to *Round* between its Alpha and the shader; the GLB then says `MASK`. Leave *Backface Culling* off and bind the cards to the head bone.
+
+**Pass:** The GLB lists a mesh for the hair. No scalp shows from the front, the side and above at the distance of the game; `hair-cards` says how to refine it.
+
+**If it fails:** Hair thins out with distance → draw the hairs thicker toward the tips or lower the threshold; Godot 4.8 shows it as *Alpha Scissor Threshold*, 0.5 after *Round*. Cards stand on edge → wrong head object. Bald spots → lower `every`, or paint the scalp in hair color. Particle hair → convert it to curves first.
+
 <a name="unity-export"></a>
 
 ### Inspect the import and material replacement in Unity

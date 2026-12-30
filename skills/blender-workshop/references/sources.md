@@ -566,3 +566,7 @@ Numbered references resolve to the documents, public recordings or course indice
 [614] https://www.proun-game.com/Oogst3D/CODING/InteriorMapping/InteriorMapping.pdf — Joost van Dongen — Interior Mapping, CGI 2008 (method only, own nodes); for `window-rooms`
 [615] https://docs.blender.org/manual/en/5.3/render/lights/world.html — Blender 5.3 Manual — World volume: sun and sky have no effect (CC-BY-SA-4.0, facts only); for `outdoor-air`
 [616] https://docs.blender.org/manual/en/5.3/physics/dynamic_paint/canvas.html — Blender 5.3 Manual — Dynamic Paint canvas: displace, negative factor, dissolve (CC-BY-SA-4.0, facts only); for `ground-tracks`
+[617] https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/node_type_customization.html — Godot documentation — name suffixes on import (CC-BY-3.0, facts only; compared with an import into Godot 4.8); for `godot-names`
+[618] https://create.roblox.com/docs/art/modeling/specifications — Roblox Creator documentation — meshes, bones, textures, FBX export (CC-BY-4.0, facts only); for `roblox-limits`
+[619] https://create.roblox.com/docs/avatar/character-bodies/specifications — Roblox Creator documentation — 15 body parts, triangle budgets, outer cages (CC-BY-4.0, facts only); for `roblox-limits`
+[620] https://create.roblox.com/docs/avatar/layered-accessories/specifications — Roblox Creator documentation — accessories: one mesh, 4,000 triangles, inner and outer cage (CC-BY-4.0, facts only); for `roblox-limits`
