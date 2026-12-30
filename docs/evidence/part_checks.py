@@ -85,6 +85,12 @@ def area(t):
     return sum((a[i] * b[(i + 1) % 3] - a[(i + 1) % 3] * b[i]) ** 2 for i in range(3)) ** .5 / 2
 
 
+def readable(name, mesh):
+    """Seen from outside no face shows its picture mirrored. V points down in glTF, so the area is negative."""
+    turned = [t for t in mesh['uv'] if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) > 1e-9]
+    expect(not turned, f"{len(turned)} of {len(mesh['uv'])} faces of {name} show the picture mirrored")
+
+
 def box(name='a', size=(1, 1, 1), at=(0, 0, 0), **more):
     return dict(name=name, shape='box', material='wood', size=list(size), at=list(at), **more)
 
@@ -103,8 +109,16 @@ def shapes():
            dict(name='loop', shape='pipe', material='wood', closed=True, radius=.01, points=[[.1 * cos(2 * pi * i / 16), .1 * sin(2 * pi * i / 16), .01] for i in range(16)]),
            dict(name='elbow', shape='pipe', material='wood', smooth=False, radius=.02, points=[[0, 0, .02], [.3, 0, .02], [.3, 0, .02], [.3, .2, .02]]),
            dict(name='square', shape='pipe', material='wood', smooth=False, closed=True, radius=.02, sides=4, points=[[0, 0, 0], [.4, 0, 0], [.4, 0, .3], [0, 0, .3], [0, 0, 0]])]
-    for i, part in enumerate(row):
-        part['at'] = [i, 0, 0]
+    down = [dict(name='top_down', shape='lathe', material='wood', profile=[[0, .5], [.2, .5], [.2, 0], [0, 0]])]
+    for i, part in enumerate(row + down):
+        part['at'] = [i + 1, 0, 0]
+    got = read(make([dict(part, mirror='x') for part in row + down], code=1)[0])
+    expect(len(got) == 26, 'every shape and its mirrored copy')
+    for name, mesh in got.items():
+        readable(name, mesh)
+    for name in ('top_down1', 'top_down2'):
+        wall = [(p[2], uv[1]) for t, s in zip(got[name]['uv'], got[name]['solid']) if len({round(p[2], 3) for p in s}) == 2 for uv, p in zip(t, s)]
+        expect(max(v for z, v in wall if z > .4) < min(v for z, v in wall if z < .1), 'the picture stands upright on a profile drawn from the top')
     out, text = make(row, code=1)
     expect('open' not in text and 'tight' not in text, f'a closed shape counts as open or too tight: {text}')
     got = read(out)
@@ -127,7 +141,7 @@ def shapes():
         expect(abs(ratio / wanted - 1) < .06 if wanted else .8 < ratio < 1.6, f'UVs of {name} are not in metres: {ratio:.2f}')
     long_side = max(((u[1] - v[1]) ** 2, abs(p[0] - q[0])) for t, s in zip(got['box']['uv'], got['box']['solid']) for u, p in zip(t, s) for v, q in zip(t, s))
     near(long_side[0] ** .5, long_side[1], 'V follows the longest side of a box', .001)
-    print(f"shapes: 12 closed, faces outward, volume within 0.1% of the formula; can {got['can']['volume'] * 1e6:.0f} cm3")
+    print(f"shapes: 12 closed, faces outward, volume within 0.1% of the formula, pictures readable, also mirrored; can {got['can']['volume'] * 1e6:.0f} cm3")
 
 
 def copies():
@@ -183,6 +197,12 @@ def problems():
     expect('CHECK loose: a touches nothing' in text, text)    # b and c form the larger group
     expect('CHECK loose: seed touches nothing' in make([box(), box('seed', (.1, .1, .1), (0, 0, .4))], code=1)[1], 'a part inside another without contact')
     expect('CHECK loose' not in make([box(), box('b', at=(0, 0, 1.001))])[1], '1 mm on a metre still counts as contact')
+    ball = dict(name='ball', shape='ball', material='wood', size=[.2, .2, .2])
+    for gap, loose in ((0, False), (.001, False), (.0021, True), (.003, True)):    # the prop is 2 m wide, so 2 mm are the limit
+        for part in (ball, box('b', (.2, .2, .2)), box('b', (.2, .2, .2), bevel=.01)):
+            expect(('CHECK loose' in make([box(size=(2, 2, .1)), dict(part, at=[0, 0, .1 + gap])], code=int(loose))[1]) == loose, f"{part['name']} {gap * 1000} mm above a slab")
+        lean = [0, -(.2 + gap) * sin(pi / 4), (.2 + gap) * cos(pi / 4) - .1]    # over a slab tilted by 45 degrees the boxes around the parts overlap
+        expect(('CHECK loose' in make([box(size=(2, 2, .1), turn=[45, 0, 0]), dict(ball, at=lean)], code=int(loose))[1]) == loose, f'ball {gap * 1000} mm above a tilted slab')
     _, text = make([dict(name='cup', shape='lathe', material='wood', profile=[[0, 0], [.1, 0], [.1, .2]])], code=1)
     expect('CHECK open: cup has 32 open edges' in text, text)
     expect('NOTE the lowest point is at 0.2 m' in make([box(at=(0, 0, .2))])[1], 'above the floor')
@@ -272,6 +292,15 @@ def refusals():
     def plate(*holes):
         return dict(name='p', shape='plate', material='wood', outline=[[0, 0], [1, 0], [1, 1], [0, 1]], height=.05, holes=list(holes))
     make([plate([[.2, .2], [.4, .2], [.4, .4]], [[.6, .6], [.8, .6], [.8, .8], [.6, .6]])])
+    # what programs write: the last point almost on the first, neighbors a micrometre apart
+    round_ = [[.1 * cos(2 * pi * i / 64), .1 * sin(2 * pi * i / 64)] for i in range(65)]
+    expect(round_[0] != round_[-1], 'the sample has no rounding error')
+    disc = dict(name='disc', shape='plate', material='wood', outline=round_, height=.05)
+    stadium = dict(disc, name='stadium', outline=[[x + .2 * cos(pi * (k + i / 16) - pi / 2), .2 * sin(pi * (k + i / 16) - pi / 2)] for k, x in ((0, .3), (1, -.3)) for i in range(17)] + [[-.3 + 1e-6, -.2]])
+    tyre = dict(name='tyre', shape='lathe', material='wood', profile=[[.08, 0], [.1, 0], [.1, .05], [.08, .05], [.08, 1e-17]])
+    for part, volume in ((disc, 32 * sin(2 * pi / 64) * .01 * .05), (tyre, 16 * sin(2 * pi / 32) * (.01 - .0064) * .05), (stadium, (.24 + 16 * sin(2 * pi / 32) * .04) * .05)):
+        near(read(make([part])[0])[part['name']]['volume'], volume, f"volume of {part['name']}", 1e-6)
+    out.write_bytes(before)
     out.write_bytes(before)
     for text, parts, extra in (
             ('unknown key "colour"', [dict(good, colour=1)], {}), ('"size" is missing', [{k: v for k, v in good.items() if k != 'size'}], {}),

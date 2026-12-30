@@ -11,7 +11,7 @@ Version 3.9 adds the commands `make` and `engine` and four topics: `part-kit`, `
 
 ## What was measured
 
-The shapes have volumes that can be calculated, so the right answer is known. The checks passed on Blender 4.5.18 LTS, 5.2.6 LTS and 5.3.1. The third script breaks the code in 76 places; each fault is noticed. Run them from the root of the repository.
+The shapes have volumes that can be calculated, so the right answer is known. The checks passed on Blender 4.5.18 LTS, 5.2.6 LTS and 5.3.1. The third script breaks the code in 82 places; each fault is noticed. Run them from the root of the repository.
 
 ```sh
 python3 docs/evidence/part_checks.py
@@ -22,7 +22,7 @@ python3 docs/evidence/part_faults.py
 | Question | Observation | Limit |
 |---|---|---|
 | Are the shapes right? | Nine solids within 0.1% of the calculated volume, closed, faces outward, also mirrored copies and pipes with sharp corners. | Straight and round shapes; the bevel only between two bounds. |
-| Does a picture keep its size? | Yes. A first draft was wrong twice: plates kept the coordinates of the curve they were filled from, and every ball had those of a ball of 2 m. | A ball stretches the picture a little. |
+| Does a picture keep its size? | Yes, and it is never mirrored, also not on mirrored copies. A first draft was wrong twice: plates kept the coordinates of the curve they were filled from, and every ball had those of a ball of 2 m. | A ball stretches the picture a little. |
 | Is flicker found? | An overlap of 2,000 cm² was reported as 2,000 cm². Tilted planes are found too. Faces against each other and parts 3 mm apart stay quiet. | Flat faces in one plane, at most 1 mm apart. Undersides on the floor are left out, one plain color is only a note. |
 | Are wrong drawings refused? | 25 wrong descriptions are named, among them crossing outlines, holes at the edge, pipes that turn back and unreadable pictures. Old results and the pictures of materials are kept. | A smooth curve may still cross itself between its points. |
 | How long is a description? | A lantern of 11 parts 1.7 kB, a barrel 1.3 kB, a sword 1.1 kB, a market stall of 43 parts 2.6 kB. About 3 seconds each with the picture. | One computer, CPU only. |

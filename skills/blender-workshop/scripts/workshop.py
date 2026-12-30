@@ -2542,9 +2542,14 @@ def rounded(points, size, closed=False):
 
 
 def distinct(points, closed):
-    points = [Vector(p) for p in points]
-    points = [p for i, p in enumerate(points) if not i or (p - points[i - 1]).length > 1e-7]
-    return points[:-1] if closed and (points[0] - points[-1]).length < 1e-7 else points
+    # Points closer than 2 micrometres are one point, also the last and the first of a closed line.
+    kept = []
+    for p in map(Vector, points):
+        if not kept or (p - kept[-1]).length > 2e-6:
+            kept.append(p)
+    while closed and len(kept) > 1 and (kept[0] - kept[-1]).length <= 2e-6:
+        kept.pop()
+    return kept
 
 
 def flowing(points, closed=False, steps=6):
@@ -2639,7 +2644,7 @@ def plate(outline, holes, height, bevel):
     curve = bpy.data.curves.new('plate', 'CURVE')
     curve.dimensions, curve.fill_mode = '2D', 'BOTH'
     curve.extrude = height / 2
-    for line in (outline, *holes):
+    for line in (distinct(line, True) for line in (outline, *holes)):
         spline = curve.splines.new('POLY')
         spline.points.add(len(line) - 1)
         for point, (x, y) in zip(spline.points, line):
@@ -2652,7 +2657,7 @@ def plate(outline, holes, height, bevel):
     mesh.transform(Matrix.Translation((0, 0, height / 2)))
     bm = bmesh.new()
     bm.from_mesh(mesh)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=5e-7)
     bmesh.ops.dissolve_limit(bm, angle_limit=.001, verts=bm.verts, edges=bm.edges)
     return soft(bm, bevel)
 
@@ -2683,6 +2688,41 @@ def project(mesh):
             layer.data[corner].uv = high[u] - co[u] if back else co[u] - low[u], co[v] - low[v]
 
 
+def flip(bm, axis):
+    layer = bm.loops.layers.uv.active
+    corners = [corner[layer].uv for face in bm.faces for corner in face.loops]
+    top = max(uv[axis] for uv in corners)
+    for uv in corners:
+        uv[axis] = top - uv[axis]
+
+
+def fit_picture(mesh, name):
+    look = spec['materials'][name]
+    if 'image' in look:
+        width, height = next(n.image for n in materials[name].node_tree.nodes if n.type == 'TEX_IMAGE').size
+        scale = 1 / look.get('size', 1)
+        for corner in mesh.uv_layers[0].data:
+            corner.uv = corner.uv[0] * scale, corner.uv[1] * scale * width / max(1, height)
+
+
+def reflect(mesh, part):
+    # A copy on the other side of a mirror. Its picture stays readable.
+    mesh = mesh.copy()
+    mesh.transform(Matrix.Diagonal((-1, 1, 1, 1)))
+    mesh.flip_normals()
+    mesh.update()
+    if part['shape'] in ('box', 'plate'):
+        project(mesh)
+        fit_picture(mesh, part['material'])
+    else:
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        flip(bm, 0)
+        bm.to_mesh(mesh)
+        bm.free()
+    return mesh
+
+
 def build(part):
     kind, bevel = part['shape'], part.get('bevel', 0)
     sides = part.get('sides', 32)
@@ -2704,7 +2744,11 @@ def build(part):
             shape.points = [Vector((p.x * x / 2, p.y * y / 2, (p.z + 1) * z / 2)) for p in shape.points]
             shape.uvs = [[(u * (x + y) / 4, v * (x + y + 2 * z) / 8) for u, v in face] for face in shape.uvs]
         elif kind == 'lathe':
-            line = flowing(part['profile']) if part.get('smooth') else rounded(part['profile'], bevel, part['profile'][0] == part['profile'][-1])
+            line = distinct(part['profile'], False)
+            ring = len(line) > 2 and (line[0] - line[-1]).length <= 2e-6    # the profile returns to its first point
+            if ring:
+                line[-1] = line[0].copy()
+            line = flowing(line) if part.get('smooth') else rounded(line, bevel, ring)
             shape = turned([(max(0, p[0]), p[1]) for p in line], sides)
         else:
             closed = part.get('closed', False)
@@ -2721,10 +2765,11 @@ def build(part):
     mesh.update()
     bm = bmesh.new()
     bm.from_mesh(mesh)
-    if kind == 'lathe' and part['profile'][0] == part['profile'][-1]:
+    if kind == 'lathe' and ring:
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
-    if bm.calc_volume(signed=True) < 0:
+    if bm.calc_volume(signed=True) < 0:    # a profile drawn from top to bottom: turn the faces and set the picture upright
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        flip(bm, 1)
     bm.to_mesh(mesh)
     bm.free()
     for face in mesh.polygons:
@@ -2790,14 +2835,10 @@ scene.collection.objects.link(root)
 objects, facts, looks, tight = [], [], [], []
 for part in spec['parts']:
     try:
-        mesh, look = build(part), spec['materials'][part['material']]
+        mesh = build(part)
     except ValueError as exc:
         raise ValueError(part['name'] + ': ' + str(exc)) from None
-    if 'image' in look:
-        width, height = next(n.image for n in materials[part['material']].node_tree.nodes if n.type == 'TEX_IMAGE').size
-        scale = 1 / look.get('size', 1)
-        for corner in mesh.uv_layers[0].data:
-            corner.uv = corner.uv[0] * scale, corner.uv[1] * scale * width / max(1, height)
+    fit_picture(mesh, part['material'])
     mesh.materials.append(materials[part['material']])
     mesh.name = part['name']
     mirrored = None
@@ -2806,10 +2847,7 @@ for part in spec['parts']:
         data = mesh
         if matrix.determinant() < 0:    # a mirrored object would arrive with a negative scale
             if mirrored is None:
-                mirrored = mesh.copy()
-                mirrored.transform(Matrix.Diagonal((-1, 1, 1, 1)))
-                mirrored.flip_normals()
-                mirrored.update()
+                mirrored = reflect(mesh, part)
             data, matrix = mirrored, matrix @ Matrix.Diagonal((-1, 1, 1, 1))
         obj = bpy.data.objects.new(part['name'] + (str(i + 1) if len(spots) > 1 else ''), data)
         obj.parent, obj.matrix_world = root, matrix
@@ -2892,10 +2930,10 @@ for key, first in planes.items():
 flicker = [dict(parts=[objects[i].name for i in pair], area=area, near=near, plain=looks[pair[0]] == looks[pair[1]] and 'image' not in spec['materials'][looks[pair[0]]]) for pair, (area, near) in sorted(flicker.items(), key=lambda item: -item[1][0])]
 
 # Parts that touch or cross belong together. Anything else hangs in the air.
-# Flat faces that rest on each other do not cross, so slightly swollen copies are compared too.
+# Flat faces that rest on each other do not cross, so copies swollen by half the reach are compared too.
 reach = min(max(size * .002, 2e-5), .002)
 trees = [BVHTree.FromPolygons([Vector(p) for p in co], tri.tolist()) for co, tri in solids]
-swollen = [BVHTree.FromPolygons([Vector(p) + obj.matrix_world.to_3x3() @ v.normal * reach for p, v in zip(co, obj.data.vertices)], tri.tolist()) for obj, (co, tri) in zip(objects, solids)]
+swollen = [BVHTree.FromPolygons([Vector(p) + obj.matrix_world.to_3x3() @ v.normal * (reach / 2) for p, v in zip(co, obj.data.vertices)], tri.tolist()) for obj, (co, tri) in zip(objects, solids)]
 group = list(range(len(objects)))
 
 
@@ -2908,7 +2946,7 @@ def leader(i):
 for i, (a, _) in enumerate(solids):
     for j in range(i + 1, len(solids)):
         b = solids[j][0]
-        if leader(i) == leader(j) or (a.min(0) > b.max(0) + 2 * reach).any() or (b.min(0) > a.max(0) + 2 * reach).any():
+        if leader(i) == leader(j) or (a.min(0) > b.max(0) + reach).any() or (b.min(0) > a.max(0) + reach).any():
             continue
         if trees[i].overlap(trees[j]) or swollen[i].overlap(swollen[j]) or any(trees[j].find_nearest(Vector(p), reach)[0] for p in a) or any(trees[i].find_nearest(Vector(p), reach)[0] for p in b):
             group[leader(j)] = leader(i)
@@ -3005,11 +3043,20 @@ MAKE_SHAPES = {  # needed, then optional
 MAKE_LOOK = dict(color='"#rrggbb"', metal='0 to 1', rough='0 to 1', alpha='0 to 1', glow='0 or more', image='a file beside the description', size=POSITIVE)
 
 
+def _distinct(line, closed):
+    """The same rule as distinct() in MAKE_PROBE: points closer than 2 micrometres are one point."""
+    kept = []
+    for p in line:
+        if not kept or math.dist(p, kept[-1]) > 2e-6:
+            kept.append(p)
+    while closed and len(kept) > 1 and math.dist(kept[0], kept[-1]) <= 2e-6:
+        kept.pop()
+    return kept
+
+
 def _line_problem(line, closed):
     """Why a drawn line in a plane encloses no clear area, or None."""
-    line = [p for i, p in enumerate(line) if not i or p != line[i - 1]]
-    if closed and line[0] == line[-1]:
-        line.pop()
+    line = _distinct(line, closed)
     sides = list(zip(line, line[1:] + line[:1] if closed else line[1:]))
     if len(line) < 3 and closed:
         return 'has no area'
@@ -3046,13 +3093,12 @@ def _shape_problem(part):
     """What makes a drawn part ambiguous, or None. Blender would fill it in some way without a word."""
     if part['shape'] == 'lathe':
         line = part['profile']
-        wrong = _line_problem(line, line[0] == line[-1])
+        wrong = _line_problem(line, math.dist(line[0], line[-1]) <= 2e-6)
         return wrong and f'the profile {wrong}'
     if part['shape'] == 'pipe':
-        points = [p for i, p in enumerate(part['points']) if not i or p != part['points'][i - 1]]
         closed = part.get('closed', False)
         least = 3 if closed else 2
-        return f'a pipe needs {least} different points{" to close" if closed else ""}' if len(points) - (closed and points[0] == points[-1]) < least else None
+        return f'a pipe needs {least} different points{" to close" if closed else ""}' if len(_distinct(part['points'], closed)) < least else None
     if part['shape'] != 'plate':
         return None
     lines = [('the outline', part['outline']), *((f'hole {i}', hole) for i, hole in enumerate(part.get('holes', []), 1))]
@@ -3060,12 +3106,16 @@ def _shape_problem(part):
         wrong = _line_problem(line, True)
         if wrong:
             return f'{name} {wrong}'
-    sides = [[(a, b) for a, b in zip(line, line[1:] + line[:1]) if a != b] for _, line in lines]
+    lines = [(name, _distinct(line, True)) for name, line in lines]
+    sides = [list(zip(line, line[1:] + line[:1])) for _, line in lines]
+    boxes = [[f(p[k] for p in line) for f in (min, max) for k in (0, 1)] for _, line in lines]
 
     def inside(p, outline):
         return sum((a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) for a, b in outline) % 2 == 1
     for i in range(1, len(lines)):
         for j in range(i):
+            if any(boxes[i][k] > boxes[j][k + 2] + 1e-5 or boxes[j][k] > boxes[i][k + 2] + 1e-5 for k in (0, 1)):
+                continue    # far apart
             if any(_sides_meet(*one, *two) for one in sides[i] for two in sides[j]):
                 return f'{lines[i][0]} touches {lines[j][0]}; draw the opening as part of the outline'
             if j and (inside(lines[i][1][0], sides[j]) or inside(lines[j][1][0], sides[i])):
